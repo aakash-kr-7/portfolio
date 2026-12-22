@@ -70,7 +70,9 @@ export function initField(canvas: HTMLCanvasElement, still: boolean): { grow: ()
   let mesh: Mesh | null = null;
 
   const build = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    // OGL's renderer writes an inline 300x150 size on creation, so measure the hero, not the canvas.
+    const host = canvas.parentElement ?? canvas;
+    const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h);
     uniforms.uRes.value = [w * dpr, h * dpr];
     const gap = w < 640 ? 26 : 22;
@@ -106,7 +108,7 @@ export function initField(canvas: HTMLCanvasElement, still: boolean): { grow: ()
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
   let resizeTimer = 0;
   const ro = new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = window.setTimeout(() => { build(); if (still) draw(0); }, 120); });
-  ro.observe(canvas);
+  ro.observe(canvas.parentElement ?? canvas);
 
   const draw = (t: number) => {
     if (!mesh) return;
