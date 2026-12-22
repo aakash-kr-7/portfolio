@@ -4,16 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aakash Kumar, engineer. I built Asweare end to end.</title>
-<meta name="description" content="Aakash Kumar is a backend and full-stack engineer in Delhi NCR. He built Asweare, a social app, end to end: Flutter app, TypeScript API, PostgreSQL and AWS. He also built MENO, a memory layer for AI coding tools.">
+<meta name="description" content="Aakash Kumar designed and built Asweare end to end: a Flutter app, a TypeScript backend, PostgreSQL and AWS. He also built MENO, a memory layer for AI coding tools. Open to roles in Delhi NCR.">
 <meta property="og:title" content="Aakash Kumar, engineer">
-<meta property="og:description" content="I built a social network. Every layer of it. Flutter, TypeScript, PostgreSQL, AWS.">
+<meta property="og:description" content="Feeds forgot your friends. I built one that didn't. Every layer of it.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<!-- Intro: one orange dot becomes an island, then the page. Skipped under reduced motion. -->
 <div class="intro" aria-hidden="true">
   <div class="intro-island"><span class="intro-dot"></span><span class="intro-name">Aakash Kumar</span></div>
 </div>
@@ -25,201 +24,187 @@
   <nav aria-label="Sections">
     <a href="#asweare">Asweare</a>
     <a href="#meno">MENO</a>
-    <a href="#how">How I build</a>
+    <a href="#how">How I work</a>
     <a href="#contact" class="nav-cta" data-cursor="Say hi">Contact</a>
   </nav>
 </header>
 
 <main id="main">
 
-<!-- HERO -->
+<!-- Act 0: the noise. A wall of machine feed that the scroll tears away. -->
 <section class="hero" id="top">
-  <canvas class="field" aria-hidden="true"></canvas>
+  <div class="noise" aria-hidden="true"></div>
   <div class="hero-inner">
-    <p class="hero-role">Backend and full-stack engineer, Delhi NCR</p>
     <h1 class="hero-title">
-      <span class="line">I built a social network.</span>
-      <span class="line">Every layer of it.</span>
+      <span class="line">Feeds forgot your friends.</span>
+      <span class="line line-2">I built one that didn't.</span>
     </h1>
-    <p class="hero-sub">The Flutter app, the TypeScript API, the PostgreSQL schema and the AWS stack it runs on. 439 commits across 53 working days since October 5, live on AWS since December 14. Ask me about any layer.</p>
+    <p class="hero-sub">I'm Aakash. I designed and built Asweare end to end: the Flutter app, the TypeScript backend, the Postgres schema and the AWS stack it runs on.</p>
     <div class="hero-actions">
-      <a class="btn btn-ink" href="#asweare" data-cursor="Scroll">See how it's built</a>
-      <a class="btn" data-link="resume" download data-cursor="PDF">Download resume</a>
+      <a class="btn btn-ink" href="#asweare" data-cursor="Scroll">Watch it work</a>
       <a class="btn" data-link="email" data-cursor="Email">Email me</a>
+      <a class="btn" data-link="resume" download data-cursor="PDF">Resume</a>
     </div>
-    <p class="live" data-live>
-      <span class="live-dot"></span><span class="live-text">Checking api.asweare.app</span>
-    </p>
+    <p class="live" data-live><span class="live-dot"></span><span class="live-text">Checking api.asweare.app</span></p>
   </div>
-  <p class="hero-scroll" aria-hidden="true">Scroll</p>
 </section>
 
-<!-- PROOF STRIP -->
-<section class="proof" aria-label="Asweare in numbers">
-  <ul class="proof-list">
-    <li><b data-count="206" data-suffix="k">206k</b><span>lines of Dart across the app and its design system</span></li>
-    <li><b data-count="3144" data-format="comma">3,144</b><span>automated tests across app, API, database and infra</span></li>
-    <li><b data-count="210">210</b><span>PostgreSQL migrations, forward only</span></li>
-    <li><b data-count="439">439</b><span>commits since October 5, 2026</span></li>
-  </ul>
-</section>
-
-<!-- ASWEARE: the stack descent -->
+<!-- Acts 1 and 2: one phone. The island says what the backend just did, then the phone comes apart. -->
 <section class="asweare" id="asweare">
-  <div class="asweare-head">
+  <div class="asweare-intro">
     <p class="kicker">Asweare</p>
-    <h2>A social app for the people you actually know.</h2>
-    <p class="lead">No bots, no ads, no follower counts. A friends-first feed, a private Planner, and V, an AI companion that can help you plan but can never post or message for you. Live on AWS in Mumbai since December 14, 2026, with a pilot at Bennett University in January.</p>
+    <h2>Social media the way it was meant to be.</h2>
+    <p class="lead">Your friends and your real life. No strangers selling you things, no follower counts, no bots. Post a Moment, a Tiny Win, a Milestone or an Attempt, keep it to yourself or share it with your people. Just being yourself should be enough.</p>
     <p class="users" data-users hidden></p>
   </div>
 
-  <div class="descent">
-    <div class="descent-rail" aria-hidden="true">
-      <div class="rail-wrap">
-        <span class="rail-base"></span><span class="rail-fill"></span>
-        <span class="rail-dot"></span>
+  <div class="stage">
+    <div class="stage-copy">
+      <article class="cap" data-step="0">
+        <p class="cap-n">The island says it. Here's what happened.</p>
+        <h3>Every post lands once.</h3>
+        <p>Phones retry on bad networks. Every write carries an operation id, so a retry gets the first answer back instead of a double post. Follow-up work rides an outbox in the same database transaction, then SQS, then workers.</p>
+      </article>
+      <article class="cap" data-step="1">
+        <p class="cap-n">The island says it. Here's what happened.</p>
+        <h3>Offline is a normal state.</h3>
+        <p>The app keeps its own Drift database on the phone. Lose signal in the metro, keep using it, and your changes replay in order when you're back.</p>
+      </article>
+      <article class="cap" data-step="2">
+        <p class="cap-n">The island says it. Here's what happened.</p>
+        <h3>Borrow a plan. Tell no one.</h3>
+        <p>See something a friend did and add it to your own Planner. It becomes your private copy. They're never told, and the feed's database roles can't even read your Planner. Privacy is enforced by Postgres, not by remembering a WHERE clause.</p>
+      </article>
+      <article class="cap" data-step="3">
+        <p class="cap-n">The island says it. Here's what happened.</p>
+        <h3>AI that knows its place.</h3>
+        <p>V lives in the Planner. It drafts a plan you edit or ignore. It can't post and it can't message anyone. Every request clears a personal allowance, a global spend fuse and a provider quota before a model is called, with Gemini and a fallback behind it.</p>
+      </article>
+      <article class="cap" data-step="4">
+        <p class="cap-n">The island says it. Here's what happened.</p>
+        <h3>Delete means delete.</h3>
+        <p>Take a post back and it's gone for everyone. Delete your account and an erasure job removes you from the database and the analytics vendor. Before launch I caught that nothing was running that job, and fixed it.</p>
+      </article>
+      <article class="cap cap-layers" data-step="5">
+        <p class="cap-n">Now take it apart.</p>
+        <h3>Every layer is mine.</h3>
+        <ol class="layer-list">
+          <li data-layer="0"><b>Screen</b><span>Flutter, 25 feature modules, its own design system with golden tests.</span></li>
+          <li data-layer="1"><b>Client</b><span>Riverpod state, a Drift offline store, push through FCM.</span></li>
+          <li data-layer="2"><b>API</b><span>TypeScript on Fastify. Idempotent writes, outbox to SQS, workers for jobs, reminders, moderation and media.</span></li>
+          <li data-layer="3"><b>Data</b><span>PostgreSQL 17. 210 forward-only migrations, one role per service.</span></li>
+          <li data-layer="4"><b>Cloud</b><span>One AWS CDK stack in Mumbai: Fargate, Multi-AZ RDS, Cognito with Google, CloudFront signed media, alarms into SNS, encrypted backups.</span></li>
+        </ol>
+      </article>
+    </div>
+
+    <div class="device" aria-hidden="true">
+      <div class="stack">
+        <div class="plate plate-cloud" data-plate="4"><span class="plate-tag">Cloud</span><div class="plate-grid">
+          <i>ALB</i><i>API on Fargate x2</i><i>RDS Multi-AZ</i><i>SQS</i><i>Workers</i><i>Cognito</i><i>CloudFront</i><i>Alarms to SNS</i></div></div>
+        <div class="plate plate-data" data-plate="3"><span class="plate-tag">Data</span><div class="plate-rows">
+          <i>feed role</i><i>private role</i><i>jobs worker</i><i>media worker</i><i>budget guard</i><i>backup reader</i></div></div>
+        <div class="plate plate-api" data-plate="2"><span class="plate-tag">API</span><div class="plate-rows mono">
+          <i>POST /v1/posts</i><i>operation id</i><i>outbox to SQS</i><i>admit budget</i><i>GET /health/ready</i></div></div>
+        <div class="plate plate-client" data-plate="1"><span class="plate-tag">Client</span><div class="plate-rows">
+          <i>Riverpod</i><i>Drift offline</i><i>replay queue</i><i>FCM push</i></div></div>
+
+        <div class="plate plate-screen phone" data-plate="0">
+          <div class="island"><span class="island-dot"></span><span class="island-text"></span><span class="island-fill"></span></div>
+          <div class="offline">No connection. Saved on your phone.</div>
+
+          <div class="screen screen-feed">
+            <p class="app-title">Your people</p>
+            <div class="feed">
+              <div class="post post-new">
+                <div class="post-head"><span class="avatar a1">R</span><b>Riya</b><em class="type">Moment</em></div>
+                <img class="post-photo" src="media/maggi.webp" alt="" width="320" height="200" decoding="async">
+                <p class="post-text">2am maggi with the hostel lot. Nobody had an exam. We just didn't want to sleep.</p>
+                <div class="pulses"><span class="pulse">Felt That</span><span class="pulse">Same Here</span></div>
+              </div>
+              <div class="post post-take">
+                <div class="post-head"><span class="avatar a2">K</span><b>Kabir</b><em class="type">Tiny Win</em></div>
+                <img class="post-photo" src="media/cricket.webp" alt="" width="320" height="200" decoding="async">
+                <p class="post-text">Finally hit one over the water tank. Took three summers.</p>
+                <div class="pulses"><span class="pulse pulse-sent">Let's Go</span><span class="pulse">Proud of You</span></div>
+              </div>
+              <div class="post">
+                <div class="post-head"><span class="avatar a3">M</span><b>Meher</b><em class="type">Attempt</em></div>
+                <img class="post-photo" src="media/kulhad.webp" alt="" width="320" height="200" decoding="async">
+                <p class="post-text">Tried making kulhad chai at home. The kulhads survived. The chai didn't.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="screen screen-planner">
+            <p class="app-title">Today</p>
+            <ul class="tasks">
+              <li class="task task-borrowed"><span class="check"></span><div><b>2am maggi run</b><small>From Riya's Post. Only you can see this.</small></div></li>
+              <li class="task"><span class="check done"></span><div><b>Gym, legs</b><small>7:00</small></div></li>
+              <li class="task task-v"><span class="check"></span><div><b>Revise DBMS, unit 3</b><small>V's draft, 45 min</small></div></li>
+              <li class="task task-v"><span class="check"></span><div><b>Call home</b><small>V's draft, 20 min</small></div></li>
+            </ul>
+            <div class="v-row"><img class="v-art" src="media/v.webp" alt="" width="64" height="64"><p class="v-bubble">Here's a start. Change anything.</p></div>
+          </div>
+        </div>
       </div>
     </div>
-    <ol class="layers">
-      <li class="layer" data-layer="app">
-        <p class="layer-n">Layer 1 of 4</p>
-        <h3>The app</h3>
-        <p>Flutter for Android, 25 feature modules on Riverpod. Drift keeps the Planner usable offline and replays changes when the network comes back. Its own design system package carries the tokens, the motion and the dynamic island you're looking at.</p>
-        <ul class="chips"><li>Flutter</li><li>Dart</li><li>Riverpod</li><li>go_router</li><li>Drift</li><li>FCM</li></ul>
-        <p class="layer-stat"><b>1,413</b> mobile tests, <b>130</b> design-system tests</p>
-      </li>
-      <li class="layer" data-layer="api">
-        <p class="layer-n">Layer 2 of 4</p>
-        <h3>The API and workers</h3>
-        <p>TypeScript on Fastify. Every write carries an operation id, so a retry replays the first answer instead of posting twice. Follow-up work goes through an outbox in the same transaction, then SQS, then workers for jobs, reminders, moderation and media.</p>
-        <ul class="chips"><li>TypeScript</li><li>Fastify</li><li>SQS</li><li>Python</li><li>Gemini</li></ul>
-        <p class="layer-stat"><b>181</b> API modules, <b>486</b> API tests</p>
-      </li>
-      <li class="layer" data-layer="db">
-        <p class="layer-n">Layer 3 of 4</p>
-        <h3>The database</h3>
-        <p>PostgreSQL 17 is the source of truth. Each service logs in with its own role, and the feed's roles have no grant on private plans or chats, so a bug in feed code can't leak them. Budgets and admissions are SQL functions, not copies of a rule in three places.</p>
-        <ul class="chips"><li>PostgreSQL 17</li><li>Row roles</li><li>SQL functions</li></ul>
-        <p class="layer-stat"><b>210</b> migrations, <b>1,051</b> database tests</p>
-      </li>
-      <li class="layer" data-layer="cloud">
-        <p class="layer-n">Layer 4 of 4</p>
-        <h3>The cloud</h3>
-        <p>One AWS CDK stack in Mumbai: API on Fargate behind a load balancer, Multi-AZ RDS, Cognito with Google sign-in, CloudFront with signed media, EventBridge schedules and CloudWatch alarms into SNS. Encrypted backups, with the restore path tested against a real PostgreSQL.</p>
-        <ul class="chips"><li>AWS CDK</li><li>ECS Fargate</li><li>RDS</li><li>CloudFront</li><li>Cognito</li><li>SQS</li></ul>
-        <p class="layer-stat">First deploy <b>Dec 14, 2026</b>, live since</p>
-      </li>
-    </ol>
   </div>
+
+  <ul class="facts">
+    <li><b>Live</b><span>on AWS Mumbai since December 14, 2026.</span></li>
+    <li><b>3,100+</b><span>automated tests across the app, API, database and infra.</span></li>
+    <li><b>Lean</b><span>Self-healing NAT instances instead of managed NAT gateways. One Mumbai zone ran out of my first choice mid-deploy, so the stack falls back through a list.</span></li>
+  </ul>
 
   <div class="asweare-links">
     <a class="link-big" data-link="asweare" data-cursor="Visit">asweare.app</a>
     <a class="link-big" data-link="apk" data-cursor="Android">Get the Android app</a>
     <a class="link-big" data-link="showcase" data-cursor="Read">Architecture write-up</a>
   </div>
+  <p class="credit">Photos in the phone are from Pexels, as used in the app. People and captions are illustrative.</p>
 </section>
 
-<!-- DECISIONS: each opens like the dynamic island -->
-<section class="decisions" id="decisions">
-  <h2>Four decisions I'd defend in an interview.</h2>
-  <div class="islands">
-    <button class="island" aria-expanded="false">
-      <span class="island-dot"></span>
-      <span class="island-title">Privacy is enforced by the database</span>
-      <span class="island-body">The Planner, V conversations and DMs sit behind PostgreSQL roles that the social feed simply doesn't have. I didn't want privacy to depend on every query remembering a WHERE clause.</span>
-    </button>
-    <button class="island" aria-expanded="false">
-      <span class="island-dot"></span>
-      <span class="island-title">Every write is safe to retry</span>
-      <span class="island-body">Phones retry on bad networks. Each request carries an operation id and the server keeps a receipt: the same payload replays the first answer, a different one is refused as a conflict. Double posts stopped being possible.</span>
-    </button>
-    <button class="island" aria-expanded="false">
-      <span class="island-dot"></span>
-      <span class="island-title">AI runs behind a spend fuse</span>
-      <span class="island-body">Before any model call, V's request is admitted against the person's daily and per-minute allowance, a global spend fuse and the provider's quota, with Gemini primary and a fallback. Routine requests skip the model entirely.</span>
-    </button>
-    <button class="island" aria-expanded="false">
-      <span class="island-dot"></span>
-      <span class="island-title">Cheap networking that heals itself</span>
-      <span class="island-body">Managed NAT gateways would have been one of the biggest bills. I run one small NAT instance per zone in its own Auto Scaling group, with a fallback list of instance types, because one Mumbai zone ran out of my first choice for hours during the first deploy.</span>
-    </button>
-  </div>
-</section>
-
-<!-- TIMELINE: six months, horizontal -->
-<section class="timeline" id="timeline">
-  <div class="timeline-head">
-    <h2>Six months, start to now.</h2>
-    <p>Dates come from the commit history and the build log in the repo.</p>
-  </div>
-  <div class="timeline-track">
-    <ol class="timeline-list">
-      <li><time datetime="2026-06-17">Jun 17</time><b>MENO starts</b><span>First commit of a memory layer for AI coding tools.</span></li>
-      <li><time datetime="2026-06-29">Jun 29</time><b>MENO works</b><span>20+ endpoints, 9 MCP tools, 30 integration tests.</span></li>
-      <li><time datetime="2026-09-24">Sep 24</time><b>The spec</b><span>A 10-document design set, product to security, written before any code.</span></li>
-      <li><time datetime="2026-10-05">Oct 5</time><b>Repo opens</b><span>The app, API and database start in one monorepo.</span></li>
-      <li><time datetime="2026-12-02">Dec 2</time><b>Founder console</b><span>MFA admin, daily usage job, pre-deploy review fixes.</span></li>
-      <li><time datetime="2026-12-14">Dec 14</time><b>Live on AWS</b><span>First deploy to Mumbai: 199 migrations, workers, schedules, Google sign-in.</span></li>
-      <li><time datetime="2026-12-17">Dec 17</time><b>Access gate</b><span>Sign-up gate and five migrations. 486 API and 1,051 database tests pass.</span></li>
-      <li><time datetime="2026-12-19">Dec 19</time><b>Redesign</b><span>Six phases of new UI, the dynamic island and V's Planner.</span></li>
-      <li><time datetime="2026-12-21">Dec 21</time><b>Pilot polish</b><span>1,413 mobile tests pass and the Android build compiles.</span></li>
-      <li class="next"><time datetime="2027-01">Jan 2027</time><b>Bennett pilot</b><span>First real users on campus.</span></li>
-    </ol>
-  </div>
-</section>
-
-<!-- MENO -->
+<!-- MENO: scroll moves time forward and knowledge fades at its own speed. -->
 <section class="meno" id="meno">
   <div class="meno-head">
     <p class="kicker">MENO</p>
-    <h2>Memory that follows you between AI tools.</h2>
-    <p class="lead">AI coding tools forget everything when you switch tabs. MENO is one knowledge layer underneath all of them, so a decision made in Copilot can be found from Claude Code or Cursor without explaining it again.</p>
+    <h2>Memory for AI tools that forget.</h2>
+    <p class="lead">Every AI coding session starts from zero. You explain the same decision to Copilot, then to Claude, then to Cursor. MENO is one memory layer under all of them, served over MCP, so the decision you made on Tuesday is still there on Friday.</p>
   </div>
-  <div class="meno-grid">
-    <div>
-      <h3>Four tiers, modelled on how people remember</h3>
-      <ol class="tiers">
-        <li><i>T0</i><div><b>Working memory</b><span>Redis, under 5 ms, 24-hour life</span></div></li>
-        <li><i>T1</i><div><b>Knowledge</b><span>PostgreSQL and pgvector, semantic search over typed objects</span></div></li>
-        <li><i>T2</i><div><b>Relationships</b><span>A graph of "implements" and "supersedes" edges, walked breadth-first</span></div></li>
-        <li><i>T3</i><div><b>Behaviour</b><span>Profiles and preferences learned over time</span></div></li>
-      </ol>
+
+  <div class="decay-stage">
+    <div class="decay-clock"><span class="decay-day">Day 0</span><small>Scroll moves time forward</small></div>
+    <div class="strata">
+      <div class="k" data-life="180"><em>decision</em><p>Postgres over SQLite for multi-user sync.</p><small>half-life 180 days</small><span class="bar"></span></div>
+      <div class="k" data-life="90"><em>api_spec</em><p>Auth header is Bearer plus a short-lived JWT.</p><small>half-life 90 days</small><span class="bar"></span></div>
+      <div class="k" data-life="60"><em>code_pattern</em><p>Batch inserts in chunks of 500.</p><small>half-life 60 days</small><span class="bar"></span></div>
+      <div class="k" data-life="30"><em>bug_report</em><p>Pool exhaustion under heavy parallel writes.</p><small>half-life 30 days</small><span class="bar"></span></div>
+      <div class="k" data-life="7"><em>memory</em><p>Prefers short commit messages.</p><small>half-life 7 days</small><span class="bar"></span></div>
     </div>
-    <div>
-      <h3>Old knowledge fades at different speeds</h3>
-      <p>Ranking is 50% meaning, 20% age, 15% confidence, 10% context and 5% use. Age decays with a half-life that depends on the kind of knowledge.</p>
-      <ul class="decay">
-        <li data-days="180"><span>Decisions</span><em></em><small>180 days</small></li>
-        <li data-days="90"><span>API specs</span><em></em><small>90 days</small></li>
-        <li data-days="60"><span>Code patterns</span><em></em><small>60 days</small></li>
-        <li data-days="30"><span>Bug reports</span><em></em><small>30 days</small></li>
-        <li data-days="7"><span>Chat notes</span><em></em><small>7 days</small></li>
-      </ul>
-    </div>
+    <p class="decay-note">Not all knowledge ages the same. Bug reports fade in weeks, decisions hold for months. Retrieval ranks by meaning first, then by age with a half-life per type, then confidence, context and how often it's used.</p>
   </div>
+
   <ul class="meno-facts">
-    <li><b>20+</b><span>REST endpoints, FastAPI</span></li>
-    <li><b>9</b><span>MCP tools for the major AI editors</span></li>
-    <li><b>30</b><span>integration tests</span></li>
-    <li><b>SDK</b><span>Python, sync and async, plus a CLI</span></li>
+    <li><b>4 tiers</b><span>Redis working memory, pgvector knowledge, a relationship graph, behaviour profiles.</span></li>
+    <li><b>9</b><span>MCP tools that work across Copilot, Claude Code, Cursor and more.</span></li>
+    <li><b>20+</b><span>REST endpoints in FastAPI, plus a Python SDK and a CLI.</span></li>
+    <li><b>30</b><span>integration tests across auth, storage, retrieval and the API.</span></li>
   </ul>
-  <a class="link-big" data-link="meno" data-cursor="Code">MENO on GitHub</a>
+  <a class="link-big" data-link="meno" data-cursor="Code">Read the MENO code</a>
 </section>
 
-<!-- HOW I BUILD -->
 <section class="how" id="how">
-  <h2>How I build.</h2>
-  <ol class="how-steps">
-    <li><b>Spec first</b><span>Asweare started as written documents: product, data schema, security, analytics and moderation, each reviewed before any code.</span></li>
-    <li><b>Agents write, I decide</b><span>I use AI coding agents heavily and on purpose. I set the architecture, write the prompts in passes, and choose what ships.</span></li>
-    <li><b>Then I check everything</b><span>Every pass is logged with its decisions and what was verified. Claims get tested, not trusted, whether a person or a model made them.</span></li>
+  <h2>How I work.</h2>
+  <ol class="how-lines">
+    <li>Spec before code. Asweare started as a ten-document design set: product, data, security, analytics, moderation.</li>
+    <li>I use AI agents hard and on purpose. I own the architecture, I write the passes, and I check every one before it ships.</li>
+    <li>Most people pick one layer. I've shipped all of them, so I pick up yours fast.</li>
   </ol>
-  <p class="how-note">Most people specialise early. I've worked every layer of one real product, so I can pick up whichever one you need and get productive fast.</p>
 </section>
 
 </main>
 
-<!-- CONTACT -->
 <footer class="contact" id="contact">
   <p class="kicker">Open to internships and full-time roles in Delhi NCR</p>
   <a class="contact-big" data-link="email" data-cursor="Email"><span class="kinetic">Let's build something.</span></a>
@@ -229,7 +214,7 @@
     <a data-link="github" data-cursor="Code">GitHub</a>
     <a data-link="resume" download data-cursor="PDF">Resume</a>
   </div>
-  <p class="small">B.Tech Computer Science, Bennett University, Greater Noida. Graduating 2027. Certified Ethical Hacker.</p>
+  <p class="small">Final-year B.Tech Computer Science, Bennett University, Greater Noida. Certified Ethical Hacker.</p>
 </footer>
 
 <script type="module" src="/src/main.ts"></script>
