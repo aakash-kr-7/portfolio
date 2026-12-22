@@ -1,17 +1,71 @@
 # Research and design notes
 
-Written so the next person or coding agent can carry on without redoing the research. Version 2, December 22, 2026.
+Written so the next person or coding agent can carry on without redoing the research. Version 3, December 22, 2026.
 
-## 1. The brief, in Aakash's words
+## 1. What the page is for, in Aakash's words
 
-- "Somebody who just opens that, immediately they should be like, oh my, what the fuck." From the substance as much as the visuals.
-- "Talk more about the app and the stuff that we have done." Not stats for their own sake. The v1 line "439 commits across 53 working days" was cut for that reason.
-- "Find niche. Find the ones that actually receive awards." The v1 dot field was called the most basic effect there is, and it was right.
-- Copy in his own language: blunt, confident, short sentences. No swearing on the page.
-- Projects shown: Asweare and MENO only. No user numbers until analytics show them. Nothing an interviewer could disprove.
-- Who opens it: founders and engineers at Delhi NCR startups, often on a mid-range Android phone, often for under a minute.
+- "The portfolio's point is to sell them on my technical knowledge. Tell them that I wanted to learn this, this, and this, and I learned it end to end, and I did it on a production level."
+- "Tell them all the interconnectedness." Not the app's features: asweare.app already sells the app.
+- No jargon. Name the real tools, but explain them by what they do.
+- MENO is a side part. No day-0-to-180 section.
+- "For the past 9 months I've been working again and again on projects." No commit counts or proof lines.
+- More ideas, references, images and 3D.
 
-## 2. What actually wins, from the winners' own pages
+Versions 1 and 2 failed for the same reason: they sold Asweare. Version 3 sells the person who built every part of it.
+
+## 2. The page (v3)
+
+1. **Hero over a 3D map of the whole system.** 22 glass tiles, one per part of Asweare, wired together. "I wanted to know how real software works. All of it." Hover a tile for its name, click it to jump to the story of how it was built.
+2. **Follow it through.** A pinned section plays four journeys through the same 3D scene: a photo you post (6 steps), a chat message (5), asking V for a plan (6), deleting your account (4). Each step lights its path, a glowing packet travels along it, a caption says what happened in plain words, and a real app recording plays in a phone frame beside it.
+3. **What I learned building it.** 13 cards, each written as *wanted this, this got in the way, this is how I got it working*, plus what it connects to. Real recordings in three cards, the real admin console in one, the brand and V's expressions in one.
+4. **Inside the app.** A sideways-drifting row of six real recordings (the ones already public on asweare.app).
+5. **MENO**, short: the problem, what was learned, the stack.
+6. **How I work**, three lines, then contact.
+
+## 3. Inventory: what Aakash built, checked in the code
+
+Checked against the private Asweare repo (branch `refactor/pilot-perfection`, commit `64eb92d`) and its build records in `build_control/`. File paths are in that repo.
+
+| Part | What it is | What made it hard | How it was solved | Where to see it |
+| --- | --- | --- | --- | --- |
+| Liquid glass on Android | Refracting glass for bars, sheets and the tab lens | GPU shader cost; Skia and OpenGL ES can't run it well | Three tiers in `packages/design_system/lib/src/components/glass/glass_material.dart`: refractive, translucent (no shader), solid (reduced motion, high contrast). Shaders warmed once per run; translucent until ready. Tuned on a real phone (record P20261221-01). Uses `liquid_glass_easy`. | Tab bar in every recording |
+| Real-time chat | Live messages and typing dots | Two API tasks behind a load balancer; slow clients | `services/api/src/messaging-realtime.ts`: one Postgres LISTEN connection per task, NOTIFY carries no bodies, WebSocket hints only, phone refetches through the API. Backpressure closes sockets over 64 KB buffered or 32 queued jobs. Typing throttled with `pg_try_advisory_lock`. | App DMs |
+| Push notifications | Reminders, DMs, requests | Push content would be visible to Google | `services/api/src/hosted-reminder-worker.ts`: FCM HTTP v1 with a self-signed RS256 service-account JWT; data-only push with opaque ids. Android `NoticeMessagingService.kt` fetches the words from `/v1/push/notice` and draws the notification. Actions: done, snooze (10 min), later (60 min), reply, check-in answers (`push-notice.ts`). Signed-out installs show nothing. | `notified` recording |
+| Planner and V | Offline planner and AI helper | Cost, outages, safety | Drift database on the phone. `assistant-budget.ts`: per-person allowance, global spend fuse, provider quota. Two model attempts then scripted continuity (`assistant-provider.ts`). Tools read day/week/history (`assistant-tools.ts`). Memory you can correct and undo (`assistant-memory.ts`). Answers streamed over server-sent events. Voice input with `speech_to_text`. | `plan` recording |
+| Admin console | Founder overview, moderation, image review, bugs, access, wishes | Highest-risk surface | `apps/web/src/admin-review.tsx`, `founder-dashboard.tsx`, `services/api/src/admin-auth.ts`: Cognito password + TOTP, short sessions, CSRF, SQL rechecks the MFA admin session per call, views audited, revoke all sessions. Hosted through CloudFront `/v1/admin/*`. **Note:** the Dec 14 deploy record says admin sign-in stays disabled until founders enroll TOTP. | `media/console.webp` (sample data) |
+| Photos and moderation | Upload, process, moderate, serve | Malicious files, metadata, harmful content | Upload grant from the API (`media-service.ts`), quarantine bucket the API can write but not read, Python worker (`workers/media`) decodes in an isolated subprocess (30 s, CPU/memory limits), 320/1080/2048 WebP, metadata stripped. OpenAI `omni-moderation` with caption and photo together (`openai-moderation.ts`), held at 0.85 for harassment/violence/illicit. Feeds only show approved revisions. Approved renditions via a signed media CloudFront. | Feed |
+| Analytics (PostHog) | Product numbers | Privacy | Encrypted outbox → delivery worker → PostHog per purpose (social, private quality, research); erasure adapter; daily distinct-people counts back into the console (`analytics-*.ts`). **Collection is wired but switched off in production** (`infra/aws/src/stack.ts`: "no analytics service or schedule is activated"). `posthog_flutter` is a dependency but not used in `lib/`. | Console overview |
+| AWS | Whole backend | Cost and launch-day capacity | One CDK stack in ap-south-1: Fargate API x2, ALB, Multi-AZ RDS PostgreSQL 17, six SQS queues, Cognito + Google, CloudFront (website, media, releases), EventBridge Scheduler, CloudWatch → SNS email, NAT instances falling back t4g.micro → small → nano. Updates through change sets (record P20261214-01). | Live API |
+| Database and privacy | Data layer | Permission bugs | 210 migrations, 36 roles, one login per capability. Per-record AES-256-GCM with HKDF-derived keys (`private-content.ts`) for messages, tasks, captions, V's memory and more. Scheduled erase-due sweep; record P20261212-02 caught that nothing ran it. | n/a |
+| Design system and identity | Flutter package, brand, V | Consistency | `packages/design_system`: tokens, three voices (Bricolage, IBM Plex Serif, Figtree), motion, glass, the island, V with golden image tests (`test/companion/goldens`). | `media/v_expressions.webp`, `media/wordmark.svg` |
+| Native Android | Things Flutter can't do | Needs Kotlin | `android/app/src/main/kotlin/app/asweare/asweare/`: Planner home-screen widget, notification service and action receiver, ShakeBridge (shake to develop a photo in the composer), contacts matching with an HMAC-SHA256 matching key (`contact-service.ts`). | `notified` recording (widget) |
+| Wishes and early access | Website waitlist | Bots, stored emails | Started as a Lambda + one DynamoDB item behind a signed origin (record P20261215-02), moved into the API (P20261217-01): each email sealed under its own id, honeypot field, one per email per platform, deleted a year after the last wish, founder can remove fakes. | asweare.app |
+| Testing | Confidence | Solo, huge surface | 1,413 app, 130 design system, 486 API, 1,051 database (real PostgreSQL 17), 37 web, 27 infra tests; golden image tests for V; integration journeys; a build record for every pass. | n/a |
+
+Things not on the page because they're weaker or unverified: Discover and trends, Circles, accountability partners, challenges, cards and share links, account support CLI.
+
+## 4. The signature idea and why
+
+**The system as one explorable 3D object, and journeys that travel through it.** It answers "interconnectedness" literally: the visitor sees every part, sees the wires, and watches one photo or message touch half of them. It's specific to Aakash (only his system has these parts) and carries real information, which is what separates award winners from template effects.
+
+Considered and dropped: a terminal-style architecture diagram (reads as a doc, not a product), a scrolling timeline of the build (they rejected time-based proof), a 3D phone model (that sells the app again), a pure card grid (no connection story).
+
+## 5. How each effect is made
+
+- **Scene:** Three.js r188, loaded in its own chunk after the text (`src/system/scene.ts`). Data in `src/system/graph.ts`.
+- **Tiles:** `RoundedBoxGeometry` with a custom shader: Fresnel rim in the group colour, drifting scan lines, `uActive`, `uHover` and `uDim` uniforms. An additive glow sprite behind each tile.
+- **Wires:** quadratic Bézier curves lifted toward the camera, `TubeGeometry`, a shader that runs dashes along the tube's UV, direction flips to match the journey.
+- **Packet:** a core sphere, a pulsing additive sprite and a 24-point trail, moved along the step's curves by scroll progress.
+- **Camera:** damped toward a target fitted to the lit path's bounding box, shifted so the path clears the caption card (right on desktop, above it on phones); pointer parallax; slow orbit tied to the hero scroll.
+- **Atmosphere:** shader point field with twinkle; a fading shader grid floor with a slow radial pulse; fog.
+- **Labels:** HTML spans projected from 3D every frame, so they stay sharp and readable.
+- **Performance:** DPR capped (1.5 phone, 1.75 desktop), antialias off on phones, fewer points on phones, render loop stops when the canvas is off screen or the tab is hidden.
+- **Journeys:** one ScrollTrigger pin, 21 steps, progress → step index and local progress (`src/motion/follow.ts`).
+- **Cards:** native `<details>` with `interpolate-size` so they open smoothly in Chromium; staggered reveal with ScrollTrigger.batch.
+- **Reduced motion or no WebGL:** a still frame (or `media/system-still.jpg`), journeys as plain lists, no intro.
+- **Admin console image:** the real React console from `apps/web/src` mounted in a throwaway harness with sample data in the `dev` environment, so the console's own banner says it isn't production.
+
+## 6. Award references
 
 | Site and award | What makes it land | How it's built |
 | --- | --- | --- |
@@ -34,74 +88,18 @@ Written so the next person or coding agent can carry on without redoing the rese
 4. **Award-level doesn't require WebGL.** Terminal Industries got a 7.89 developer score with CSS and Vue.
 5. **Performance is designed in,** with quality tiers, idle pauses and small payloads.
 
-## 3. Concepts considered
 
-| Concept | Verdict |
-| --- | --- |
-| **A. Cursor dot field (v1)** | Rejected. Generic, says nothing about Asweare. |
-| **B. Full WebGL world (Igloo-style)**: a 3D campus where posts float | Rejected for now. Weeks of 3D work, heavy on mid-range Android, and the 3D would compete with the actual product. |
-| **C. A 3D phone model (Apple-style)** rotating through screens | Considered. Needs a modelled phone and real screen recordings; looks like every product launch page. |
-| **D. "Noise to people" hero**: a wall of machine feed that the scroll tears away | **Kept as Act 0.** It's Asweare's thesis in one image, and asweare.app already uses a noise-versus-friends motif. |
-| **E. "The island narrates the backend"**: one phone; its dynamic island says the app's real lines ("Sending your Post…", "Back online. Your Pulse went through.", "Taken back. Nobody sees it now.") and a caption beside it says what the system did to make each line true | **Chosen as the signature.** Only Aakash can have this: it's his island, his strings, his engineering. It shows the product and the engineering in the same frame, which is exactly the gap a founder wants closed. |
-| **F. Teardown**: the same phone tilts and comes apart into its layers (screen, client, API, data, cloud) | **Chosen as Act 2,** the payoff of "end to end". Built in CSS 3D (`preserve-3d`, `translateZ`), compositor-only, so it runs on phones. Inspired by Terminal's CSS-only approach and exploded-view product pages. |
-| **G. MENO as a clock**: scroll moves time from day 0 to day 180 and each memory fades by its own half-life | **Chosen.** It is MENO's ranking formula, shown rather than described. |
+## 7. Next ideas
 
-## 4. The page as built (v2)
+1. Recordings from Aakash for the journeys that have none (deleting an account, a chat between two phones) and a glass close-up.
+2. Tap a tile on phones too (raycast on tap, not hover).
+3. A shader transition from the dark system into the light cards.
+4. Short case-study pages per card for interview prep links.
+5. Quality tiers by GPU (drop glow sprites and points on weak phones).
+6. Open Graph image per section.
 
-1. **Intro:** an orange dot grows into the island with his name, then opens. Once per session; any key or click skips it.
-2. **Act 0, the noise:** five drifting columns of invented feed cards (ads, bait, bots, "People you may know"). Headline: "Feeds forgot your friends. I built one that didn't." Scrolling splits the wall from the middle and the cards scatter. `src/motion/noise.ts`.
-3. **Act 1, the island:** a pinned stage, eight screens of scroll on desktop. The phone shows a feed built from the app's own fonts (Bricolage for the brand, IBM Plex Serif for what people write, Figtree for UI), colours and post types, with the Pexels photos the app ships. The island says the real lines; the caption says the engineering:
-   - "Sending your Post…" then "Posted to your people." → operation ids, outbox, SQS.
-   - "Back online. Your Pulse went through." → Drift offline store and replay.
-   - "In your Planner" → Borrow makes a private copy; Postgres roles keep the feed out.
-   - "Saved." after V's draft → V can't post; per-person allowance, spend fuse, provider quota.
-   - "Taken back. Nobody sees it now." → deletion and the erasure job he caught wasn't running before launch.
-4. **Act 2, the teardown:** the phone tilts to an isometric view and four plates slide out underneath (Client, API, Data, Cloud). The layer list lights up as each one arrives. `src/motion/stage.ts`.
-5. **Three facts that tell a founder something:** live on AWS since Dec 14, 3,100+ automated tests, and the NAT fallback story (cost sense plus a real production problem).
-6. **MENO:** a sticky day counter and five memories of different types fading as the scroll moves time forward. `src/motion/decay.ts`.
-7. **How I work:** three blunt lines (spec first, agents used hard and checked, all layers shipped).
-8. **Contact:** "Let's build something." with letters that change weight and width around the pointer.
+## 8. Known limits
 
-## 5. How each effect is made
-
-- **Smooth scroll:** Lenis driven from `gsap.ticker`, `lagSmoothing(0)`, `lenis.on('scroll', ScrollTrigger.update)`.
-- **Fonts before measuring:** `document.fonts.load()` for each face before creating ScrollTriggers, plus a `ResizeObserver` on `<main>` that calls `ScrollTrigger.refresh()`. v1 shipped with triggers 600 px off without this.
-- **Noise wall:** columns are duplicated card sets animated with `yPercent` 0 to -50 on infinite repeat (seamless loop), opposite directions per column. A scrubbed timeline spreads columns by `xPercent` from the centre with a slight rotate and fade.
-- **Island morph:** measure width, swap text, measure again, tween `width` from old to new with `expo.out`, then `clearProps`. Same trick as a Flip, without the plugin. The progress bar under "Sending your Post…" is driven by scroll.
-- **Pinned stage:** one GSAP timeline with total duration 1, so every tween's position reads as a share of the scroll. `ScrollTrigger.create({ pin: true, scrub: 0.7, animation: tl })` plus an `onUpdate` that picks the island line and the caption from progress.
-- **Teardown:** `.stack { transform-style: preserve-3d }` inside a parent with `perspective: 1800px`; tween the stack to `rotateX(58) rotateZ(-26)`, then each plate to `z: -depth * gap`. All compositor transforms.
-- **MENO clock:** one tween of `{ day: 0 → 180 }` scrubbed by scroll; each card's opacity is `0.12 + 0.88 * 0.5^(day / halfLife)` and its bar is `scaleX` of the same value.
-- **Kinetic contact:** SplitText chars; per frame, each char's weight and width ease toward a target based on its distance from the pointer. Touch devices get a one-time width sweep instead.
-- **Reduced motion:** no intro, native scroll, captions stacked beside a sticky still phone, MENO shown at day 60.
-
-## 6. Selling the candidate
-
-Sources: [Underdog, a portfolio that proves you can ship](https://underdog.io/blog/software-engineer-portfolio), [Underdog, what hiring managers check on GitHub](https://underdog.io/blog/what-hiring-managers-look-for-on-github), [Toptal, writing a tech summary](https://www.toptal.com/resume/career-center/how-to-write-a-professional-resume-summary-a-guide-for-tech-professionals).
-
-- **Show the product and the engineering in the same frame.** That's the whole point of the island captions.
-- **Decisions beat feature lists.** Each caption is a decision with its reason.
-- **One honest war story beats ten claims.** The erasure job that nothing was running, caught before launch; the Mumbai zone that ran out of instance capacity mid-deploy.
-- **Numbers only when they change a founder's view.** Live since a date, test count, nothing about commit counts.
-- **Say how AI was used.** In 2026 hiring managers expect it; what they check is whether a human owned the architecture and verified the work.
-- **Voice:** first person, short, plain verbs. "Every layer is mine." "Delete means delete." No "passionate", no "rockstar".
-
-## 7. Should his face be on the site?
-
-**No.** The award-winning personal sites that use a face (photo-driven WebGL, face-tracking) are designers' and creative developers' sites, where the person is the product. For a backend and full-stack engineer, the product is the proof, and the phone is a stronger hero than a face. A photo also adds load on phones and gives a founder nothing to decide on. Keep the face for LinkedIn and GitHub, where people expect it. If he ever wants one here, the right shape is a small, plain, well-lit headshot in the contact block, not an effect.
-
-## 8. Next ideas, in order
-
-1. **Real screen recordings in the phone.** Replace each `.screen` with a muted, looping `<video playsinline>` per step (feed scroll, posting, island, Planner with V, take-back). See NEEDS_YOUR_COMPUTER.md. This is the single biggest upgrade.
-2. **Pulse interaction:** let visitors tap a Pulse on the phone and watch the island answer, offline toggle included. Turns the demo into something they play with, like Terminal's calculator.
-3. **Shader transition from the noise into the phone:** a pixelated noise-mask wipe with one `progress` uniform in OGL, only on devices that pass a quick GPU check.
-4. **Architecture plate that draws itself:** SVG paths across the Cloud plate (app to ALB to Fargate to RDS, SQS to workers), stroke-dashoffset scrubbed.
-5. **MENO console:** a tiny client-side "store / retrieve" demo with canned data showing ranking change as days pass.
-6. **Case-study pages** (`/asweare`, `/meno`) with View Transitions from the home acts.
-7. **Quality tiers:** drop the noise wall's columns and the teardown's plate count if frame time goes above 20 ms.
-8. **Sound,** off by default: a soft tick when the island speaks.
-
-## 9. Known limits
-
-- The phone UI is recreated for the web from the app's design tokens, strings and assets, not captured from the app. Real recordings will replace it.
-- The live API badge needs a CORS header from the API for the portfolio's origin; otherwise it says "Live on AWS Mumbai since December 14, 2026".
-- No WebGL anywhere, on purpose. Against Igloo or Lando Norris it is less atmospheric; against Terminal Industries it is in the same class of approach.
+- The live API badge needs a CORS header for the portfolio's origin; until then it shows the fallback line.
+- Admin sign-in and PostHog collection are built but switched off in production per the repo; the page words both carefully.
+- JavaScript: about 61 kB gzipped for the page plus 143 kB for the 3D chunk.

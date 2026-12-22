@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aakash Kumar, engineer. I built Asweare end to end.</title>
-<meta name="description" content="Aakash Kumar designed and built Asweare end to end: a Flutter app, a TypeScript backend, PostgreSQL and AWS. He also built MENO, a memory layer for AI coding tools. Open to roles in Delhi NCR.">
+<title>Aakash Kumar, engineer. I learn by shipping the whole thing.</title>
+<meta name="description" content="Aakash Kumar built Asweare end to end and took it to production: Android app, servers, database, AWS, AI, push, real-time chat, analytics and an admin console. Open to roles in Delhi NCR.">
 <meta property="og:title" content="Aakash Kumar, engineer">
-<meta property="og:description" content="Feeds forgot your friends. I built one that didn't. Every layer of it.">
-<meta name="theme-color" content="#ffffff">
+<meta property="og:description" content="I wanted to know how real software works, all of it. So I built a whole product and shipped it.">
+<meta property="og:image" content="media/system.jpg">
+<meta name="theme-color" content="#0e0e12">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -22,184 +23,275 @@
 <header class="top">
   <a class="mark" href="#top" aria-label="Aakash Kumar, back to top"><span class="mark-dot"></span>Aakash Kumar</a>
   <nav aria-label="Sections">
-    <a href="#asweare">Asweare</a>
+    <a href="#follow">Follow it</a>
+    <a href="#learned">What I learned</a>
     <a href="#meno">MENO</a>
-    <a href="#how">How I work</a>
     <a href="#contact" class="nav-cta" data-cursor="Say hi">Contact</a>
   </nav>
 </header>
 
 <main id="main">
 
-<!-- Act 0: the noise. A wall of machine feed that the scroll tears away. -->
-<section class="hero" id="top">
-  <div class="noise" aria-hidden="true"></div>
-  <div class="hero-inner">
-    <h1 class="hero-title">
-      <span class="line">Feeds forgot your friends.</span>
-      <span class="line line-2">I built one that didn't.</span>
-    </h1>
-    <p class="hero-sub">I'm Aakash. I designed and built Asweare end to end: the Flutter app, the TypeScript backend, the Postgres schema and the AWS stack it runs on.</p>
-    <div class="hero-actions">
-      <a class="btn btn-ink" href="#asweare" data-cursor="Scroll">Watch it work</a>
-      <a class="btn" data-link="email" data-cursor="Email">Email me</a>
-      <a class="btn" data-link="resume" download data-cursor="PDF">Resume</a>
-    </div>
-    <p class="live" data-live><span class="live-dot"></span><span class="live-text">Checking api.asweare.app</span></p>
-  </div>
-</section>
-
-<!-- Acts 1 and 2: one phone. The island says what the backend just did, then the phone comes apart. -->
-<section class="asweare" id="asweare">
-  <div class="asweare-intro">
-    <p class="kicker">Asweare</p>
-    <h2>Social media the way it was meant to be.</h2>
-    <p class="lead">Your friends and your real life. No strangers selling you things, no follower counts, no bots. Post a Moment, a Tiny Win, a Milestone or an Attempt, keep it to yourself or share it with your people. Just being yourself should be enough.</p>
-    <p class="users" data-users hidden></p>
+<div class="sys">
+  <div class="sys-stage" aria-hidden="true">
+    <canvas class="sys-canvas"></canvas>
+    <div class="sys-labels"></div>
+    <img class="sys-still" src="media/system-still.jpg" alt="" loading="lazy">
   </div>
 
-  <div class="stage">
-    <div class="stage-copy">
-      <article class="cap" data-step="0">
-        <p class="cap-n">The island says it. Here's what happened.</p>
-        <h3>Every post lands once.</h3>
-        <p>Phones retry on bad networks. Every write carries an operation id, so a retry gets the first answer back instead of a double post. Follow-up work rides an outbox in the same database transaction, then SQS, then workers.</p>
-      </article>
-      <article class="cap" data-step="1">
-        <p class="cap-n">The island says it. Here's what happened.</p>
-        <h3>Offline is a normal state.</h3>
-        <p>The app keeps its own Drift database on the phone. Lose signal in the metro, keep using it, and your changes replay in order when you're back.</p>
-      </article>
-      <article class="cap" data-step="2">
-        <p class="cap-n">The island says it. Here's what happened.</p>
-        <h3>Borrow a plan. Tell no one.</h3>
-        <p>See something a friend did and add it to your own Planner. It becomes your private copy. They're never told, and the feed's database roles can't even read your Planner. Privacy is enforced by Postgres, not by remembering a WHERE clause.</p>
-      </article>
-      <article class="cap" data-step="3">
-        <p class="cap-n">The island says it. Here's what happened.</p>
-        <h3>AI that knows its place.</h3>
-        <p>V lives in the Planner. It drafts a plan you edit or ignore. It can't post and it can't message anyone. Every request clears a personal allowance, a global spend fuse and a provider quota before a model is called, with Gemini and a fallback behind it.</p>
-      </article>
-      <article class="cap" data-step="4">
-        <p class="cap-n">The island says it. Here's what happened.</p>
-        <h3>Delete means delete.</h3>
-        <p>Take a post back and it's gone for everyone. Delete your account and an erasure job removes you from the database and the analytics vendor. Before launch I caught that nothing was running that job, and fixed it.</p>
-      </article>
-      <article class="cap cap-layers" data-step="5">
-        <p class="cap-n">Now take it apart.</p>
-        <h3>Every layer is mine.</h3>
-        <ol class="layer-list">
-          <li data-layer="0"><b>Screen</b><span>Flutter, 25 feature modules, its own design system with golden tests.</span></li>
-          <li data-layer="1"><b>Client</b><span>Riverpod state, a Drift offline store, push through FCM.</span></li>
-          <li data-layer="2"><b>API</b><span>TypeScript on Fastify. Idempotent writes, outbox to SQS, workers for jobs, reminders, moderation and media.</span></li>
-          <li data-layer="3"><b>Data</b><span>PostgreSQL 17. 210 forward-only migrations, one role per service.</span></li>
-          <li data-layer="4"><b>Cloud</b><span>One AWS CDK stack in Mumbai: Fargate, Multi-AZ RDS, Cognito with Google, CloudFront signed media, alarms into SNS, encrypted backups.</span></li>
-        </ol>
-      </article>
-    </div>
-
-    <div class="device" aria-hidden="true">
-      <div class="stack">
-        <div class="plate plate-cloud" data-plate="4"><span class="plate-tag">Cloud</span><div class="plate-grid">
-          <i>ALB</i><i>API on Fargate x2</i><i>RDS Multi-AZ</i><i>SQS</i><i>Workers</i><i>Cognito</i><i>CloudFront</i><i>Alarms to SNS</i></div></div>
-        <div class="plate plate-data" data-plate="3"><span class="plate-tag">Data</span><div class="plate-rows">
-          <i>feed role</i><i>private role</i><i>jobs worker</i><i>media worker</i><i>budget guard</i><i>backup reader</i></div></div>
-        <div class="plate plate-api" data-plate="2"><span class="plate-tag">API</span><div class="plate-rows mono">
-          <i>POST /v1/posts</i><i>operation id</i><i>outbox to SQS</i><i>admit budget</i><i>GET /health/ready</i></div></div>
-        <div class="plate plate-client" data-plate="1"><span class="plate-tag">Client</span><div class="plate-rows">
-          <i>Riverpod</i><i>Drift offline</i><i>replay queue</i><i>FCM push</i></div></div>
-
-        <div class="plate plate-screen phone" data-plate="0">
-          <div class="island"><span class="island-dot"></span><span class="island-text"></span><span class="island-fill"></span></div>
-          <div class="offline">No connection. Saved on your phone.</div>
-
-          <div class="screen screen-feed">
-            <p class="app-title">Your people</p>
-            <div class="feed">
-              <div class="post post-new">
-                <div class="post-head"><span class="avatar a1">R</span><b>Riya</b><em class="type">Moment</em></div>
-                <img class="post-photo" src="media/maggi.webp" alt="" width="320" height="200" decoding="async">
-                <p class="post-text">2am maggi with the hostel lot. Nobody had an exam. We just didn't want to sleep.</p>
-                <div class="pulses"><span class="pulse">Felt That</span><span class="pulse">Same Here</span></div>
-              </div>
-              <div class="post post-take">
-                <div class="post-head"><span class="avatar a2">K</span><b>Kabir</b><em class="type">Tiny Win</em></div>
-                <img class="post-photo" src="media/cricket.webp" alt="" width="320" height="200" decoding="async">
-                <p class="post-text">Finally hit one over the water tank. Took three summers.</p>
-                <div class="pulses"><span class="pulse pulse-sent">Let's Go</span><span class="pulse">Proud of You</span></div>
-              </div>
-              <div class="post">
-                <div class="post-head"><span class="avatar a3">M</span><b>Meher</b><em class="type">Attempt</em></div>
-                <img class="post-photo" src="media/kulhad.webp" alt="" width="320" height="200" decoding="async">
-                <p class="post-text">Tried making kulhad chai at home. The kulhads survived. The chai didn't.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="screen screen-planner">
-            <p class="app-title">Today</p>
-            <ul class="tasks">
-              <li class="task task-borrowed"><span class="check"></span><div><b>2am maggi run</b><small>From Riya's Post. Only you can see this.</small></div></li>
-              <li class="task"><span class="check done"></span><div><b>Gym, legs</b><small>7:00</small></div></li>
-              <li class="task task-v"><span class="check"></span><div><b>Revise DBMS, unit 3</b><small>V's draft, 45 min</small></div></li>
-              <li class="task task-v"><span class="check"></span><div><b>Call home</b><small>V's draft, 20 min</small></div></li>
-            </ul>
-            <div class="v-row"><img class="v-art" src="media/v.webp" alt="" width="64" height="64"><p class="v-bubble">Here's a start. Change anything.</p></div>
-          </div>
-        </div>
+  <!-- The whole system, slowly turning. Every tile is a part of Asweare I built or wired up. -->
+  <section class="hero" id="top">
+    <div class="hero-inner">
+      <p class="hero-eyebrow">Aakash Kumar · backend and full-stack engineer · Delhi NCR</p>
+      <h1 class="hero-title">
+        <span class="line">I wanted to know how</span>
+        <span class="line">real software works.</span>
+        <span class="line line-hot">All of it.</span>
+      </h1>
+      <p class="hero-sub">So I built <a data-link="asweare">Asweare</a>, a social app with a private planner, and took it all the way to production myself. The Android app, the servers, the database, AWS, the AI, the admin tools. Every tile behind this text is a part I built and wired to the others.</p>
+      <div class="hero-actions">
+        <a class="btn btn-hot" href="#follow" data-cursor="Watch">Follow a message through it</a>
+        <a class="btn btn-ghost" data-link="email" data-cursor="Email">Email me</a>
       </div>
+      <p class="hero-hint">Move around it. Click a tile to read how I built it.</p>
+      <p class="live" data-live><span class="live-dot"></span><span class="live-text">Live on AWS Mumbai since December 14, 2026</span></p>
     </div>
+  </section>
+
+  <!-- Follow one thing through every part it touches. The 3D scene behind this section plays each step. -->
+  <section class="follow" id="follow" aria-labelledby="follow-title">
+    <div class="follow-pin">
+      <div class="follow-head">
+        <p class="kicker kicker-hot">Follow it through</p>
+        <h2 id="follow-title">One tap touches half the system.</h2>
+        <ol class="jtabs" aria-label="Journeys"></ol>
+      </div>
+      <div class="follow-card" aria-live="polite">
+        <p class="follow-journey"></p>
+        <h3 class="follow-step"></h3>
+        <p class="follow-text"></p>
+        <div class="follow-bar"><span></span></div>
+      </div>
+      <figure class="follow-phone" aria-hidden="true">
+        <video muted playsinline loop preload="none"></video>
+      </figure>
+    </div>
+    <!-- Without motion or WebGL, the same journeys as plain lists. -->
+    <div class="follow-static"></div>
+  </section>
+</div>
+
+<!-- The core of the page: each part, as something I wanted, what got in the way, and how I got it working. -->
+<section class="learned" id="learned" aria-labelledby="learned-title">
+  <div class="learned-head">
+    <p class="kicker">What I learned building it</p>
+    <h2 id="learned-title">Thirteen things I'd never built before. All in one system.</h2>
+    <p class="lead">Each one started as "I want this", hit a wall, and ended up working. Open any of them for how.</p>
   </div>
 
-  <ul class="facts">
-    <li><b>Live</b><span>on AWS Mumbai since December 14, 2026.</span></li>
-    <li><b>3,100+</b><span>automated tests across the app, API, database and infra.</span></li>
-    <li><b>Lean</b><span>Self-healing NAT instances instead of managed NAT gateways. One Mumbai zone ran out of my first choice mid-deploy, so the stack falls back through a list.</span></li>
-  </ul>
+  <div class="cards">
 
-  <div class="asweare-links">
-    <a class="link-big" data-link="asweare" data-cursor="Visit">asweare.app</a>
-    <a class="link-big" data-link="apk" data-cursor="Android">Get the Android app</a>
-    <a class="link-big" data-link="showcase" data-cursor="Read">Architecture write-up</a>
+    <article class="card card-wide" id="card-glass" data-tone="device">
+      <div class="card-media"><video data-src="media/app/people.mp4" poster="media/app/people.webp" muted playsinline loop preload="none"></video></div>
+      <div class="card-body">
+        <p class="card-tag">Android · Shaders</p>
+        <h3>Liquid glass on Android</h3>
+        <p class="card-want">I wanted the floating bars and sheets to feel like real glass: what's under them bends as it slides past.</p>
+        <details><summary>How I got it working</summary>
+          <p><b>In the way:</b> Android doesn't give you this. It's a GPU shader, and older or slower phones either can't run it or drop frames.</p>
+          <p><b>How:</b> I built three levels into my design system. Real bending glass on phones whose graphics engine can take it, a painted version that looks close with no shader, and a plain one for reduced motion and high contrast. The shaders compile once at startup, and until they're ready you get the painted level, so nothing pops. Then I tuned the tab bar's lens on a real phone, from screen recordings, until it stopped popping and smearing.</p>
+        </details>
+        <p class="card-links">Connects to: Design system · Android app · Motion</p>
+      </div>
+    </article>
+
+    <article class="card" id="card-chat" data-tone="cloud">
+      <p class="card-tag">Real time · WebSockets</p>
+      <h3>Chat that's actually live</h3>
+      <p class="card-want">Messages and typing dots that show up instantly, across several servers, without leaking anything.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> Two API servers sit behind a load balancer, so the sender and the reader are often on different machines. And one fast connection can't be allowed to flood a slow phone.</p>
+        <p><b>How:</b> Every server keeps one listening line open to PostgreSQL. When a message is saved, the database tells all of them "this chat changed", with no words in the signal. Each server nudges its phones over a WebSocket, and the phone fetches the message through the normal, permission-checked API. Slow sockets get closed instead of piling up, and typing dots are rate-limited across servers with a database lock.</p>
+      </details>
+      <p class="card-links">Connects to: API · PostgreSQL · Push</p>
+    </article>
+
+    <article class="card card-wide card-flip" id="card-push" data-tone="device">
+      <div class="card-media"><video data-src="media/app/notified.mp4" poster="media/app/notified.webp" muted playsinline loop preload="none"></video></div>
+      <div class="card-body">
+        <p class="card-tag">FCM · Kotlin</p>
+        <h3>Notifications that keep secrets</h3>
+        <p class="card-want">Reminders and message alerts that arrive on time, with buttons right in the notification.</p>
+        <details><summary>How I got it working</summary>
+          <p><b>In the way:</b> Push goes through Google's Firebase, and anything inside a push is something Google could read. People's messages and plans are private.</p>
+          <p><b>How:</b> My push worker signs its own short-lived token to talk to Firebase directly and sends only an opaque ID. The phone wakes up, asks my API for the words with a key tied to that install, and Kotlin code I wrote draws the notification. Done, Snooze 10 minutes and Reply all work from the notification. Sign out and nothing private stays behind.</p>
+        </details>
+        <p class="card-links">Connects to: Push worker · Firebase · Android app · API</p>
+      </div>
+    </article>
+
+    <article class="card card-wide" id="card-v" data-tone="cloud">
+      <div class="card-media"><video data-src="media/app/plan.mp4" poster="media/app/plan.webp" muted playsinline loop preload="none"></video></div>
+      <div class="card-body">
+        <p class="card-tag">AI · Offline-first</p>
+        <h3>A planner, and an AI that knows its limits</h3>
+        <p class="card-want">A private planner that works with no signal, and an AI helper, V, that's useful without being creepy or expensive.</p>
+        <details><summary>How I got it working</summary>
+          <p><b>In the way:</b> Every AI call costs money, providers go down, and a helper that can act on its own can do real damage.</p>
+          <p><b>How:</b> The Planner keeps its own database on the phone and syncs when it can. V goes through my API, which checks a per-person allowance, a global spend limit and each provider's quota before any call. Gemini answers first, a backup model steps in if it fails, and if both are out V still replies with a simple scripted answer. V can read your day and week and draft a plan, but saves nothing until you say yes. What V remembers about you, you can correct, and undo the correction.</p>
+        </details>
+        <p class="card-links">Connects to: Offline Planner · Gemini · PostgreSQL · Home-screen widget</p>
+      </div>
+    </article>
+
+    <article class="card card-full" id="card-console" data-tone="device">
+      <div class="card-shot"><img src="media/console.webp" alt="The founder overview in my admin console: people active per day, health checks and V's daily usage, shown with sample data that the console labels as dev data." loading="lazy" width="1600" height="1033"></div>
+      <div class="card-body">
+        <p class="card-tag">React · Cognito · Security</p>
+        <h3>My own admin console</h3>
+        <p class="card-want">One place to see how the app is doing, handle reports and fix problems, without ever opening the database by hand.</p>
+        <details><summary>How I got it working</summary>
+          <p><b>In the way:</b> An admin panel is the most dangerous page you can build. Whoever gets in gets everything.</p>
+          <p><b>How:</b> It sits behind Cognito with a password and an authenticator code, on short sessions. The database itself rechecks the admin session on every call, every view of a case or an image is logged, and one button revokes every admin session at once. Inside: daily numbers, a moderation queue, image review, bug reports, early-access requests, wishes, and links straight to AWS alarms and costs.</p>
+        </details>
+        <p class="card-links">Connects to: Sign-in · API · PostgreSQL · PostHog · Moderation</p>
+        <p class="card-note">My console, rendered with sample data. It labels anything that isn't production.</p>
+      </div>
+    </article>
+
+    <article class="card" id="card-photos" data-tone="cloud">
+      <p class="card-tag">Python · S3 · Moderation</p>
+      <h3>Photos that can't hurt anyone</h3>
+      <p class="card-want">People sharing photos without me ever serving something harmful, or a file that leaks where they live.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> Image files can hide data, broken files can crash decoders, and some content must never go live, not even for a second.</p>
+        <p><b>How:</b> Uploads land in a quarantine bucket the API can't read. A Python worker decodes each one in an isolated process with time and memory limits, rebuilds it in three WebP sizes and drops the metadata. The words and the photo go to OpenAI's moderation together, and the risky ones wait for a person in my console. Feeds only ever show posts that passed. Clean copies go out through CloudFront on links that expire.</p>
+      </details>
+      <p class="card-links">Connects to: Job queues · Photo storage · OpenAI · Admin console</p>
+    </article>
+
+    <article class="card" id="card-analytics" data-tone="outside">
+      <p class="card-tag">PostHog · Data</p>
+      <h3>Analytics without spying</h3>
+      <p class="card-want">Real numbers on what people do, so I stop guessing.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> Analytics tools love to collect everything, and an app full of private plans can't send that anywhere.</p>
+        <p><b>How:</b> Events go into my own database first, encrypted, and a worker sends them to PostHog in separate projects by purpose. Delete your account and your events are deleted from PostHog too. Every day a job pulls back counts of people, never individuals, into my console. It's built and wired into AWS, and collection stays off until I switch it on for launch.</p>
+      </details>
+      <p class="card-links">Connects to: PostgreSQL · Erasure sweep · Admin console</p>
+    </article>
+
+    <article class="card" id="card-aws" data-tone="data">
+      <p class="card-tag">AWS · CDK · TypeScript</p>
+      <h3>One AWS stack, written as code</h3>
+      <p class="card-want">To run the backend the way real companies do, not on a hobby host.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> AWS is huge, and a mistake costs money or takes the app down. On launch day my first-choice server type wasn't available in one Mumbai zone for hours.</p>
+        <p><b>How:</b> It's all one CDK stack in TypeScript, in Mumbai: two API containers on Fargate behind a load balancer, PostgreSQL on RDS across two zones, six queues, Cognito with Google sign-in, CloudFront, scheduled jobs, and alarms that email me. Instead of paying for managed NAT gateways I run small NAT servers that fall back through three types. Every live change goes through a reviewed change set.</p>
+      </details>
+      <p class="card-links">Connects to: everything</p>
+    </article>
+
+    <article class="card" id="card-privacy" data-tone="data">
+      <p class="card-tag">PostgreSQL · Encryption</p>
+      <h3>A database that protects people by default</h3>
+      <p class="card-want">Private things stay private, even if my own code has a bug.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> Most apps trust the API to remember every permission check. Miss one and data leaks.</p>
+        <p><b>How:</b> PostgreSQL 17, 210 migrations, and separate database logins: the API, each worker and each admin tool get only the access they need. Messages, tasks, captions and V's memory are encrypted record by record, each with its own derived key. Account erasure runs on a schedule, and it's the bug I'm proudest of catching: before launch, nothing was running it.</p>
+      </details>
+      <p class="card-links">Connects to: API · every worker · Erasure sweep</p>
+    </article>
+
+    <article class="card card-wide card-flip" id="card-identity" data-tone="device">
+      <div class="card-media card-media-art">
+        <img src="media/wordmark.svg" alt="The Asweare wordmark" class="art-mark" loading="lazy">
+        <img src="media/v_expressions.webp" alt="V, the Planner's companion, in ten expressions, light and dark" class="art-v" loading="lazy">
+      </div>
+      <div class="card-body">
+        <p class="card-tag">Flutter · Design system</p>
+        <h3>A visual identity and a design system</h3>
+        <p class="card-want">An app that feels like one thing, not a pile of screens.</p>
+        <details><summary>How I got it working</summary>
+          <p><b>In the way:</b> Good design is a hundred small decisions, and every screen has to agree with the others.</p>
+          <p><b>How:</b> I built Asweare's design system as its own Flutter package: colours, three typefaces with jobs (one for the brand, a serif for what people write, a clean one for the interface), motion rules, the glass, and a dynamic island that carries posting, offline and undo. Then V, the little companion with a full set of expressions, checked by image tests so the drawings never drift.</p>
+        </details>
+        <p class="card-links">Connects to: Android app · Liquid glass · Website</p>
+      </div>
+    </article>
+
+    <article class="card" id="card-native" data-tone="device">
+      <p class="card-tag">Kotlin · Android</p>
+      <h3>Native Android where Flutter stops</h3>
+      <p class="card-want">The things only the phone can do: a home-screen widget, notifications with buttons, the accelerometer, contacts.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> Flutter covers screens, not the operating system. These need Kotlin.</p>
+        <p><b>How:</b> I wrote Kotlin bridges for each one. A Planner widget for the home screen. The notification service. A shake listener, so you shake the phone to develop a photo like a Polaroid while you write a post. And finding friends from contacts, where numbers are compared through a secret-keyed hash.</p>
+      </details>
+      <p class="card-links">Connects to: Offline Planner · Push · Android app</p>
+    </article>
+
+    <article class="card" id="card-wishes" data-tone="outside">
+      <p class="card-tag">Website · Lambda → API</p>
+      <h3>A waitlist that respects inboxes</h3>
+      <p class="card-want">A website where people ask for a spot or wish for the app on iPhone or Google Play, with a live count.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> Forms attract bots, and a list of emails is a liability.</p>
+        <p><b>How:</b> Version one was a tiny AWS Lambda and one DynamoDB item behind a signed CloudFront origin. Then I moved it into the API: every email encrypted under its own key, a hidden field that catches bots, one wish per email per platform, deleted a year after the last wish. I see the list in my console and remove fake ones, which lowers the public count.</p>
+      </details>
+      <p class="card-links">Connects to: Website · API · Admin console</p>
+    </article>
+
+    <article class="card" id="card-testing" data-tone="data">
+      <p class="card-tag">Testing</p>
+      <h3>Tests that let me move fast alone</h3>
+      <p class="card-want">To change anything without breaking what already works, with nobody else to catch it.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> One person, a huge surface: a phone app, a design system, an API, a database, a website and cloud code.</p>
+        <p><b>How:</b> More than 3,100 automated tests across all six, including database tests that run against a real PostgreSQL 17, image tests for every drawing of V, and journey tests for the main flows. Every change gets written down: what changed, why, and what was checked.</p>
+      </details>
+      <p class="card-links">Connects to: everything</p>
+    </article>
+
   </div>
-  <p class="credit">Photos in the phone are from Pexels, as used in the app. People and captions are illustrative.</p>
 </section>
 
-<!-- MENO: scroll moves time forward and knowledge fades at its own speed. -->
-<section class="meno" id="meno">
-  <div class="meno-head">
-    <p class="kicker">MENO</p>
-    <h2>Memory for AI tools that forget.</h2>
-    <p class="lead">Every AI coding session starts from zero. You explain the same decision to Copilot, then to Claude, then to Cursor. MENO is one memory layer under all of them, served over MCP, so the decision you made on Tuesday is still there on Friday.</p>
+<!-- Real recordings from the app, the same ones on asweare.app. -->
+<section class="reel" aria-labelledby="reel-title">
+  <div class="reel-head">
+    <p class="kicker">Inside the app</p>
+    <h2 id="reel-title">Here's what all that runs.</h2>
+    <p class="lead">Recorded on Android with test accounts. The full tour is at <a data-link="asweare">asweare.app</a>.</p>
   </div>
-
-  <div class="decay-stage">
-    <div class="decay-clock"><span class="decay-day">Day 0</span><small>Scroll moves time forward</small></div>
-    <div class="strata">
-      <div class="k" data-life="180"><em>decision</em><p>Postgres over SQLite for multi-user sync.</p><small>half-life 180 days</small><span class="bar"></span></div>
-      <div class="k" data-life="90"><em>api_spec</em><p>Auth header is Bearer plus a short-lived JWT.</p><small>half-life 90 days</small><span class="bar"></span></div>
-      <div class="k" data-life="60"><em>code_pattern</em><p>Batch inserts in chunks of 500.</p><small>half-life 60 days</small><span class="bar"></span></div>
-      <div class="k" data-life="30"><em>bug_report</em><p>Pool exhaustion under heavy parallel writes.</p><small>half-life 30 days</small><span class="bar"></span></div>
-      <div class="k" data-life="7"><em>memory</em><p>Prefers short commit messages.</p><small>half-life 7 days</small><span class="bar"></span></div>
-    </div>
-    <p class="decay-note">Not all knowledge ages the same. Bug reports fade in weeks, decisions hold for months. Retrieval ranks by meaning first, then by age with a half-life per type, then confidence, context and how often it's used.</p>
+  <div class="reel-row">
+    <figure><video data-src="media/app/people.mp4" poster="media/app/people.webp" muted playsinline loop preload="none"></video><figcaption>Your people</figcaption></figure>
+    <figure><video data-src="media/app/share.mp4" poster="media/app/share.webp" muted playsinline loop preload="none"></video><figcaption>Today, and sharing a clear day</figcaption></figure>
+    <figure><video data-src="media/app/plan.mp4" poster="media/app/plan.webp" muted playsinline loop preload="none"></video><figcaption>Planning with V</figcaption></figure>
+    <figure><video data-src="media/app/borrow.mp4" poster="media/app/borrow.webp" muted playsinline loop preload="none"></video><figcaption>Borrowing a plan from a post</figcaption></figure>
+    <figure><video data-src="media/app/notified.mp4" poster="media/app/notified.webp" muted playsinline loop preload="none"></video><figcaption>Reminders and the widget</figcaption></figure>
+    <figure><video data-src="media/app/discover.mp4" poster="media/app/discover.webp" muted playsinline loop preload="none"></video><figcaption>Discover</figcaption></figure>
   </div>
-
-  <ul class="meno-facts">
-    <li><b>4 tiers</b><span>Redis working memory, pgvector knowledge, a relationship graph, behaviour profiles.</span></li>
-    <li><b>9</b><span>MCP tools that work across Copilot, Claude Code, Cursor and more.</span></li>
-    <li><b>20+</b><span>REST endpoints in FastAPI, plus a Python SDK and a CLI.</span></li>
-    <li><b>30</b><span>integration tests across auth, storage, retrieval and the API.</span></li>
-  </ul>
-  <a class="link-big" data-link="meno" data-cursor="Code">Read the MENO code</a>
 </section>
 
-<section class="how" id="how">
-  <h2>How I work.</h2>
-  <ol class="how-lines">
-    <li>Spec before code. Asweare started as a ten-document design set: product, data, security, analytics, moderation.</li>
-    <li>I use AI agents hard and on purpose. I own the architecture, I write the passes, and I check every one before it ships.</li>
-    <li>Most people pick one layer. I've shipped all of them, so I pick up yours fast.</li>
+<!-- MENO, short: the side project. -->
+<section class="meno" id="meno" aria-labelledby="meno-title">
+  <div class="meno-inner">
+    <p class="kicker kicker-teal">On the side</p>
+    <h2 id="meno-title">MENO: memory for AI tools that forget.</h2>
+    <p class="meno-text">AI coding tools forget everything between sessions, so you explain the same decisions again and again. MENO is a memory layer they plug into. It stores decisions, fixes and patterns, ranks what's still relevant, and serves it over MCP, so the tool asks before it guesses.</p>
+    <p class="meno-text"><b>What I learned:</b> vector search with pgvector, building an MCP server, and that the hard part of memory is deciding what to forget.</p>
+    <p class="meno-stack">FastAPI · PostgreSQL with pgvector · Redis · MCP · Python SDK and CLI</p>
+    <a class="link-big link-teal" data-link="meno" data-cursor="Code">See MENO on GitHub</a>
+  </div>
+</section>
+
+<section class="how" id="how" aria-labelledby="how-title">
+  <p class="kicker">How I work</p>
+  <h2 id="how-title" class="sr">How I work</h2>
+  <ol class="how-list">
+    <li><b>I learn by building the real thing.</b> For the past 9 months I've been building projects again and again. Each one taught me what the last one couldn't.</li>
+    <li><b>I go all the way down.</b> If a screen needs a server change, a database change and a cloud change, I make all four.</li>
+    <li><b>I use AI hard, and I check it harder.</b> Agents write a lot of code with me. I own the design, and every change is tested and written down.</li>
   </ol>
 </section>
 
@@ -212,6 +304,7 @@
   <div class="contact-links">
     <a data-link="linkedin" data-cursor="Profile">LinkedIn</a>
     <a data-link="github" data-cursor="Code">GitHub</a>
+    <a data-link="asweare" data-cursor="Visit">asweare.app</a>
     <a data-link="resume" download data-cursor="PDF">Resume</a>
   </div>
   <p class="small">Final-year B.Tech Computer Science, Bennett University, Greater Noida. Certified Ethical Hacker.</p>
