@@ -7,7 +7,7 @@ The portfolio of **Aakash Kumar**, a backend and full-stack engineer in Delhi NC
 
 ## The idea
 
-One phone tells the whole story. Its dynamic island says the app's real lines ("Sending your Post…", "Back online. Your Pulse went through.", "Taken back. Nobody sees it now."), and the caption beside it says what the system did to make each line true. Then the phone comes apart into its layers: screen, client, API, data, cloud. Every layer is his.
+The page sells the person, not the app. A 3D map of the whole Asweare system sits behind the hero: every tile is a part he built and wired up. Scroll and four journeys play through it (a photo, a chat message, asking the AI for a plan, deleting an account), each step lighting the parts it touches. Then 13 short stories: what he wanted, what got in the way, how he got it working.
 
 Why this and not a generic effect: see [the design notes](docs/RESEARCH_AND_DESIGN_NOTES.md).
 
@@ -15,22 +15,22 @@ Why this and not a generic effect: see [the design notes](docs/RESEARCH_AND_DESI
 
 | Piece | Choice | Why |
 | --- | --- | --- |
-| Build | Vite 8 + TypeScript, no framework | One page, no hydration cost, about 59 kB of gzipped JavaScript |
+| Build | Vite 8 + TypeScript, no framework | One page, about 61 kB gzipped before the 3D chunk loads |
 | Motion | GSAP 3.15 (ScrollTrigger, SplitText) | Industry standard for scroll work, fully free since 2025 |
 | Scroll | Lenis, driven by GSAP's ticker | Smooth scroll that never disagrees with ScrollTrigger about a frame |
-| 3D | CSS 3D transforms (`preserve-3d`, `translateZ`) | The teardown runs on the compositor, so it holds up on mid-range Android. No WebGL. |
-| Type | Anybody (variable width) for the site; Bricolage Grotesque, IBM Plex Serif and Figtree inside the phone | The phone uses Asweare's own three voices: brand, people, interface |
+| 3D | Three.js with hand-written GLSL shaders | Glass tiles, flowing wires, a travelling packet; loaded after the text, paused off screen |
+| Type | Anybody (variable width) + Figtree | Width axis animated directly; Figtree is Asweare's own UI face |
 
 ## What moves
 
 - **Intro:** an orange dot grows into the island with the name, then opens. Once per session; any click or key skips it.
-- **The noise:** five columns of invented feed junk (ads, bait, bots) drift behind the headline "Feeds forgot your friends. I built one that didn't." Scrolling tears the wall open from the middle.
-- **The island:** a pinned stage. A post drops in, the phone goes offline and catches up, a plan is borrowed into the Planner, V drafts a task, a post is taken back. The island speaks each line; the caption explains the engineering.
-- **The teardown:** the phone tilts and four plates slide out underneath it. The layer list lights up as each one lands.
-- **MENO:** scroll moves time from day 0 to day 180, and each memory fades by its own half-life.
+- **The system:** 22 glass tiles and their wires in 3D, slowly turning, with pointer parallax. Hover a tile for its name, click to read its story.
+- **Follow it through:** a pinned section; each scroll step lights one path, a glowing packet travels it, the caption explains it, and a real app recording plays alongside.
+- **Cards:** rise in as a group and unfold their stories smoothly.
+- **Inside the app:** a row of real recordings drifts sideways as you scroll.
 - **Contact:** each letter of "Let's build something." changes weight and width with the pointer.
 
-Under `prefers-reduced-motion` the same content shows still: captions beside a still phone, MENO at day 60, no intro.
+Under `prefers-reduced-motion`, or without WebGL, the page shows a still frame of the system and the journeys as plain lists.
 
 ## Run it
 
@@ -50,13 +50,14 @@ Everything personal is in [`src/config.ts`](src/config.ts): email, LinkedIn, res
 ```
 index.html            all copy, readable without JavaScript
 src/config.ts         links and facts that change
-src/motion/noise.ts   the hero's noise wall
-src/motion/stage.ts   the island stage and the teardown
-src/motion/decay.ts   the MENO clock
+src/system/graph.ts   the system's parts, wires and journeys, in plain words
+src/system/scene.ts   the Three.js scene and its shaders
+src/motion/follow.ts  the pinned journeys
+src/motion/media.ts   lazy videos, card reveals, the reel
 src/motion/           intro, cursor, kinetic type, setup
-src/styles/main.css   tokens, layout, the phone UI
-public/media/         photos in the phone (credits in CREDITS.md)
-docs/                 research, design notes, what's left, what needs a real computer
+src/styles/main.css   tokens and layout
+public/media/         real app recordings, the console screenshot, brand art
+docs/                 research, inventory, what's left, what needs a real computer
 ```
 
 ## Docs

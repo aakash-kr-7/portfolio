@@ -4,7 +4,7 @@ The site was built on a cloud machine with no phone, no design apps and no acces
 
 ## 1. Real captures of Asweare (biggest impact)
 
-The phone on the site is a web recreation. Swapping in real recordings, one per step of the island stage, makes it undeniable. Record these on your phone, 4 to 8 seconds each, portrait, with test accounts and no real people's faces or names:
+The site already uses the recordings from asweare.app. These extra ones would fill the gaps, 4 to 8 seconds each, portrait, with test accounts and no real people's faces or names:
 
 1. **Feed scroll:** a few posts of different types going past.
 2. **Posting:** choose a photo, post a Moment, the island says "Sending your Post…" then "Posted to your people."
@@ -20,7 +20,7 @@ The phone on the site is a web recreation. Swapping in real recordings, one per 
 ## 2. Test on real phones
 
 - One mid-range Android (the people you're emailing at NCR startups often use one) and one iPhone if you can borrow it.
-- Check: the intro plays once and doesn't stutter, the noise wall drifts smoothly, the phone stage scrolls without jumps, the teardown plates separate cleanly, nothing is cut off.
+- Check: the intro plays once and doesn't stutter, the 3D system holds a smooth frame rate, the journeys scroll without jumps, the recordings play, nothing is cut off.
 - Chrome DevTools on your laptop with the phone plugged in (Remote debugging) shows frame times if anything feels slow.
 
 ## 3. Lighthouse and real network
