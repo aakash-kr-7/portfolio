@@ -4,31 +4,31 @@
  * Positions are scene units: phone side on the left, cloud in the middle, outside services around it.
  */
 export type Group = 'device' | 'cloud' | 'data' | 'outside';
-export interface Node { id: string; label: string; group: Group; pos: [number, number, number]; card?: string }
+export interface Node { id: string; label: string; group: Group; pos: [number, number, number]; card?: string; blurb: string; mine: boolean }
 
 export const NODES: Node[] = [
-  { id: 'phone', label: 'Android app', group: 'device', pos: [-7, 0.4, 0], card: 'glass' },
-  { id: 'glass', label: 'Liquid glass', group: 'device', pos: [-8.6, 2.7, -1.2], card: 'glass' },
-  { id: 'planner', label: 'Offline Planner', group: 'device', pos: [-8.8, -1.9, 0.8], card: 'v' },
-  { id: 'widget', label: 'Home-screen widget', group: 'device', pos: [-6.4, -3.5, -1], card: 'native' },
-  { id: 'web', label: 'Website', group: 'device', pos: [-4.9, 3.8, -2], card: 'wishes' },
-  { id: 'console', label: 'Admin console', group: 'device', pos: [-3.1, 4.6, 0.6], card: 'console' },
-  { id: 'cognito', label: 'Sign-in', group: 'outside', pos: [-0.4, 3.8, -1.6], card: 'console' },
-  { id: 'api', label: 'API', group: 'cloud', pos: [-2.2, 0.3, 0.4], card: 'aws' },
-  { id: 'realtime', label: 'Live socket', group: 'cloud', pos: [-3.8, -2.4, 1.8], card: 'chat' },
-  { id: 'v', label: 'V, the AI', group: 'cloud', pos: [0.2, -2.9, -0.8], card: 'v' },
-  { id: 'queue', label: 'Job queues', group: 'cloud', pos: [1.6, 1.9, 1.2], card: 'aws' },
-  { id: 'media', label: 'Photo worker', group: 'cloud', pos: [3.9, 3.3, -0.6], card: 'photos' },
-  { id: 'moderation', label: 'Moderation', group: 'cloud', pos: [5.8, 1.7, 1.2], card: 'photos' },
-  { id: 'push', label: 'Push worker', group: 'cloud', pos: [2.4, -1.3, 2.2], card: 'push' },
-  { id: 'erasure', label: 'Erasure sweep', group: 'cloud', pos: [3.6, -3.7, 0.4], card: 'privacy' },
-  { id: 'db', label: 'PostgreSQL', group: 'data', pos: [1.1, -0.3, -1.8], card: 'privacy' },
-  { id: 'storage', label: 'Photo storage', group: 'data', pos: [5.1, -0.4, -2.1], card: 'photos' },
-  { id: 'cdn', label: 'CloudFront', group: 'data', pos: [7.4, 0.5, -0.4], card: 'aws' },
-  { id: 'gemini', label: 'Gemini', group: 'outside', pos: [2.2, -5.2, -2.2], card: 'v' },
-  { id: 'openai', label: 'OpenAI checks', group: 'outside', pos: [7.9, 3.4, 1], card: 'photos' },
-  { id: 'firebase', label: 'Firebase', group: 'outside', pos: [-0.8, -5.1, 2.2], card: 'push' },
-  { id: 'posthog', label: 'PostHog', group: 'outside', pos: [6.8, -3.3, 0.8], card: 'analytics' },
+  { id: 'phone', label: 'Android app', group: 'device', pos: [-7, 0.4, 0], card: 'glass', blurb: 'Flutter app with my own design system', mine: true },
+  { id: 'glass', label: 'Liquid glass', group: 'device', pos: [-8.6, 2.7, -1.2], card: 'glass', blurb: 'Real bending glass, with fallbacks for slower phones', mine: true },
+  { id: 'planner', label: 'Offline Planner', group: 'device', pos: [-8.8, -1.9, 0.8], card: 'v', blurb: 'Its own database on the phone, syncs later', mine: true },
+  { id: 'widget', label: 'Home-screen widget', group: 'device', pos: [-6.4, -3.5, -1], card: 'native', blurb: 'Kotlin home-screen widget for today\'s plan', mine: true },
+  { id: 'web', label: 'Website', group: 'device', pos: [-4.9, 3.8, -2], card: 'wishes', blurb: 'asweare.app, with the waitlist and wishes', mine: true },
+  { id: 'console', label: 'Admin console', group: 'device', pos: [-3.1, 4.6, 0.6], card: 'console', blurb: 'My admin tools, behind an authenticator code', mine: true },
+  { id: 'cognito', label: 'Sign-in', group: 'outside', pos: [-0.4, 3.8, -1.6], card: 'console', blurb: 'Cognito with Google sign-in, wired in', mine: false },
+  { id: 'api', label: 'API', group: 'cloud', pos: [-2.2, 0.3, 0.4], card: 'aws', blurb: 'TypeScript API on two Fargate containers', mine: true },
+  { id: 'realtime', label: 'Live socket', group: 'cloud', pos: [-3.8, -2.4, 1.8], card: 'chat', blurb: 'WebSockets fed by PostgreSQL signals', mine: true },
+  { id: 'v', label: 'V, the AI', group: 'cloud', pos: [0.2, -2.9, -0.8], card: 'v', blurb: 'The AI helper, with spend limits and a fallback', mine: true },
+  { id: 'queue', label: 'Job queues', group: 'cloud', pos: [1.6, 1.9, 1.2], card: 'aws', blurb: 'Six SQS queues so slow work never blocks you', mine: true },
+  { id: 'media', label: 'Photo worker', group: 'cloud', pos: [3.9, 3.3, -0.6], card: 'photos', blurb: 'Python worker that redraws every photo', mine: true },
+  { id: 'moderation', label: 'Moderation', group: 'cloud', pos: [5.8, 1.7, 1.2], card: 'photos', blurb: 'Words and photo checked together', mine: true },
+  { id: 'push', label: 'Push worker', group: 'cloud', pos: [2.4, -1.3, 2.2], card: 'push', blurb: 'Sends pushes with no words inside', mine: true },
+  { id: 'erasure', label: 'Erasure sweep', group: 'cloud', pos: [3.6, -3.7, 0.4], card: 'privacy', blurb: 'Deletes accounts everywhere, on a schedule', mine: true },
+  { id: 'db', label: 'PostgreSQL', group: 'data', pos: [1.1, -0.3, -1.8], card: 'privacy', blurb: '210 migrations, one login per job, encrypted fields', mine: true },
+  { id: 'storage', label: 'Photo storage', group: 'data', pos: [5.1, -0.4, -2.1], card: 'photos', blurb: 'S3 buckets: quarantine and clean copies', mine: true },
+  { id: 'cdn', label: 'CloudFront', group: 'data', pos: [7.4, 0.5, -0.4], card: 'aws', blurb: 'Serves photos fast on links that expire', mine: false },
+  { id: 'gemini', label: 'Gemini', group: 'outside', pos: [2.2, -5.2, -2.2], card: 'v', blurb: 'The model behind V, with a backup', mine: false },
+  { id: 'openai', label: 'OpenAI checks', group: 'outside', pos: [7.9, 3.4, 1], card: 'photos', blurb: 'Moderation model, wired in', mine: false },
+  { id: 'firebase', label: 'Firebase', group: 'outside', pos: [-0.8, -5.1, 2.2], card: 'push', blurb: 'Delivers the wake-up, never the words', mine: false },
+  { id: 'posthog', label: 'PostHog', group: 'outside', pos: [6.8, -3.3, 0.8], card: 'analytics', blurb: 'Analytics, split by purpose, erasable', mine: false },
 ];
 
 export const EDGES: Array<[string, string]> = [
@@ -41,24 +41,24 @@ export const EDGES: Array<[string, string]> = [
   ['api', 'storage'],
 ];
 
-export interface Step { path: string[]; title: string; text: string }
-export interface Journey { id: string; name: string; video?: string; steps: Step[] }
+export interface Step { path: string[]; title: string; text: string; video?: string }
+export interface Journey { id: string; name: string; steps: Step[] }
 
 /** Follow one thing through every part it touches. Each step is a path through the nodes above. */
 export const JOURNEYS: Journey[] = [
   {
-    id: 'photo', name: 'A photo you post', video: 'share',
+    id: 'photo', name: 'A photo you post',
     steps: [
       { path: ['phone', 'api'], title: 'The phone asks first', text: 'Before any bytes move, the API hands the phone a one-time upload pass for that one photo.' },
       { path: ['api', 'storage'], title: 'Quarantine', text: 'The original lands in a locked bucket. The API can write it there, but it can never read it back.' },
       { path: ['api', 'queue', 'media'], title: 'Redrawn from scratch', text: 'A Python worker picks the job off a queue, rebuilds the image in three sizes and strips everything hidden inside the file.' },
-      { path: ['media', 'storage', 'cdn'], title: 'Served fast, signed', text: 'Only the clean copies go out, through CloudFront, on links that expire.' },
-      { path: ['queue', 'moderation', 'openai'], title: 'Checked with its words', text: 'The photo and its caption go to OpenAI together. Anything borderline waits for a person in my console.' },
-      { path: ['moderation', 'db', 'api', 'phone'], title: 'Posted', text: 'Only then does the post reach your people, and the phone says so.' },
+      { path: ['media', 'storage', 'cdn'], title: 'Served fast, signed', video: 'people', text: 'Only the clean copies go out, through CloudFront, on links that expire.' },
+      { path: ['queue', 'moderation', 'openai'], title: 'Checked with its words', text: 'The photo and its caption go to OpenAI together. Anything borderline is held for a person to review.' },
+      { path: ['moderation', 'db', 'api', 'phone'], title: 'Posted', video: 'people', text: 'Only then does the post reach your people, and the phone says so.' },
     ],
   },
   {
-    id: 'message', name: 'A chat message', video: 'notified',
+    id: 'message', name: 'A chat message',
     steps: [
       { path: ['phone', 'api', 'db'], title: 'Saved, sealed', text: 'The message is stored encrypted, with a key made for that one record.' },
       { path: ['db', 'realtime'], title: 'A tap on the shoulder', text: 'PostgreSQL tells every API server that something changed. The signal carries no words, only "look again".' },
@@ -68,14 +68,14 @@ export const JOURNEYS: Journey[] = [
     ],
   },
   {
-    id: 'plan', name: 'Asking V for a plan', video: 'plan',
+    id: 'plan', name: 'Asking V for a plan',
     steps: [
-      { path: ['planner', 'phone', 'api'], title: 'Type it or say it', text: 'You talk to V in the Planner, by typing or by speaking to the phone.' },
+      { path: ['planner', 'phone', 'api'], title: 'Type it or say it', video: 'plan', text: 'You talk to V in the Planner, by typing or by speaking to the phone.' },
       { path: ['api', 'v'], title: 'Allowed to answer?', text: 'Before any AI call, the API checks your daily allowance, a global spend limit and the provider’s quota.' },
       { path: ['v', 'gemini'], title: 'Two models deep', text: 'V asks Gemini, falls back to a second model, and streams the answer back word by word.' },
       { path: ['v', 'db'], title: 'Reads, never acts alone', text: 'V can read your day and your week. It can draft a plan. It cannot post, message or save anything without your yes.' },
-      { path: ['api', 'phone', 'planner', 'widget'], title: 'Yours, even offline', text: 'The plan lands in a Planner that works without signal and syncs later, and on your home screen.' },
-      { path: ['db', 'push', 'firebase', 'phone'], title: 'On time', text: 'At the time you picked, the reminder arrives with Done and Snooze right in the notification.' },
+      { path: ['api', 'phone', 'planner', 'widget'], title: 'Yours, even offline', video: 'notified', text: 'The plan lands in a Planner that works without signal and syncs later, and on your home screen.' },
+      { path: ['db', 'push', 'firebase', 'phone'], title: 'On time', video: 'notified', text: 'At the time you picked, the reminder arrives with Done and Snooze right in the notification.' },
     ],
   },
   {

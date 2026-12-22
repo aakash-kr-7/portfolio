@@ -48,12 +48,12 @@
         <span class="line">real software works.</span>
         <span class="line line-hot">All of it.</span>
       </h1>
-      <p class="hero-sub">So I built <a data-link="asweare">Asweare</a>, a social app with a private planner, and took it all the way to production myself. The Android app, the servers, the database, AWS, the AI, the admin tools. Every tile behind this text is a part I built and wired to the others.</p>
+      <p class="hero-sub">So I built <a data-link="asweare">Asweare</a>, a social app with a private planner, and took it all the way to production myself. The Android app, the servers, the database, AWS, the AI, the admin tools. Every part on the map behind this text is something I built or wired in.</p>
       <div class="hero-actions">
         <a class="btn btn-hot" href="#follow" data-cursor="Watch">Follow a message through it</a>
         <a class="btn btn-ghost" data-link="email" data-cursor="Email">Email me</a>
       </div>
-      <p class="hero-hint">Move around it. Click a tile to read how I built it.</p>
+      <p class="hero-hint"><span class="only-fine">Drag the map to turn it. Hover a part to see what it talks to, click it to read how I built it.</span><span class="only-touch">Tap a part on the map to see what it talks to.</span></p>
       <p class="live" data-live><span class="live-dot"></span><span class="live-text">Live on AWS Mumbai since December 14, 2026</span></p>
     </div>
   </section>
@@ -165,7 +165,7 @@
       <p class="card-want">People sharing photos without me ever serving something harmful, or a file that leaks where they live.</p>
       <details><summary>How I got it working</summary>
         <p><b>In the way:</b> Image files can hide data, broken files can crash decoders, and some content must never go live, not even for a second.</p>
-        <p><b>How:</b> Uploads land in a quarantine bucket the API can't read. A Python worker decodes each one in an isolated process with time and memory limits, rebuilds it in three WebP sizes and drops the metadata. The words and the photo go to OpenAI's moderation together, and the risky ones wait for a person in my console. Feeds only ever show posts that passed. Clean copies go out through CloudFront on links that expire.</p>
+        <p><b>How:</b> Uploads land in a quarantine bucket the API can't read. A Python worker decodes each one in an isolated process with time and memory limits, rebuilds it in three WebP sizes and drops the metadata. The words and the photo go to OpenAI's moderation together, and the risky ones are held for a person to review in the console. Feeds only ever show posts that passed. Clean copies go out through CloudFront on links that expire.</p>
       </details>
       <p class="card-links">Connects to: Job queues · Photo storage · OpenAI · Admin console</p>
     </article>
@@ -176,7 +176,7 @@
       <p class="card-want">Real numbers on what people do, so I stop guessing.</p>
       <details><summary>How I got it working</summary>
         <p><b>In the way:</b> Analytics tools love to collect everything, and an app full of private plans can't send that anywhere.</p>
-        <p><b>How:</b> Events go into my own database first, encrypted, and a worker sends them to PostHog in separate projects by purpose. Delete your account and your events are deleted from PostHog too. Every day a job pulls back counts of people, never individuals, into my console. It's built and wired into AWS, and collection stays off until I switch it on for launch.</p>
+        <p><b>How:</b> Events go into my own database first, encrypted, and a worker sends them to PostHog in separate projects by purpose. Delete your account and your events are deleted from PostHog too. A daily job is built to pull back counts of people, never individuals, into the console. It's all wired into AWS, and collection stays off until I switch it on for launch.</p>
       </details>
       <p class="card-links">Connects to: PostgreSQL · Erasure sweep · Admin console</p>
     </article>
@@ -237,7 +237,7 @@
       <p class="card-want">A website where people ask for a spot or wish for the app on iPhone or Google Play, with a live count.</p>
       <details><summary>How I got it working</summary>
         <p><b>In the way:</b> Forms attract bots, and a list of emails is a liability.</p>
-        <p><b>How:</b> Version one was a tiny AWS Lambda and one DynamoDB item behind a signed CloudFront origin. Then I moved it into the API: every email encrypted under its own key, a hidden field that catches bots, one wish per email per platform, deleted a year after the last wish. I see the list in my console and remove fake ones, which lowers the public count.</p>
+        <p><b>How:</b> Version one was a tiny AWS Lambda and one DynamoDB item behind a signed CloudFront origin. Then I moved it into the API: every email encrypted under its own key, a hidden field that catches bots, one wish per email per platform, deleted a year after the last wish. The console has a page to review the list and remove fake ones, which lowers the public count.</p>
       </details>
       <p class="card-links">Connects to: Website · API · Admin console</p>
     </article>
