@@ -8,7 +8,8 @@ export const LINKS: Record<string, string | null> = {
   linkedin: 'https://www.linkedin.com/in/aakash-kumar-978671274',
   github: 'https://github.com/aakash-kr-7',
   asweare: 'https://www.asweare.app',
-  apk: 'https://www.asweare.app/download',
+  // Turn on once asweare.app/download serves a release (its latest.json was missing on Dec 22, 2026).
+  apk: null,
   meno: 'https://github.com/aakash-kr-7/meno',
   // Set to 'resume.pdf' once public/resume.pdf exists (new resume: Asweare + MENO only).
   resume: null,
