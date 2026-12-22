@@ -8,7 +8,13 @@ export function initCursor(): void {
   if (!wrap || !label) return;
   const xTo = gsap.quickTo(wrap, 'x', { duration: 0.35, ease: 'power3' });
   const yTo = gsap.quickTo(wrap, 'y', { duration: 0.35, ease: 'power3' });
-  window.addEventListener('pointermove', (e) => { xTo(e.clientX); yTo(e.clientY); }, { passive: true });
+  // Hidden until the mouse first moves, so it never sits in the corner at 0,0.
+  gsap.set(label, { autoAlpha: 0 });
+  let seen = false;
+  window.addEventListener('pointermove', (e) => {
+    if (!seen) { seen = true; gsap.set(wrap, { x: e.clientX, y: e.clientY }); gsap.to(label, { autoAlpha: 1, duration: 0.2 }); }
+    xTo(e.clientX); yTo(e.clientY);
+  }, { passive: true });
 
   const grow = (text: string) => {
     label.textContent = text;
@@ -27,5 +33,5 @@ export function initCursor(): void {
     if (t && t !== to) shrink();
   });
   document.addEventListener('pointerleave', () => gsap.to(label, { autoAlpha: 0 }));
-  document.addEventListener('pointerenter', () => gsap.to(label, { autoAlpha: 1 }));
+  document.addEventListener('pointerenter', () => { if (seen) gsap.to(label, { autoAlpha: 1 }); });
 }

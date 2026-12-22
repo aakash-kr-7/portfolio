@@ -34,7 +34,7 @@ export function initFollow(scene: SystemScene, mobile: boolean): void {
   const tabEls = Array.from(tabs.children) as HTMLElement[];
   const fills = tabEls.map((t) => t.querySelector('i') as HTMLElement);
 
-  let shown = -1, journeyShown = -1;
+  let shown = -1, journeyShown = -1; let clip: string | undefined;
   const show = (i: number) => {
     if (i === shown) return;
     const s = STEPS[i];
@@ -50,14 +50,12 @@ export function initFollow(scene: SystemScene, mobile: boolean): void {
         swap(); gsap.fromTo([stepEl, textEl], { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'expo.out', stagger: 0.05 });
       } });
     }
-    if (s.ji !== journeyShown) {
-      journeyShown = s.ji;
-      tabEls.forEach((t, k) => t.classList.toggle('on', k === s.ji));
-      const name = s.journey.video;
-      if (name) {
-        video.poster = `media/app/${name}.webp`; video.src = `media/app/${name}.mp4`;
-        video.play().catch(() => {}); phone.classList.add('on');
-      } else { phone.classList.remove('on'); video.pause(); }
+    if (s.ji !== journeyShown) { journeyShown = s.ji; tabEls.forEach((t, k) => t.classList.toggle('on', k === s.ji)); }
+    // The phone only shows a recording that shows this very step; otherwise it steps aside.
+    if (s.video !== clip) {
+      clip = s.video;
+      if (clip) { video.poster = `media/app/${clip}.webp`; video.src = `media/app/${clip}.mp4`; video.play().catch(() => {}); phone.classList.add('on'); }
+      else { phone.classList.remove('on'); video.pause(); }
     }
     shown = i;
   };
@@ -75,6 +73,6 @@ export function initFollow(scene: SystemScene, mobile: boolean): void {
       fills.forEach((el, k) => { el.style.transform = `scaleX(${k < s.ji ? 1 : k > s.ji ? 0 : ((s.si + local) / s.journey.steps.length).toFixed(3)})`; });
     },
     onEnter: () => show(Math.max(0, shown)),
-    onLeaveBack: () => { scene.setPath(null); shown = -1; journeyShown = -1; phone.classList.remove('on'); video.pause(); },
+    onLeaveBack: () => { scene.setPath(null); shown = -1; journeyShown = -1; clip = undefined; phone.classList.remove('on'); video.pause(); },
   });
 }
