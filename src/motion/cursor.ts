@@ -9,6 +9,7 @@ export function initCursor(): void {
   const xTo = gsap.quickTo(wrap, 'x', { duration: 0.35, ease: 'power3' });
   const yTo = gsap.quickTo(wrap, 'y', { duration: 0.35, ease: 'power3' });
   // Hidden until the mouse first moves, so it never sits in the corner at 0,0.
+  document.documentElement.classList.add('cursor-on');
   gsap.set(label, { autoAlpha: 0 });
   let seen = false;
   window.addEventListener('pointermove', (e) => {

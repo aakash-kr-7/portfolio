@@ -77,7 +77,7 @@ html:not(.js) .intro, html.no-intro .intro { display: none; }
 /* Cursor */
 .cursor { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; display: none; }
 .cursor-label { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 14px; height: 14px; border-radius: 999px; background: var(--orange); font: 700 13px/1 var(--body); white-space: nowrap; overflow: hidden; color: transparent; }
-@media (pointer: fine) { html.js .cursor { display: block; } }
+@media (pointer: fine) { html.cursor-on .cursor { display: block; } }
 
 /* ---------- The system: one 3D scene behind the hero and the journeys ---------- */
 .sys { position: relative; background: var(--night); color: #f4f3ef; overflow: clip; }
