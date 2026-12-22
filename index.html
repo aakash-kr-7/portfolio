@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aakash Kumar, engineer. I built Asweare end to end.</title>
+<meta name="description" content="Aakash Kumar is a backend and full-stack engineer in Delhi NCR. He built Asweare, a social app, end to end: Flutter app, TypeScript API, PostgreSQL and AWS. He also built MENO, a memory layer for AI coding tools.">
+<meta property="og:title" content="Aakash Kumar, engineer">
+<meta property="og:description" content="I built a social network. Every layer of it. Flutter, TypeScript, PostgreSQL, AWS.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Intro: one orange dot becomes an island, then the page. Skipped under reduced motion. -->
+<div class="intro" aria-hidden="true">
+  <div class="intro-island"><span class="intro-dot"></span><span class="intro-name">Aakash Kumar</span></div>
+</div>
+
+<div class="cursor" aria-hidden="true"><span class="cursor-label"></span></div>
+
+<header class="top">
+  <a class="mark" href="#top" aria-label="Aakash Kumar, back to top"><span class="mark-dot"></span>Aakash Kumar</a>
+  <nav aria-label="Sections">
+    <a href="#asweare">Asweare</a>
+    <a href="#meno">MENO</a>
+    <a href="#how">How I build</a>
+    <a href="#contact" class="nav-cta" data-cursor="Say hi">Contact</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <canvas class="field" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <p class="hero-role">Backend and full-stack engineer, Delhi NCR</p>
+    <h1 class="hero-title">
+      <span class="line">I built a social network.</span>
+      <span class="line">Every layer of it.</span>
+    </h1>
+    <p class="hero-sub">The Flutter app, the TypeScript API, the PostgreSQL schema and the AWS stack it runs on. For six months I've built software end to end, almost every day. Ask me about any layer.</p>
+    <div class="hero-actions">
+      <a class="btn btn-ink" href="#asweare" data-cursor="Scroll">See how it's built</a>
+      <a class="btn" data-link="resume" download data-cursor="PDF">Download resume</a>
+      <a class="btn" data-link="email" data-cursor="Email">Email me</a>
+    </div>
+    <p class="live" data-live>
+      <span class="live-dot"></span><span class="live-text">Checking api.asweare.app</span>
+    </p>
+  </div>
+  <p class="hero-scroll" aria-hidden="true">Scroll</p>
+</section>
+
+<!-- PROOF STRIP -->
+<section class="proof" aria-label="Asweare in numbers">
+  <ul class="proof-list">
+    <li><b data-count="206" data-suffix="k">206k</b><span>lines of Dart across the app and its design system</span></li>
+    <li><b data-count="3144" data-format="comma">3,144</b><span>automated tests across app, API, database and infra</span></li>
+    <li><b data-count="210">210</b><span>PostgreSQL migrations, forward only</span></li>
+    <li><b data-count="439">439</b><span>commits since October 5, 2026</span></li>
+  </ul>
+</section>
+
+<!-- ASWEARE: the stack descent -->
+<section class="asweare" id="asweare">
+  <div class="asweare-head">
+    <p class="kicker">Asweare</p>
+    <h2>A social app for the people you actually know.</h2>
+    <p class="lead">No bots, no ads, no follower counts. A friends-first feed, a private Planner, and V, an AI companion that can help you plan but can never post or message for you. Live on AWS in Mumbai since December 14, 2026, with a pilot at Bennett University in January.</p>
+    <p class="users" data-users hidden></p>
+  </div>
+
+  <div class="descent">
+    <div class="descent-rail" aria-hidden="true">
+      <div class="rail-wrap">
+        <span class="rail-base"></span><span class="rail-fill"></span>
+        <span class="rail-dot"></span>
+      </div>
+    </div>
+    <ol class="layers">
+      <li class="layer" data-layer="app">
+        <p class="layer-n">Layer 1 of 4</p>
+        <h3>The app</h3>
+        <p>Flutter for Android, 25 feature modules on Riverpod. Drift keeps the Planner usable offline and replays changes when the network comes back. Its own design system package carries the tokens, the motion and the dynamic island you're looking at.</p>
+        <ul class="chips"><li>Flutter</li><li>Dart</li><li>Riverpod</li><li>go_router</li><li>Drift</li><li>FCM</li></ul>
+        <p class="layer-stat"><b>1,413</b> mobile tests, <b>130</b> design-system tests</p>
+      </li>
+      <li class="layer" data-layer="api">
+        <p class="layer-n">Layer 2 of 4</p>
+        <h3>The API and workers</h3>
+        <p>TypeScript on Fastify. Every write carries an operation id, so a retry replays the first answer instead of posting twice. Follow-up work goes through an outbox in the same transaction, then SQS, then workers for jobs, reminders, moderation and media.</p>
+        <ul class="chips"><li>TypeScript</li><li>Fastify</li><li>SQS</li><li>Python</li><li>Gemini</li></ul>
+        <p class="layer-stat"><b>181</b> API modules, <b>486</b> API tests</p>
+      </li>
+      <li class="layer" data-layer="db">
+        <p class="layer-n">Layer 3 of 4</p>
+        <h3>The database</h3>
+        <p>PostgreSQL 17 is the source of truth. Each service logs in with its own role, and the feed's roles have no grant on private plans or chats, so a bug in feed code can't leak them. Budgets and admissions are SQL functions, not copies of a rule in three places.</p>
+        <ul class="chips"><li>PostgreSQL 17</li><li>Row roles</li><li>SQL functions</li></ul>
+        <p class="layer-stat"><b>210</b> migrations, <b>1,051</b> database tests</p>
+      </li>
+      <li class="layer" data-layer="cloud">
+        <p class="layer-n">Layer 4 of 4</p>
+        <h3>The cloud</h3>
+        <p>One AWS CDK stack in Mumbai: API on Fargate behind a load balancer, Multi-AZ RDS, Cognito with Google sign-in, CloudFront with signed media, EventBridge schedules and CloudWatch alarms into SNS. Encrypted backups, with the restore path tested against a real PostgreSQL.</p>
+        <ul class="chips"><li>AWS CDK</li><li>ECS Fargate</li><li>RDS</li><li>CloudFront</li><li>Cognito</li><li>SQS</li></ul>
+        <p class="layer-stat">First deploy <b>Dec 14, 2026</b>, live since</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="asweare-links">
+    <a class="link-big" data-link="asweare" data-cursor="Visit">asweare.app</a>
+    <a class="link-big" data-link="apk" data-cursor="Android">Get the Android app</a>
+    <a class="link-big" data-link="showcase" data-cursor="Read">Architecture write-up</a>
+  </div>
+</section>
+
+<!-- DECISIONS: each opens like the dynamic island -->
+<section class="decisions" id="decisions">
+  <h2>Four decisions I'd defend in an interview.</h2>
+  <div class="islands">
+    <button class="island" aria-expanded="false">
+      <span class="island-dot"></span>
+      <span class="island-title">Privacy is enforced by the database</span>
+      <span class="island-body">The Planner, V conversations and DMs sit behind PostgreSQL roles that the social feed simply doesn't have. I didn't want privacy to depend on every query remembering a WHERE clause.</span>
+    </button>
+    <button class="island" aria-expanded="false">
+      <span class="island-dot"></span>
+      <span class="island-title">Every write is safe to retry</span>
+      <span class="island-body">Phones retry on bad networks. Each request carries an operation id and the server keeps a receipt: the same payload replays the first answer, a different one is refused as a conflict. Double posts stopped being possible.</span>
+    </button>
+    <button class="island" aria-expanded="false">
+      <span class="island-dot"></span>
+      <span class="island-title">AI runs behind a spend fuse</span>
+      <span class="island-body">Before any model call, V's request is admitted against the person's daily and per-minute allowance, a global spend fuse and the provider's quota, with Gemini primary and a fallback. Routine requests skip the model entirely.</span>
+    </button>
+    <button class="island" aria-expanded="false">
+      <span class="island-dot"></span>
+      <span class="island-title">Cheap networking that heals itself</span>
+      <span class="island-body">Managed NAT gateways would have been one of the biggest bills. I run one small NAT instance per zone in its own Auto Scaling group, with a fallback list of instance types, because one Mumbai zone ran out of my first choice for hours during the first deploy.</span>
+    </button>
+  </div>
+</section>
+
+<!-- TIMELINE: six months, horizontal -->
+<section class="timeline" id="timeline">
+  <div class="timeline-head">
+    <h2>Six months, start to now.</h2>
+    <p>Dates come from the commit history and the build log in the repo.</p>
+  </div>
+  <div class="timeline-track">
+    <ol class="timeline-list">
+      <li><time datetime="2026-06-17">Jun 17</time><b>MENO starts</b><span>First commit of a memory layer for AI coding tools.</span></li>
+      <li><time datetime="2026-06-29">Jun 29</time><b>MENO works</b><span>20+ endpoints, 9 MCP tools, 30 integration tests.</span></li>
+      <li><time datetime="2026-10-03">Oct 3</time><b>The spec</b><span>Product, data, security and analytics written down before code.</span></li>
+      <li><time datetime="2026-10-05">Oct 5</time><b>Repo opens</b><span>The app, API and database start in one monorepo.</span></li>
+      <li><time datetime="2026-12-02">Dec 2</time><b>Founder console</b><span>MFA admin, daily usage job, pre-deploy review fixes.</span></li>
+      <li><time datetime="2026-12-14">Dec 14</time><b>Live on AWS</b><span>First deploy to Mumbai: 199 migrations, workers, schedules, Google sign-in.</span></li>
+      <li><time datetime="2026-12-17">Dec 17</time><b>Access gate</b><span>Sign-up gate and five migrations. 486 API and 1,051 database tests pass.</span></li>
+      <li><time datetime="2026-12-19">Dec 19</time><b>Redesign</b><span>Six phases of new UI, the dynamic island and V's Planner.</span></li>
+      <li><time datetime="2026-12-21">Dec 21</time><b>Pilot polish</b><span>1,413 mobile tests pass and the Android build compiles.</span></li>
+      <li class="next"><time datetime="2027-01">Jan 2027</time><b>Bennett pilot</b><span>First real users on campus.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- MENO -->
+<section class="meno" id="meno">
+  <div class="meno-head">
+    <p class="kicker">MENO</p>
+    <h2>Memory that follows you between AI tools.</h2>
+    <p class="lead">AI coding tools forget everything when you switch tabs. MENO is one knowledge layer underneath all of them, so a decision made in Copilot can be found from Claude Code or Cursor without explaining it again.</p>
+  </div>
+  <div class="meno-grid">
+    <div>
+      <h3>Four tiers, modelled on how people remember</h3>
+      <ol class="tiers">
+        <li><i>T0</i><div><b>Working memory</b><span>Redis, under 5 ms, 24-hour life</span></div></li>
+        <li><i>T1</i><div><b>Knowledge</b><span>PostgreSQL and pgvector, semantic search over typed objects</span></div></li>
+        <li><i>T2</i><div><b>Relationships</b><span>A graph of "implements" and "supersedes" edges, walked breadth-first</span></div></li>
+        <li><i>T3</i><div><b>Behaviour</b><span>Profiles and preferences learned over time</span></div></li>
+      </ol>
+    </div>
+    <div>
+      <h3>Old knowledge fades at different speeds</h3>
+      <p>Ranking is 50% meaning, 20% age, 15% confidence, 10% context and 5% use. Age decays with a half-life that depends on the kind of knowledge.</p>
+      <ul class="decay">
+        <li data-days="180"><span>Decisions</span><em></em><small>180 days</small></li>
+        <li data-days="90"><span>API specs</span><em></em><small>90 days</small></li>
+        <li data-days="60"><span>Code patterns</span><em></em><small>60 days</small></li>
+        <li data-days="30"><span>Bug reports</span><em></em><small>30 days</small></li>
+        <li data-days="7"><span>Chat notes</span><em></em><small>7 days</small></li>
+      </ul>
+    </div>
+  </div>
+  <ul class="meno-facts">
+    <li><b>20+</b><span>REST endpoints, FastAPI</span></li>
+    <li><b>9</b><span>MCP tools for the major AI editors</span></li>
+    <li><b>30</b><span>integration tests</span></li>
+    <li><b>SDK</b><span>Python, sync and async, plus a CLI</span></li>
+  </ul>
+  <a class="link-big" data-link="meno" data-cursor="Code">MENO on GitHub</a>
+</section>
+
+<!-- HOW I BUILD -->
+<section class="how" id="how">
+  <h2>How I build.</h2>
+  <ol class="how-steps">
+    <li><b>Spec first</b><span>Asweare started as written documents: product, data schema, security, analytics and moderation, each reviewed before any code.</span></li>
+    <li><b>Agents write, I decide</b><span>I use AI coding agents heavily and on purpose. I set the architecture, write the prompts in passes, and choose what ships.</span></li>
+    <li><b>Then I check everything</b><span>Every pass is logged with its decisions and what was verified. Claims get tested, not trusted, whether a person or a model made them.</span></li>
+  </ol>
+  <p class="how-note">Most people specialise early. I've worked every layer of one real product, so I can pick up whichever one you need and get productive fast.</p>
+</section>
+
+</main>
+
+<!-- CONTACT -->
+<footer class="contact" id="contact">
+  <p class="kicker">Open to internships and full-time roles in Delhi NCR</p>
+  <a class="contact-big" data-link="email" data-cursor="Email"><span class="kinetic">Let's build something.</span></a>
+  <p class="contact-mail"><span data-email-text>aakashkumar94303@gmail.com</span></p>
+  <div class="contact-links">
+    <a data-link="linkedin" data-cursor="Profile">LinkedIn</a>
+    <a data-link="github" data-cursor="Code">GitHub</a>
+    <a data-link="resume" download data-cursor="PDF">Resume</a>
+  </div>
+  <p class="small">B.Tech Computer Science, Bennett University, Greater Noida. Graduating 2027. Certified Ethical Hacker.</p>
+</footer>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
