@@ -46,8 +46,8 @@ Sources: [Underdog, portfolio that proves you can ship](https://underdog.io/blog
 - First person, plain verbs: built, shipped, chose, run, check.
 - No "passionate", "rockstar", "ninja", "results-driven", "dynamic team".
 - Keywords recruiters search for, used inside real sentences: backend, full-stack, Flutter, TypeScript, Node.js/Fastify, PostgreSQL, AWS, CDK, Docker, REST APIs, FastAPI, Python, CI/CD, system design.
-- Facts used are checked against the repos: 206k lines of Dart (app 179k + design system 27k), 3,144 tests (1,413 mobile, 130 design system, 486 API, 1,051 database, 37 web, 27 infra), 210 migrations, 439 commits since Oct 5, 2026, first AWS deploy Dec 14, 2026. MENO: first commit Jun 17, 2026; 20+ endpoints, 9 MCP tools, 30 integration tests.
-- "Six months" holds from MENO's first commit (Jun 17) to now. Don't stretch it to 7 or 8.
+- Facts used are checked against the repos: 206k lines of Dart (app 179k + design system 27k), 3,144 tests (1,413 mobile, 130 design system, 486 API, 1,051 database, 37 web, 27 infra), 210 migrations, 439 commits on 53 days since Oct 5, 2026, first AWS deploy Dec 14, 2026. MENO: first commit Jun 17, 2026; 20+ endpoints, 9 MCP tools, 30 integration tests.
+- "Six months" holds only as the span of the work, from MENO's first commit (Jun 17) to now. Don't stretch it to 7 or 8, and don't say "almost every day": MENO's history is 15 commits on four days in June, and the record between Jun 29 and Sep 24 is thin. The strong, checkable number is Asweare's: 439 commits on 53 days between Oct 5 and Dec 22, 2026. The Tether design set (10 documents, 80+ files) is dated Sep 24, 2026 in Drive.
 - **No user numbers until analytics show them.** `src/config.ts` has a `USERS` slot.
 
 ## 4. Design system

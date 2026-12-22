@@ -27,7 +27,7 @@ Updated December 22, 2026.
 1. Real Asweare screen recordings and screenshots in the app layer (needs your phone).
 2. Resume PDF (`public/resume.pdf`), then turn the resume link on in `src/config.ts`.
 3. Real user count once analytics show one (`USERS` in `src/config.ts`).
-4. Link the Asweare architecture repo (`showcase` in `src/config.ts`) once it's public.
+4. Link the Asweare architecture repo (`showcase` in `src/config.ts`) once it's public, and the Android download (`apk`) once asweare.app/download serves a release. Both links are hidden until then.
 5. Hosting (GitHub Pages or Vercel) and a custom domain.
 6. Ideas 2 to 8 in the design notes: phone mock with the island, shader section transition, self-drawing architecture diagram, MENO demo console, case-study pages, quality tiers, optional sound.
 7. Open Graph image (1200x630) for link previews on LinkedIn and WhatsApp.
