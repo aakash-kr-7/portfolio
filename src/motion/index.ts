@@ -109,7 +109,7 @@ function heroReveal(): () => void {
 
 /** Section titles widen into place as they enter: one motif everywhere, so it reads as a system. */
 function headings(): void {
-  $$('.learned h2, .reel h2, .meno h2, .contact .kicker').forEach((h) => {
+  $$('.learned h2, .meno h2, .contact .kicker').forEach((h) => {
     const split = SplitText.create(h, { type: 'lines', mask: 'lines' });
     gsap.from(split.lines, {
       yPercent: 105, fontVariationSettings: "'wdth' 130", duration: 1.1, ease: 'expo.out', stagger: 0.08,
