@@ -143,6 +143,8 @@ export class SystemScene {
   private cargo: Cargo;
   private quality: 0 | 1 | 2 | 3 = 3;
   private warming = false;
+  private held = false;
+  private raf = 0;
 
   constructor(private canvas: HTMLCanvasElement, private labels: HTMLElement, private opts: SceneOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -379,9 +381,10 @@ export class SystemScene {
 
   private loop(): void {
     if (this.opts.still) return;
-    const should = this.visible && document.visibilityState === 'visible';
-    if (should && !this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame(this.frameLoop); }
-    if (!should) this.running = false;
+    const should = this.visible && !this.held && document.visibilityState === 'visible';
+    if (should && !this.running) { this.running = true; this.last = performance.now(); this.raf = requestAnimationFrame(this.frameLoop); }
+    // Cancelled, not only flagged: a frame left pending through a quick stop and start would run a second loop.
+    if (!should) { this.running = false; cancelAnimationFrame(this.raf); }
   }
 
   /** Draw one frame now, for the still versions (reduced motion, screenshots). */
@@ -395,7 +398,7 @@ export class SystemScene {
     this.tick(dt, this.time);
     if (!this.opts.mobile && !this.drag && !this.path) this.select(this.pick());
     this.draw();
-    requestAnimationFrame(this.frameLoop);
+    this.raf = requestAnimationFrame(this.frameLoop);
   };
 
   /** Start the switch-on now. Without this call it starts by itself once the page fades the stage in. */
@@ -403,12 +406,31 @@ export class SystemScene {
 
   /** Compile every shader and draw one frame before anyone is looking, so the reveal doesn't stutter. */
   async warmUp(): Promise<void> {
-    // Shaders differ between drawing to the screen and into the composer, so compile for the one in use.
-    this.renderer.setRenderTarget(this.finish?.input ?? null);
-    const ready = this.renderer.compileAsync(this.scene, this.camera);
-    this.renderer.setRenderTarget(null);
-    await ready;
-    this.warming = true; this.tick(0, this.time); this.draw(); this.warming = false;
+    // The loop must not draw meanwhile: it would make the page wait for every shader still compiling.
+    this.held = true; this.loop();
+    try {
+      // Shaders differ between drawing to the screen and into the composer, so compile for the one in use.
+      this.renderer.setRenderTarget(this.finish?.input ?? null);
+      const ready = this.renderer.compileAsync(this.scene, this.camera);
+      this.renderer.setRenderTarget(null);
+      await ready;
+      this.warming = true; this.tick(0, this.time); this.draw(); this.warming = false;
+      await this.drawn();
+    } finally {
+      // Even if warming fails, the map must still run.
+      this.warming = false; this.held = false; this.loop();
+    }
+  }
+
+  /** Waits, without blocking the page, until the graphics chip has finished that frame. Gives up after 4 s. */
+  private async drawn(): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) return;
+    gl.flush();
+    const end = performance.now() + 4000;
+    while (performance.now() < end && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((next) => setTimeout(next, 16));
+    gl.deleteSync(fence);
   }
 
   /**
