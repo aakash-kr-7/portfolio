@@ -32,6 +32,8 @@ a { color: inherit; }
 img, svg, canvas, video { display: block; max-width: 100%; }
 h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
 h2 { font-size: clamp(38px, 6vw, 84px); font-variation-settings: 'wdth' 78; max-width: 15ch; }
+/* While a title widens into place its lines must not wrap again: the page below would jump. */
+h2 div { white-space: nowrap; }
 h3 { font-size: clamp(24px, 2.4vw, 32px); font-variation-settings: 'wdth' 84; line-height: 1.05; }
 p { margin: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
@@ -206,16 +208,6 @@ html.static .hero::before { background: linear-gradient(90deg, rgba(14,14,18,.94
 .card-shot { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 70px -40px rgba(25,25,31,.5); }
 .card-shot img { width: 100%; height: auto; }
 
-/* ---------- Inside the app ---------- */
-.reel { padding-block: clamp(60px, 8vw, 120px); background: var(--night); color: #f4f3ef; overflow: hidden; }
-.reel-head { max-width: var(--max); margin-inline: auto; }
-.reel .kicker { color: var(--orange); }
-.reel .lead { color: rgba(255,255,255,.72); }
-.reel-row { display: flex; gap: clamp(14px, 2vw, 26px); margin-top: clamp(36px, 5vw, 60px); padding-inline: max(0px, calc((100vw - var(--max)) / 2 - var(--gutter))); will-change: transform; }
-.reel-row figure { flex: none; margin: 0; width: clamp(180px, 18vw, 250px); }
-.reel-row video { width: 100%; aspect-ratio: 432 / 960; object-fit: cover; border-radius: 28px; border: 6px solid #000; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 30px 60px -30px rgba(0,0,0,.9); background: #111; }
-.reel-row figcaption { margin-top: 12px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.7); }
-
 /* ---------- MENO ---------- */
 .meno { background: var(--teal); color: var(--teal-ink); padding-block: clamp(70px, 9vw, 130px); }
 .meno-inner { max-width: var(--max); margin-inline: auto; }
@@ -272,8 +264,6 @@ html.static .hero::before { background: linear-gradient(90deg, rgba(14,14,18,.94
   .card-full { grid-template-columns: 1fr; }
   .card-media { width: 150px; }
   .card-media-art { width: 100%; }
-  .reel-row { overflow-x: auto; scroll-snap-type: x mandatory; padding-inline: var(--gutter); }
-  .reel-row figure { scroll-snap-align: start; width: 170px; }
 }
 /* Blurring what is behind a bar means redrawing it over the moving map every frame. Phones get solid bars. */
 @media (pointer: coarse) {
