@@ -8,13 +8,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  * so a part can light up, dim or react to the pointer in one place.
  */
 export interface PartUniforms {
-  uActive: { value: number }; uHover: { value: number }; uDim: { value: number }; uTime: { value: number };
+  uActive: { value: number }; uHover: { value: number }; uDim: { value: number }; uTime: { value: number }; uReveal: { value: number };
 }
-export interface Part { obj: THREE.Group; tick: (t: number) => void }
+export interface Part { obj: THREE.Group; tick: (t: number) => void; ink: THREE.LineBasicMaterial }
 
 const common = /* glsl */`
-  uniform float uActive; uniform float uHover; uniform float uDim; uniform float uTime;
-  float fade(){ return mix(1.0, 0.2, uDim * (1.0 - uActive)); }`;
+  uniform float uActive; uniform float uHover; uniform float uDim; uniform float uTime; uniform float uReveal;
+  float fade(){ return mix(1.0, 0.2, uDim * (1.0 - uActive)) * uReveal; }`;
 
 const bodyVert = /* glsl */`
   varying vec3 vN; varying vec3 vV; varying vec2 vUv;
@@ -24,23 +24,14 @@ const bodyVert = /* glsl */`
     vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz);
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
-const bodyFrag = /* glsl */`
-  ${common}
-  uniform vec3 uColor; uniform float uTint;
-  varying vec3 vN; varying vec3 vV;
-  void main(){
-    float f = pow(1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), 2.2);
-    float light = 0.55 + 0.45 * max(dot(normalize(vN), normalize(vec3(0.4, 0.9, 0.6))), 0.0);
-    vec3 base = mix(vec3(0.10, 0.10, 0.13), uColor * 0.55, uTint) * light;
-    vec3 col = base + uColor * f * (1.2 + 1.4 * uActive + 0.9 * uHover) + uColor * 0.12 * uActive;
-    gl_FragColor = vec4(col * fade(), 0.96 * fade() + 0.04);
-  }`;
 const glowFrag = /* glsl */`
   ${common}
   uniform vec3 uColor; uniform float uPower;
   void main(){
-    float p = uPower * (0.7 + 0.5 * uActive + 0.4 * uHover);
+    float p = uPower * (1.1 + 0.6 * uActive + 0.5 * uHover);
     gl_FragColor = vec4(uColor * p, clamp(p, 0.0, 1.0) * fade());
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 /** A tiny screen: rows of content that scroll, like a feed or a list. */
 const screenFrag = /* glsl */`
@@ -50,18 +41,20 @@ const screenFrag = /* glsl */`
   void main(){
     float y = vUv.y * uRows + uTime * uSpeed;
     float row = fract(y), id = floor(y);
-    float len = 0.35 + 0.55 * fract(sin(id * 12.9898) * 43758.5453);
+    float len = 0.35 + 0.55 * fract(fract(id * 0.1031) * (fract(id * 0.1031) + 33.33) * 2.0);
     float bar = step(0.18, row) * step(row, 0.62) * step(0.1, vUv.x) * step(vUv.x, 0.1 + len * 0.8);
     float pic = step(0.5, fract(id * 0.37)) * step(0.1, vUv.x) * step(vUv.x, 0.9) * step(0.05, row) * step(row, 0.9) * 0.55;
-    vec3 col = vec3(0.06, 0.06, 0.08) + uColor * (max(bar * 0.8, pic) * (0.6 + 0.6 * uActive + 0.3 * uHover));
+    vec3 col = vec3(0.06, 0.06, 0.08) + uColor * (max(bar * 0.8, pic) * (1.1 + 1.2 * uActive + 0.5 * uHover));
     gl_FragColor = vec4(col * fade(), fade());
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 /** Dissolves in and out on a noise pattern: the erasure sweep. */
 const dissolveFrag = /* glsl */`
   ${common}
   uniform vec3 uColor;
   varying vec3 vN; varying vec3 vV; varying vec2 vUv;
-  float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   void main(){
     float n = h(floor(vUv * 9.0));
     float cut = 0.5 + 0.5 * sin(uTime * 0.9);
@@ -70,11 +63,37 @@ const dissolveFrag = /* glsl */`
     float f = pow(1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), 2.0);
     vec3 col = vec3(0.1, 0.1, 0.13) + uColor * (f * 1.3 + edge * 1.6);
     gl_FragColor = vec4(col * fade(), fade());
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 
-function mats(color: THREE.Color, u: PartUniforms) {
-  const body = (tint = 0) => new THREE.ShaderMaterial({ vertexShader: bodyVert, fragmentShader: bodyFrag, transparent: true,
-    uniforms: { ...u, uColor: { value: color }, uTint: { value: tint } } });
+function mats(color: THREE.Color, u: PartUniforms, lite: boolean) {
+  // A real lit material: it reflects the studio, and still answers to the part's own uniforms.
+  const body = (tint = 0) => {
+    // Phones get the cheaper standard material and softer reflections: with no bloom pass to absorb
+    // them, full-strength highlights burn flat faces (the API above all) out to white.
+    const look = { color: new THREE.Color('#3a3a48').lerp(color, Math.min(1, 0.18 + tint * 1.8)), metalness: 0.3 };
+    const m = lite
+      ? new THREE.MeshStandardMaterial({ ...look, roughness: 0.42, envMapIntensity: 0.9 })
+      : new THREE.MeshPhysicalMaterial({ ...look, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.18, envMapIntensity: 1.7 });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u, { uRim: { value: color } });
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCell;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\n${common}\nuniform vec3 uRim; varying vec3 vCell;
+          float cell(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          if (cell(floor(vCell * 16.0) + 50.0) > uReveal * 1.02) discard;`)
+        .replace('#include <opaque_fragment>', `
+          float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6);
+          outgoingLight += uRim * rim * (0.5 + 1.1 * uActive + 0.9 * uHover) + uRim * 0.04 * uActive;
+          outgoingLight *= mix(1.0, 0.2, uDim * (1.0 - uActive));
+          #include <opaque_fragment>`);
+    };
+    return m;
+  };
   const glow = (power = 1, c: THREE.Color = color) => new THREE.ShaderMaterial({ vertexShader: bodyVert, fragmentShader: glowFrag, transparent: true,
     depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...u, uColor: { value: c }, uPower: { value: power } } });
   const screen = (rows = 6, speed = 0.6) => new THREE.ShaderMaterial({ vertexShader: bodyVert, fragmentShader: screenFrag, transparent: true,
@@ -88,8 +107,8 @@ const WHITE = new THREE.Color('#ffffff');
 const rbox = (w: number, h: number, d: number, r = 0.06) => new RoundedBoxGeometry(w, h, d, 3, r);
 const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
 
-export function buildPart(id: string, color: THREE.Color, u: PartUniforms): Part {
-  const M = mats(color, u), g = new THREE.Group();
+export function buildPart(id: string, color: THREE.Color, u: PartUniforms, lite = false): Part {
+  const M = mats(color, u, lite), g = new THREE.Group();
   let tick: (t: number) => void = () => {};
   switch (id) {
     case 'phone': {
@@ -283,5 +302,19 @@ export function buildPart(id: string, color: THREE.Color, u: PartUniforms): Part
     default:
       g.add(mesh(rbox(1, 0.7, 0.2), M.body()));
   }
-  return { obj: g, tick };
+  // The blueprint: the real edges of every solid piece, shown only while the part is switching on.
+  const ink = new THREE.LineBasicMaterial({ color: color.clone().multiplyScalar(1.6), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const solids: THREE.Mesh[] = [];
+  g.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) solids.push(o); });
+  solids.forEach((o) => {
+    let edges = new THREE.EdgesGeometry(o.geometry, 28);
+    // Rounded boxes have no sharp edges to draw, so they get the outline of the box they fit in.
+    if (!edges.attributes.position?.count) {
+      o.geometry.computeBoundingBox();
+      const box = o.geometry.boundingBox!, size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+      edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x, size.y, size.z).translate(mid.x, mid.y, mid.z));
+    }
+    o.add(new THREE.LineSegments(edges, ink));
+  });
+  return { obj: g, tick, ink };
 }
