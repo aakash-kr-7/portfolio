@@ -23,7 +23,7 @@ Why this and not a generic effect: see [the design notes](docs/RESEARCH_AND_DESI
 
 ## What moves
 
-- **Intro:** an orange dot grows into the island with the name, then opens. Once per session; any click or key skips it.
+- **Opening:** the name fills the screen the moment the page paints. One orange dot runs through it like a message through a system, each letter swelling as it passes, then the letters fly into the header. It is inline in `index.html`, so it waits for nothing. Once per session; any click, key or scroll skips it, and `?opening` in the address replays it.
 - **The system:** 22 glass tiles and their wires in 3D, slowly turning, with pointer parallax. Hover a tile for its name, click to read its story.
 - **Follow it through:** a pinned section; each scroll step lights one path, a glowing packet travels it, the caption explains it, and a real app recording plays alongside.
 - **Cards:** rise in as a group and unfold their stories smoothly.
@@ -54,7 +54,9 @@ src/system/graph.ts   the system's parts, wires and journeys, in plain words
 src/system/scene.ts   the Three.js scene and its shaders
 src/motion/follow.ts  the pinned journeys
 src/motion/media.ts   lazy videos, card reveals, the reel
-src/motion/           intro, cursor, kinetic type, setup
+src/motion/stage.ts   loads the 3D in the background, or swaps in its picture if it fails
+src/motion/pace.ts    lowers the 3D quality when frames run slow
+src/motion/           cursor, kinetic type, setup
 src/styles/main.css   tokens and layout
 public/media/         real app recordings, the console screenshot, brand art
 docs/                 research, inventory, what's left, what needs a real computer
