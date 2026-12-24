@@ -55,6 +55,7 @@ export class Finish {
   /** The target the scene is drawn into, for compiling shaders against. */
   get input(): THREE.WebGLRenderTarget { return this.composer.readBuffer; }
   resize(w: number, h: number): void { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
-  dispose(): void { this.bloom.dispose(); this.lens.dispose(); this.composer.dispose(); }
+/** Turns the bloom and lens passes on or off. */
+  setRich(on: boolean): void { this.bloom.enabled = on; this.lens.enabled = on; }
   render(time: number): void { this.lens.uniforms.uTime.value = time; this.composer.render(); }
 }
