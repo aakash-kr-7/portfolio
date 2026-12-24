@@ -67,12 +67,23 @@ section, footer { padding-inline: var(--gutter); }
 .top nav .nav-cta { background: var(--ink); color: var(--white); }
 .top nav .nav-cta:hover { background: var(--orange); color: var(--ink); }
 
-/* Intro */
-.intro { position: fixed; inset: 0; z-index: 90; background: var(--night); display: grid; place-items: center; }
-.intro-island { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 22px; border-radius: 999px; background: #000; color: var(--white); overflow: hidden; white-space: nowrap; box-shadow: 0 0 0 1px rgba(255,255,255,.14); }
-.intro-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--orange); flex: none; }
-.intro-name { font-family: var(--display); font-weight: 800; font-size: 22px; }
-html:not(.js) .intro, html.no-intro .intro { display: none; }
+/* Opening: the name fills the screen, then its letters fly into the header. Every size is in em of the row. */
+.opening { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; contain: strict; cursor: pointer; }
+html.opening-on .opening { display: grid; }
+.opening::before { content: ''; position: absolute; inset: 0; background: var(--night); transition: opacity .5s ease-out; }
+.opening-name { position: relative; width: 2.8em; font: 800 min(calc((100vw - 2 * var(--gutter)) / 2.8), 40svh)/1 var(--display); color: #f4f3ef; opacity: 0; }
+.opening.lit .opening-name { opacity: 1; }
+.opening-row { display: flex; height: .69em; line-height: .69em; white-space: nowrap; font-kerning: none; }
+.opening-row + .opening-row { margin-top: .17em; }
+.opening-row b { flex: none; font-weight: 800; transform-origin: 0 0; }
+.opening-dot { position: absolute; left: -.055em; top: -.055em; width: .11em; height: .11em; border-radius: 50%; background: var(--orange); transform: scale(0); }
+html.opening-on .mark { color: transparent; }
+html.opening-on .mark-dot { opacity: 0; }
+html.opening-on .top nav { opacity: 0; }
+.mark { transition: color .2s; }
+.top nav { transition: opacity .5s; }
+.opening.open { pointer-events: none; }
+.opening.open::before { opacity: 0; }
 
 /* Cursor */
 .cursor { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; display: none; }
@@ -84,6 +95,9 @@ html:not(.js) .intro, html.no-intro .intro { display: none; }
 .sys-stage { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; z-index: 0; overflow: hidden; }
 .sys-canvas { width: 100%; height: 100%; }
 .sys-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+/* The map fades in whenever it is ready. Nothing on the page waits for it. */
+.sys-canvas, .sys-labels { opacity: 0; transition: opacity 1.4s ease-out; }
+html.stage-on .sys-canvas, html.stage-on .sys-labels { opacity: 1; }
 html.no-webgl .sys-canvas { display: none; }
 html.no-webgl .sys-still { display: block; }
 .sys-labels { position: absolute; inset: 0; pointer-events: none; }
@@ -257,6 +271,11 @@ html.static .hero::before { background: linear-gradient(90deg, rgba(14,14,18,.94
   .card-media-art { width: 100%; }
   .reel-row { overflow-x: auto; scroll-snap-type: x mandatory; padding-inline: var(--gutter); }
   .reel-row figure { scroll-snap-align: start; width: 170px; }
+}
+/* Blurring what is behind a bar means redrawing it over the moving map every frame. Phones get solid bars. */
+@media (pointer: coarse) {
+  .mark, .top nav { background: #fff; backdrop-filter: none; }
+  .follow-card { background: rgba(23,23,29,.94); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
