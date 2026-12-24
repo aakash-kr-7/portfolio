@@ -30,7 +30,14 @@ export function initDay(still: boolean): void {
     if (story) story.open = true;
   }));
   const day = document.querySelector<HTMLElement>('.day');
-  if (!day || still) return;
+  if (!day) return;
+  // The recordings' first pictures wait too, so the top of the page never pays for them.
+  new IntersectionObserver(([e], io) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    day.querySelectorAll<HTMLVideoElement>('video[data-poster]').forEach((v) => { v.poster = v.dataset.poster ?? ''; });
+  }, { rootMargin: '200% 0px' }).observe(day);
+  if (still) return;
   const stops = Array.from(day.querySelectorAll<HTMLElement>('.stop'));
   const skies = stops.map((s) => (s.dataset.sky ?? '').split(' ').map(rgb));
   const sky = day.querySelector<HTMLElement>('.day-sky');
@@ -47,7 +54,7 @@ export function initDay(still: boolean): void {
   /** The phones move into the one that stays, or back to their own moments when the window gets narrow. */
   const arrange = () => {
     day.classList.toggle('staged', wide.matches);
-    videos.forEach((v, i) => { (wide.matches ? screen : homes[i]).append(v); v.classList.remove('on'); });
+    videos.forEach((v, i) => { (wide.matches ? screen : homes[i]).append(v); v.classList.toggle('on', i === 0); });
     shown = -1;
     draw();
   };
@@ -87,7 +94,7 @@ export function initDay(still: boolean): void {
     let x: number, y: number, s: number;
     if (at < last - 0.6) {
       const p = clamp(at / set);
-      x = mix(box.width * 0.55, box.width * 0.88, p);
+      x = mix(box.width * 0.62, box.width * 0.88, p);
       y = h * (0.82 - 0.72 * Math.sin(Math.PI * (0.16 + 0.98 * p))) + (1 - before) * h * 0.4;
       s = 1;
       if (at > set) y = h + size;
