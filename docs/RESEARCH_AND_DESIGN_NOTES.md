@@ -69,10 +69,12 @@ Considered and dropped: a terminal-style architecture diagram (reads as a doc, n
 
 ## 6. Award references
 
+More references, with recipes for building the ideas here, are in [`REFERENCES_3D_AND_MOTION.md`](REFERENCES_3D_AND_MOTION.md).
+
 | Site and award | What makes it land | How it's built |
 | --- | --- | --- |
 | **Igloo Inc**, Awwwards Site of the Year and Developer Site of the Year 2024, by Abeto ([case study](https://awwwards.com/igloo-inc-case-study.html)) | One object per project (a procedurally generated ice block), a camera path through the whole site, UI that is part of the scene | Three.js with three-mesh-bvh, Svelte, GSAP, Vite. The UI itself is rendered in WebGL, so glitches and text scrambles are shader work (scrambles shift an SDF texture offset instead of restyling DOM). Volumes exported from Houdini through a custom VDB-to-browser compressor, smaller than a normal image. Frame rate measured all through development. |
-| **Messenger**, Awwwards Developer Site of the Year 2025, by Abeto ([winners](https://www.awwwards.com/annual-awards/winners)) | Same studio, same thesis: one world, one continuous experience, no page boundaries | Real-time WebGL; no public write-up yet. |
+| **Messenger**, Awwwards Developer Site of the Year 2025, by Abeto ([winners](https://www.awwwards.com/annual-awards/winners)) | Same studio, same thesis: one world, one continuous experience, no page boundaries | Real-time WebGL with Three.js. The studio has since published a [case study](https://www.awwwards.com/messenger.html). |
 | **Lando Norris**, Awwwards Site of the Year 2025 ([winners](https://www.awwwards.com/annual-awards/winners)) | A person's site that feels like an event: the subject's own world (racing, helmet, livery) drives every visual | Heavy real-time 3D and video. Too heavy to copy on a portfolio budget; the lesson is the subject's world, not the stack. |
 | **Terminal Industries**, Awwwards SOTD Sep 2025 (7.68, Developer Award 7.89), CSSDA WOTD, by Rejouice ([Awwwards](https://www.awwwards.com/sites/terminal-industries), [site](https://terminal-industries.com)) | One cinematic hero object (a truck at dusk), headlines that split and stack on scroll, a live calculator that turns the pitch into numbers you play with | **CSS and Vue only, no WebGL.** Proof that award-level motion doesn't need a GPU scene, which matters for a mid-range Android audience. |
 | **MindMarket**, Awwwards SOTD Dec 2025 (7.85), by Louis Paquet, Independent of the Year 2025 ([Awwwards](https://www.awwwards.com/sites/mindmarket)) | A single continuous thread that the scroll follows; Rive animations ride the path; cards stack on scroll | GSAP, Rive, DatoCMS. The connecting device is the UX, not decoration. |
