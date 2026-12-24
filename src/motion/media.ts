@@ -4,7 +4,7 @@ import { initDay } from './day';
 
 /** Phone recordings load only when they come near the screen, and pause when they leave it. */
 export function initVideos(still: boolean): void {
-  // First, because on wide screens the day gathers its recordings into one phone and plays them itself.
+  // The day plays its own recordings: on wide screens they share one phone.
   initDay(still);
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
@@ -15,7 +15,7 @@ export function initVideos(still: boolean): void {
       } else v.pause();
     }
   }, { rootMargin: '200px 0px' });
-  document.querySelectorAll<HTMLVideoElement>('video[data-src]').forEach((v) => { if (!v.closest('.staged')) io.observe(v); });
+  document.querySelectorAll<HTMLVideoElement>('video[data-src]').forEach((v) => { if (!v.closest('.day')) io.observe(v); });
 }
 
 /** Cards rise in as a group. */
