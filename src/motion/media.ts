@@ -7,7 +7,7 @@ export function initVideos(still: boolean): void {
     for (const e of entries) {
       const v = e.target as HTMLVideoElement;
       if (e.isIntersecting) {
-        if (v.dataset.src && !v.src) { v.src = v.dataset.src; }
+        if (v.dataset.src && !v.src) { v.src = v.dataset.src; if (v.dataset.poster) v.poster = v.dataset.poster; }
         if (!still) v.play().catch(() => {});
       } else v.pause();
     }

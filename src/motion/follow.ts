@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { JOURNEYS } from '../system/graph';
-import type { SystemScene } from '../system/scene';
+import type { Stage } from './stage';
 
 const STEPS = JOURNEYS.flatMap((j, ji) => j.steps.map((s, si) => ({ ...s, journey: j, ji, si })));
 
@@ -18,7 +18,7 @@ export function renderStaticJourneys(): void {
  * path and carries the packet along it, the card says what happened, and the phone shows the real
  * recording for that journey when there is one.
  */
-export function initFollow(scene: SystemScene, mobile: boolean): void {
+export function initFollow(scene: Stage, mobile: boolean): void {
   const section = document.querySelector<HTMLElement>('.follow');
   const pin = section?.querySelector<HTMLElement>('.follow-pin');
   const tabs = section?.querySelector<HTMLOListElement>('.jtabs');
