@@ -2,41 +2,40 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { initIntro } from './intro';
 import { initCursor } from './cursor';
 import { initKinetic } from './kinetic';
 import { initFollow, renderStaticJourneys } from './follow';
 import { initVideos, initReveals, openCard } from './media';
-import type { SystemScene } from '../system/scene';
+import { LazyStage } from './stage';
+import type { Node } from '../system/graph';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 if (import.meta.env.DEV || location.search.includes('debug')) (window as unknown as { ST: typeof ScrollTrigger }).ST = ScrollTrigger;
 
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll<T>(s));
 
-export async function initMotion(): Promise<void> {
+export function initMotion(): void {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const root = document.documentElement;
-  // Three.js loads in its own chunk, so the words are on screen before the 3D arrives.
-  const sys = await import('../system/scene');
-  const gl = sys.webglAvailable();
-  if (!gl) root.classList.add('no-webgl');
-  renderStaticJourneys();
-
   const canvas = document.querySelector<HTMLCanvasElement>('.sys-canvas');
   const labels = document.querySelector<HTMLElement>('.sys-labels');
+  // Someone saving data gets the picture of the map, not a 600 kB download.
+  const map = !saveData && webglAvailable() && canvas && labels ? { canvas, labels } : null;
+  const stage = new LazyStage();
   let lenis: Lenis | null = null;
   const scrollTo = (el: HTMLElement) => { if (lenis) lenis.scrollTo(el, { offset: -90, duration: 1.4 }); else el.scrollIntoView({ behavior: 'auto' }); };
-  const scene: SystemScene | null = gl && canvas && labels
-    ? new sys.SystemScene(canvas, labels, { mobile, still: reduced, onPick: (node) => { if (node.card) openCard(node.card, scrollTo); } })
-    : null;
+  const opts = { mobile, still: reduced, onPick: (node: Node) => { if (node.card) openCard(node.card, scrollTo); } };
+  if (!map) root.classList.add('no-webgl');
 
-  if (reduced || !scene) {
+  if (reduced || !map) {
     // Same content, no movement: a still frame of the system, the journeys as lists.
-    root.classList.add('no-intro', 'static');
-    scene?.renderOnce();
+    root.classList.add('static');
+    renderStaticJourneys();
     initVideos(true);
+    window.__opening?.ready(() => {});
+    if (map) void stage.load(map.canvas, map.labels, opts, Promise.resolve());
     return;
   }
 
@@ -48,44 +47,54 @@ export async function initMotion(): Promise<void> {
   gsap.ticker.lagSmoothing(0);
 
   initCursor();
-  initKinetic();
   initVideos(false);
-
-  const fonts = Promise.all([
-    document.fonts.load("800 64px 'Anybody Variable'"),
-    document.fonts.load("400 17px 'Figtree Variable'"),
-  ]).catch(() => undefined).then(() => document.fonts.ready);
 
   let refreshTimer = 0;
   new ResizeObserver(() => { clearTimeout(refreshTimer); refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 200); })
     .observe(document.querySelector('main') as Element);
 
-  fonts.then(() => {
-    initIntro(heroReveal());
+  // Splitting text into lines needs the real fonts. A font that never comes must not hold the page.
+  const fonts = Promise.race([
+    Promise.all([document.fonts.load("800 64px 'Anybody Variable'"), document.fonts.load("400 17px 'Figtree Variable'")]).catch(() => undefined),
+    new Promise((r) => setTimeout(r, 2500)),
+  ]);
+
+  void fonts.then(() => {
+    initKinetic();
     // The hero's scroll turns the whole system a little before the journeys take over.
-    ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (s) => scene.setOrbit(-s.progress * 0.45) });
-    initFollow(scene, mobile);
+    ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (s) => stage.setOrbit(-s.progress * 0.45) });
+    initFollow(stage, mobile);
     initReveals();
     headings();
     ScrollTrigger.refresh();
+
+    // The headline rises only from behind the opening. If the page is already showing it, it stays put.
+    const opening = window.__opening;
+    const quiet = new Promise<void>((done) => {
+      if (!opening || opening.over) done();
+      else { const reveal = heroReveal(); opening.ready(() => { reveal(); setTimeout(done, 1300); }); }
+    });
+    void stage.load(map.canvas, map.labels, opts, quiet);
   });
+}
+
+function webglAvailable(): boolean {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') ?? c.getContext('webgl')); } catch { return false; }
 }
 
 /** Hero lines rise out of a mask while their width axis relaxes from stretched to set. */
 function heroReveal(): () => void {
   const title = document.querySelector<HTMLElement>('.hero-title');
   if (!title) return () => {};
-  const split = SplitText.create(title.querySelectorAll('.line'), { type: 'lines,chars', mask: 'lines' });
+  const split = SplitText.create(title.querySelectorAll('.line'), { type: 'lines,words,chars', mask: 'lines' });
   const rest = ['.hero-eyebrow', '.hero-sub', '.hero-actions', '.hero-hint', '.live'];
-  gsap.set(split.chars, { yPercent: 110, fontVariationSettings: "'wdth' 150" });
+  gsap.set(split.chars, { yPercent: 110, fontVariationSettings: "'wdth' 110" });
   gsap.set(rest, { autoAlpha: 0, y: 18 });
-  gsap.set('.sys-stage', { opacity: 0 });
   return () => {
-    gsap.timeline({ defaults: { ease: 'expo.out' } })
-      .to('.sys-stage', { opacity: 1, duration: 1.6, ease: 'power2.out' }, 0)
-      .to(split.chars, { yPercent: 0, duration: 1.1, stagger: 0.014 }, 0.1)
-      .to(split.chars, { fontVariationSettings: "'wdth' 72", duration: 1.4, stagger: 0.008, ease: 'power3.out' }, 0.2)
-      .to(rest, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.07 }, 0.55);
+    gsap.timeline({ defaults: { ease: 'expo.out' }, onComplete: () => { split.revert(); gsap.set(rest, { clearProps: 'all' }); } })
+      .to(split.chars, { yPercent: 0, duration: 1.1, stagger: 0.012 }, 0)
+      .to(split.chars, { fontVariationSettings: "'wdth' 72", duration: 1.2, stagger: 0.006, ease: 'power3.out' }, 0.05)
+      .to(rest, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.06 }, 0.3);
   };
 }
 

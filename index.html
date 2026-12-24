@@ -14,12 +14,24 @@
 <link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/">
 <meta name="theme-color" content="#0e0e12">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/anybody/files/anybody-latin-wdth-normal.woff2">
+<script>
+  // Decides before the first paint whether to play the opening: once per session, never for
+  // reduced motion or a link to a section. Add ?opening to the address to see it again.
+  (function () {
+    var seen = false;
+    try { seen = sessionStorage.getItem('opening-seen') === '1'; sessionStorage.setItem('opening-seen', '1'); } catch (e) { /* private mode */ }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash) return;
+    if (!seen || /[?&]opening\b/.test(location.search)) document.documentElement.classList.add('opening-on');
+  })();
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<div class="intro" aria-hidden="true">
-  <div class="intro-island"><span class="intro-dot"></span><span class="intro-name">Aakash Kumar</span></div>
+<!-- The opening. It lives in the page itself, so the name plays without waiting for any other file. -->
+<div class="opening" aria-hidden="true">
+  <div class="opening-name"><div class="opening-row"><b>A</b><b>A</b><b>K</b><b>A</b><b>S</b><b>H</b></div><div class="opening-row"><b>K</b><b>U</b><b>M</b><b>A</b><b>R</b></div><i class="opening-dot"></i></div>
 </div>
 
 <div class="cursor" aria-hidden="true"><span class="cursor-label"></span></div>
@@ -33,6 +45,95 @@
     <a href="#contact" class="nav-cta" data-cursor="Say hi">Contact</a>
   </nav>
 </header>
+<script>
+  // One orange dot runs through the name like a message through a system. Letters swell as it passes
+  // and the others make room, so each line always fills its width exactly. Then every letter flies to
+  // its place in the header. The page's own script calls ready() to join in; if it is slow or never
+  // comes, the opening leaves by itself.
+  (function () {
+    var root = document.documentElement, box = document.querySelector('.opening');
+    var api = window.__opening = { over: true, ready: function (fn) { fn(); } };
+    if (!root.classList.contains('opening-on')) { box.remove(); return; }
+
+    var WIDTH = 2.8, RUN = 1250, CAP = 4500;
+    // Each letter's width in em at the font's narrowest setting, and how much one unit of 'wdth' adds.
+    var METRICS = { A: [.344, .00836], K: [.348, .00652], S: [.340, .00742], H: [.337, .0077], U: [.339, .00786], M: [.549, .00829], R: [.341, .00712] };
+    var name = box.querySelector('.opening-name'), dot = box.querySelector('.opening-dot');
+    var rows = [].map.call(box.querySelectorAll('.opening-row'), function (r) { return [].slice.call(r.children); });
+    var letters = rows[0].concat(rows[1]);
+    var start = 0, frame = 0, left = false, joined = null;
+    api.over = false;
+
+    function setRow(row, at, power) {
+      var room = WIDTH, need = 0, x = 0, want = row.map(function (el, i) {
+        var m = METRICS[el.textContent], d = (i + .5) / row.length - at, w = .25 + power * 2.6 * Math.exp(-d * d * 28);
+        room -= m[0]; need += m[1] * w; return w;
+      });
+      row.forEach(function (el, i) { el.style.fontVariationSettings = "'wdth' " + (50 + want[i] * room / need).toFixed(1); });
+    }
+    function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+    // The dot's route: along the top of the first line, round its end, back between the two lines.
+    function draw(t) {
+      var p = t < 1 ? smooth(t) * 2 : 2, back = p > 1, x = back ? 2 - p : p;
+      var turn = smooth((p - .9) / .2), rest = smooth((t - .86) / .14);
+      setRow(rows[0], x, 1 - turn); setRow(rows[1], x, turn * (1 - rest));
+      var pulse = t > 1 ? 1 + .35 * Math.sin((t - 1) * 9) : 1;
+      var y = -.12 + turn * .895;
+      if (p > .9 && p < 1.1) x += Math.sin((p - .9) / .2 * Math.PI) * .035;
+      dot.style.transform = 'translate(' + (x * WIDTH).toFixed(4) + 'em,' + y.toFixed(4) + 'em) scale(' + (Math.min(1, t * 8) * pulse).toFixed(3) + ')';
+    }
+    function tick(now) {
+      if (left) return;
+      if (!start) start = now;
+      var t = (now - start) / RUN;
+      draw(t);
+      if (t >= 1.06 && joined) leave(); else frame = requestAnimationFrame(tick);
+    }
+
+    function leave() {
+      if (left) return;
+      left = true; api.over = true; cancelAnimationFrame(frame);
+      box.classList.add('lit', 'open');
+      var mark = document.querySelector('.mark'), text = mark.lastChild, size = parseFloat(getComputedStyle(mark).fontSize);
+      var from = letters.map(function (el) { return el.getBoundingClientRect(); });
+      var ease = 'cubic-bezier(.65,0,.12,1)', range = document.createRange(), k = 0;
+      letters.forEach(function (el, i) {
+        while (/\s/.test(text.data[k])) k++;
+        range.setStart(text, k); range.setEnd(text, ++k);
+        var to = range.getBoundingClientRect(), scale = Math.min(to.width / from[i].width, size * .72 / from[i].height);
+        el.animate([
+          { transform: 'none' },
+          { transform: 'translate(' + (to.left - from[i].left) + 'px,' + (to.top + to.height / 2 - size * .36 - from[i].top) + 'px) scale(' + scale + ')' }
+        ], { duration: 720, delay: i * 14, easing: ease, fill: 'both' });
+        // White over the night, ink once it is over the header's white pill, then the real name takes over.
+        el.animate([{ color: '#f4f3ef', opacity: 1 }, { color: '#19191f', opacity: 1, offset: .5 }, { color: '#19191f', opacity: 0 }],
+          { duration: 260, delay: 470 + i * 14, fill: 'both' });
+      });
+      var d = dot.getBoundingClientRect(), m = document.querySelector('.mark-dot').getBoundingClientRect();
+      dot.style.left = dot.style.top = '0';
+      var o = name.getBoundingClientRect();
+      dot.style.transformOrigin = '0 0';
+      dot.animate([
+        { transform: 'translate(' + (d.left - o.left) + 'px,' + (d.top - o.top) + 'px) scale(' + d.width / dot.offsetWidth + ')' },
+        { transform: 'translate(' + (m.left - o.left) + 'px,' + (m.top - o.top) + 'px) scale(' + m.width / dot.offsetWidth + ')' }
+      ], { duration: 760, easing: ease, fill: 'both' });
+      setTimeout(function () { root.classList.remove('opening-on'); }, 720);
+      setTimeout(function () { box.remove(); }, 960);
+      if (joined) setTimeout(joined, 180);
+    }
+
+    // The page's script hands over what to play as the name leaves.
+    api.ready = function (fn) { if (left) fn(); else joined = fn; };
+    // Never trap anyone: a click, a key or a scroll ends it.
+    ['click', 'keydown', 'wheel', 'touchmove'].forEach(function (e) { addEventListener(e, leave, { once: true, passive: true }); });
+    setTimeout(leave, CAP);
+
+    function begin() { if (!start && !left) { box.classList.add('lit'); draw(0); frame = requestAnimationFrame(tick); } }
+    setTimeout(begin, 1500);
+    document.fonts.load("800 64px 'Anybody Variable'", 'AKSHUMR').then(begin, begin);
+  })();
+</script>
 
 <main id="main">
 
