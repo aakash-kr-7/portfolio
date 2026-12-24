@@ -59,7 +59,11 @@ export function initMotion(): void {
     new Promise((r) => setTimeout(r, 2500)),
   ]);
 
-  void fonts.then(() => {
+  // Someone who has already moved on must not be pulled back to the section their link named.
+  let moved = false;
+  (['wheel', 'touchmove', 'keydown', 'pointerdown'] as const).forEach((e) => window.addEventListener(e, () => { moved = true; }, { once: true, passive: true }));
+
+  const quiet = fonts.then(() => {
     initKinetic();
     // The hero's scroll turns the whole system a little before the journeys take over.
     ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (s) => stage.setOrbit(-s.progress * 0.45) });
@@ -69,16 +73,16 @@ export function initMotion(): void {
     ScrollTrigger.refresh();
     // Pinning the journeys made the page longer, so a link to a later section has to land again.
     const linked = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
-    if (linked) smooth.scrollTo(linked, { offset: -72, immediate: true, force: true });
+    if (linked && !moved) smooth.scrollTo(linked, { offset: -72, immediate: true, force: true });
 
     // The headline rises only from behind the opening. If the page is already showing it, it stays put.
     const opening = window.__opening;
-    const quiet = new Promise<void>((done) => {
+    return new Promise<void>((done) => {
       if (!opening || opening.over) done();
       else { const reveal = heroReveal(); opening.ready(() => { reveal(); setTimeout(done, 1300); }); }
     });
-    void stage.load(map.canvas, map.labels, opts, quiet);
   });
+  void stage.load(map.canvas, map.labels, opts, quiet);
 }
 
 function webglAvailable(): boolean {

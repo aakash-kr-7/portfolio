@@ -21,6 +21,11 @@
   (function () {
     var seen = false;
     try { seen = sessionStorage.getItem('opening-seen') === '1'; sessionStorage.setItem('opening-seen', '1'); } catch (e) { /* private mode */ }
+    // Video posters wait for the page's script (vite.config.ts). If it never ran, show them anyway.
+    addEventListener('load', function () {
+      if (document.documentElement.classList.contains('js')) return;
+      document.querySelectorAll('video[data-poster]').forEach(function (v) { v.poster = v.dataset.poster; });
+    });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash) return;
     if (!seen || /[?&]opening\b/.test(location.search)) document.documentElement.classList.add('opening-on');
   })();
@@ -126,7 +131,7 @@
     // The page's script hands over what to play as the name leaves.
     api.ready = function (fn) { if (left) fn(); else joined = fn; };
     // Never trap anyone: a click, a key or a scroll ends it.
-    ['click', 'keydown', 'wheel', 'touchmove'].forEach(function (e) { addEventListener(e, leave, { once: true, passive: true }); });
+    ['click', 'keydown', 'wheel', 'touchmove', 'scroll'].forEach(function (e) { addEventListener(e, leave, { once: true, passive: true }); });
     setTimeout(leave, CAP);
 
     function begin() { if (!start && !left) { box.classList.add('lit'); draw(0); frame = requestAnimationFrame(tick); } }

@@ -8,6 +8,8 @@ export interface Stage {
   setOrbit(o: number): void;
 }
 
+const LATE_MS = 9000;
+
 /** Extras the scene may offer; each one is optional, so the page never depends on them. */
 type Extras = Partial<{ warmUp(): Promise<void>; setQuality(level: number): void; powerOn(): void }>;
 
@@ -29,12 +31,15 @@ export class LazyStage implements Stage {
   /** Starts the download now, but builds the map only after `quiet`, so it never stutters the opening. */
   async load(canvas: HTMLCanvasElement, labels: HTMLElement, opts: SceneOptions, quiet: Promise<void>): Promise<void> {
     const root = document.documentElement;
+    // On a connection that stalls, the picture stands in until the map does arrive.
+    const late = setTimeout(() => root.classList.add('stage-late'), LATE_MS);
     try {
       const [sys] = await Promise.all([import('../system/scene'), quiet]);
       const scene = new sys.SystemScene(canvas, labels, opts);
       const extras = scene as Extras;
       if (opts.still) { scene.renderOnce(); root.classList.add('stage-on'); return; }
-      await extras.warmUp?.();
+      // A failed warm-up only means a rougher start, so the map is shown either way.
+      await extras.warmUp?.().catch((err) => console.warn('Map warm-up failed.', err));
       scene.setOrbit(this.orbit);
       if (this.path) scene.setPath(this.path, this.progress);
       this.scene = scene;
@@ -45,6 +50,9 @@ export class LazyStage implements Stage {
       console.warn('The 3D map could not start, showing its picture instead.', err);
       labels.replaceChildren();
       root.classList.add('no-webgl');
+    } finally {
+      clearTimeout(late);
+      root.classList.remove('stage-late');
     }
   }
 }
