@@ -13,7 +13,7 @@ Updated December 25, 2026. Live at **https://aakash-kr-7.github.io/portfolio/** 
 | Real admin console screenshot (sample data, labelled dev by the console itself), real app recordings (the ones on asweare.app), brand art | `public/media/` |
 | MENO as a short side section, How I work, contact | `index.html` |
 | Reduced-motion and no-WebGL versions (still image of the map, journeys as lists) | `html.static`, `html.no-webgl` in `src/styles/main.css` |
-| Link preview (Open Graph image), canonical address, favicon | `index.html`, `public/media/system.jpg` |
+| Link preview (Open Graph image), canonical address, favicon | `index.html`, `public/media/share.jpg` |
 
 ## What's left, in order
 
