@@ -10,4 +10,4 @@ root.classList.add('js');
 
 applyLinks();
 checkLive();
-void initMotion();
+initMotion();

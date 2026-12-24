@@ -64,7 +64,7 @@ Considered and dropped: a terminal-style architecture diagram (reads as a doc, n
 - **Performance:** DPR capped (1.5 phone, 1.75 desktop), antialias off on phones, fewer points on phones, render loop stops when the canvas is off screen or the tab is hidden.
 - **Journeys:** one ScrollTrigger pin, 21 steps, progress → step index and local progress (`src/motion/follow.ts`).
 - **Cards:** native `<details>` with `interpolate-size` so they open smoothly in Chromium; staggered reveal with ScrollTrigger.batch.
-- **Reduced motion or no WebGL:** a still frame (or `media/system-still.jpg`), journeys as plain lists, no intro.
+- **Reduced motion or no WebGL:** a still frame (or `media/system-still.jpg`), journeys as plain lists. The opening is skipped for reduced motion only.
 - **Admin console image:** the real React console from `apps/web/src` mounted in a throwaway harness with sample data in the `dev` environment, so the console's own banner says it isn't production.
 
 ## 6. Award references
