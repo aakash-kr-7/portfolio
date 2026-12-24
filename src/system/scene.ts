@@ -19,19 +19,20 @@ const GROUP_COLOR: Record<Group, THREE.Color> = {
 };
 
 const wireVert = /* glsl */`
-  varying vec2 vUv;
-  void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+  varying vec2 vUv; varying float vDepth;
+  void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
 const wireFrag = /* glsl */`
   uniform vec3 uColor; uniform float uTime; uniform float uActive; uniform float uDir; uniform float uDim; uniform float uReveal; uniform float uFlip;
-  varying vec2 vUv;
+  varying vec2 vUv; varying float vDepth;
   void main(){
     if (mix(vUv.x, 1.0 - vUv.x, uFlip) > uReveal) discard;
     float x = uDir > 0.0 ? vUv.x : 1.0 - vUv.x;
     float s = fract(x * 5.0 - uTime * (0.35 + uActive * 1.1));
     float dash = smoothstep(0.0, 0.25, s) * (1.0 - smoothstep(0.25, 0.5, s));
-    float base = mix(0.16, 0.05, uDim) + uActive * 0.4;
+    float base = mix(0.3, 0.05, uDim) + uActive * 0.4;
     float a = base + dash * (0.18 + uActive * 0.9) * mix(1.0, 0.25, uDim * (1.0 - uActive));
     gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.86, 0.72), uActive * dash) * (1.0 + dash * (0.6 + uActive * 1.1)), a);
+    gl_FragColor.a *= mix(smoothstep(1.5, 6.0, vDepth), smoothstep(1.2, 3.4, vDepth), uActive); // wires right at the lens step aside
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -83,9 +84,9 @@ function glowTexture(): THREE.Texture {
 }
 
 /** How big each part is drawn. The map reads as objects, not icons, from about 1.5. */
-const SIZE = 1.6;
+const SIZE = 1.75;
 
-interface Item { node: Node; root: THREE.Group; part: Part; u: PartUniforms; hit: THREE.Mesh; label: HTMLElement; size: { w: number; h: number; open: boolean } | null; active: number; target: number; hover: number }
+interface Item { node: Node; root: THREE.Group; part: Part; u: PartUniforms; hit: THREE.Mesh; label: HTMLElement; size: { w: number; h: number; open: boolean } | null; clear: number; active: number; target: number; hover: number }
 interface Wire { a: string; b: string; curve: THREE.QuadraticBezierCurve3; mat: THREE.ShaderMaterial; active: number; target: number }
 interface Spark { sprite: THREE.Sprite; wire: Wire; t: number; speed: number; dir: number }
 
@@ -107,7 +108,7 @@ export class SystemScene {
   private trail: THREE.Points;
   private trailPos: Float32Array;
   private sparks: Spark[] = [];
-  private clock = new THREE.Clock();
+  private last = 0;
   private running = false;
   private visible = true;
   private pointer = new THREE.Vector2(9, 9);
@@ -144,12 +145,13 @@ export class SystemScene {
   private warming = false;
 
   constructor(private canvas: HTMLCanvasElement, private labels: HTMLElement, private opts: SceneOptions) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.mobile, alpha: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.mobile ? 1.5 : 1.75));
     this.renderer.setClearColor('#0e0e12');
     this.scene.fog = new THREE.Fog('#0e0e12', 18, 60);
     // Applied by the last pass on a computer and by each material on a phone, so both see the same light.
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.3;
     this.camera = new THREE.PerspectiveCamera(opts.mobile ? 52 : 40, 1, 0.1, 140);
     this.scene.add(this.world);
     // Set as the scene's background, not only the clear colour: the composer clears in linear light, and a bare clear colour comes out grey.
@@ -176,7 +178,7 @@ export class SystemScene {
       label.className = 'sys-label'; label.dataset.group = node.group;
       label.innerHTML = `<b>${node.label}</b><i>${node.blurb}</i>`;
       labels.appendChild(label);
-      this.items.set(node.id, { node, root, part, u, hit, label, size: null, active: 0, target: 0, hover: 0 });
+      this.items.set(node.id, { node, root, part, u, hit, label, size: null, clear: 1, active: 0, target: 0, hover: 0 });
     }
 
     for (const [a, b] of EDGES) {
@@ -187,7 +189,7 @@ export class SystemScene {
       const curve = new THREE.QuadraticBezierCurve3(pa, mid, pb);
       const mat = new THREE.ShaderMaterial({
         vertexShader: wireVert, fragmentShader: wireFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        uniforms: { uColor: { value: new THREE.Color('#ffb48a') }, uTime: { value: 0 }, uActive: { value: 0 }, uDir: { value: 1 }, uDim: { value: 0 }, uReveal: { value: opts.still ? 1 : 0 }, uFlip: { value: 0 } },
+        uniforms: { uColor: { value: new THREE.Color('#ff9a5e') }, uTime: { value: 0 }, uActive: { value: 0 }, uDir: { value: 1 }, uDim: { value: 0 }, uReveal: { value: opts.still ? 1 : 0 }, uFlip: { value: 0 } },
       });
       this.world.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.03, 6, false), mat));
       this.wires.push({ a, b, curve, mat, active: 0, target: 0 });
@@ -378,7 +380,7 @@ export class SystemScene {
   private loop(): void {
     if (this.opts.still) return;
     const should = this.visible && document.visibilityState === 'visible';
-    if (should && !this.running) { this.running = true; this.clock.getDelta(); requestAnimationFrame(this.frameLoop); }
+    if (should && !this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame(this.frameLoop); }
     if (!should) this.running = false;
   }
 
@@ -387,7 +389,8 @@ export class SystemScene {
 
   private frameLoop = (): void => {
     if (!this.running) return;
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const now = performance.now(), dt = Math.min((now - this.last) / 1000, 0.05);
+    this.last = now;
     this.time += dt;
     this.tick(dt, this.time);
     if (!this.opts.mobile && !this.drag && !this.path) this.select(this.pick());
@@ -462,12 +465,11 @@ export class SystemScene {
       t.active += (Math.max(t.target, amb) - t.active) * k;
       t.hover += ((this.focus === t ? 1 : 0) - t.hover) * k * 1.5;
       t.u.uActive.value = t.active; t.u.uHover.value = t.hover; t.u.uTime.value = time; t.u.uDim.value = this.dim;
-      t.part.tick(time);
+      t.part.tick(time, this.cargo.left(t.node.id, this.progress));
       const on = THREE.MathUtils.clamp(this.wave - (this.hops.get(t.node.id) ?? 0), 0, 1);
-      // On the ride, a part right in front of the lens dissolves instead of blocking the view.
-      const gap = Math.hypot(this.local.x - t.node.pos[0], this.local.y - t.node.pos[1], this.local.z - t.node.pos[2]);
-      const near = this.rail ? THREE.MathUtils.smoothstep(gap, 1.9, 3.3) : 1;
-      t.u.uReveal.value = THREE.MathUtils.smoothstep(on, 0.35, 1) * near;
+      // On the ride, a part right at the lens, or standing between the lens and the packet, dissolves out of the way.
+      t.clear += ((this.rail && this.blocks(t.node.pos) ? 0 : 1) - t.clear) * k * 1.4;
+      t.u.uReveal.value = THREE.MathUtils.smoothstep(on, 0.35, 1) * Math.min(1, t.clear);
       t.part.ink.opacity = THREE.MathUtils.smoothstep(on, 0, 0.3) * (1 - THREE.MathUtils.smoothstep(on, 0.65, 1));
       t.root.position.y = t.node.pos[1] + Math.sin(time * 0.7 + t.node.pos[0]) * 0.08;
       t.root.scale.setScalar(SIZE * (1 + t.active * 0.14 + t.hover * 0.12));
@@ -512,7 +514,7 @@ export class SystemScene {
       this.trailPos.copyWithin(3, 0, this.trailPos.length - 3);
       this.trailPos.set([this.packet.position.x, this.packet.position.y, this.packet.position.z], 0);
       this.trail.geometry.attributes.position.needsUpdate = true;
-      (this.packet.children[1] as THREE.Sprite).scale.setScalar(1.2 + Math.sin(time * 6) * 0.15);
+      (this.packet.children[1] as THREE.Sprite).scale.setScalar(1 + Math.sin(time * 6) * 0.12);
     }
 
     // Dragging turns the world; it eases back home when a journey needs the real layout.
@@ -524,13 +526,13 @@ export class SystemScene {
     const pt = Math.abs(this.pointer.x) > 1 ? new THREE.Vector2() : this.pointer;
     if (!this.drag) this.pointerSmooth.lerp(pt, k * 0.5);
     if (this.rail) {
-      this.rail.chase(this.progress, this.wantPos, this.wantLook, this.opts.mobile ? 5.6 : 4.2);
+      this.rail.chase(this.progress, this.wantPos, this.wantLook, this.opts.mobile ? 5.6 : 4.4, this.opts.mobile ? 1.5 : 1.15, this.opts.mobile ? 0.35 : 0.9);
       // The rail lives in the map's own space, and the map may be turned: move the camera's targets with it.
       this.world.updateMatrixWorld();
       this.wantPos.applyMatrix4(this.world.matrixWorld); this.wantLook.applyMatrix4(this.world.matrixWorld);
       this.hop = Math.max(0, this.hop - dt / 0.9);
       this.wantPos.y += Math.sin(this.hop * Math.PI) * 4;
-      this.viewWant.set(this.opts.mobile ? 0 : 0.12, this.opts.mobile ? 0.02 : -0.04);
+      this.viewWant.set(this.opts.mobile ? 0 : 0.155, this.opts.mobile ? 0 : -0.04);
     }
     const speed = Math.min(1, this.camPos.distanceTo(this.wantPos) / 6);
     const fovWant = this.rail ? 50 + speed * 16 : this.opts.mobile ? 52 : 40;
@@ -540,6 +542,20 @@ export class SystemScene {
     const sway = this.path ? 0.3 : 0.8;
     this.camera.position.set(this.camPos.x + this.pointerSmooth.x * sway, this.camPos.y + this.pointerSmooth.y * sway * 0.5, this.camPos.z);
     this.camera.lookAt(this.camLook);
+    // Fog starts behind whatever is being looked at, so a far-off overview (a phone's) isn't dimmed by it.
+    const fog = this.scene.fog as THREE.Fog, reach = this.camPos.distanceTo(this.camLook);
+    fog.near = Math.max(16, reach + 4); fog.far = fog.near + 42;
+  }
+
+  /** Is this part in the way of the camera's view of the packet? */
+  private blocks(pos: [number, number, number]): boolean {
+    const c = this.local, p = this.packet.position;
+    const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, len = Math.hypot(dx, dy, dz) || 1;
+    const px = pos[0] - c.x, py = pos[1] - c.y, pz = pos[2] - c.z;
+    if (Math.hypot(px, py, pz) < 2.4) return true;
+    const along = (px * dx + py * dy + pz * dz) / len;
+    if (along < 0 || along > len - 1.2) return false;
+    return Math.hypot(px - dx / len * along, py - dy / len * along, pz - dz / len * along) < 1.5;
   }
 
   private pick(): Item | null {
@@ -572,12 +588,13 @@ export class SystemScene {
     });
     // Nearest and most important names first; a name that would sit on top of another is hidden.
     rows.sort((a, b) => b.prio - a.prio || a.dist - b.dist);
-    // On the ride, names also stay off the headline, the caption card and the phone.
-    if (!overview && this.keepClearAge-- <= 0) {
-      this.keepClearAge = 20;
-      this.keepClear = Array.from(document.querySelectorAll('.follow-head, .follow-card, .follow-phone.on')).map((e) => e.getBoundingClientRect());
+    // Names stay off the page's own words: on the ride the headline, caption card and phone; on a phone, the opening text.
+    const words = !overview || mobile;
+    if (words && this.keepClearAge-- <= 0) {
+      this.keepClearAge = 12;
+      this.keepClear = Array.from(document.querySelectorAll(overview ? '.hero-inner' : 'header, .follow-head, .follow-card, .follow-phone.on')).map((e) => e.getBoundingClientRect());
     }
-    const taken: Array<[number, number, number, number]> = overview ? [] : this.keepClear.map((c) => [c.left, c.top, c.right, c.bottom]);
+    const taken: Array<[number, number, number, number]> = !words ? [] : this.keepClear.map((c) => [c.left, c.top, c.right, c.bottom]);
     for (const r of rows) {
       // Measured once per state: reading sizes back every frame forces the browser to lay the page out again.
       const open = r.prio === 3;
