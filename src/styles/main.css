@@ -255,7 +255,7 @@ html.static .hero::before { background: linear-gradient(90deg, rgba(14,14,18,.94
   .hero { align-items: end; }
   .hero::before { background: linear-gradient(to top, rgba(14,14,18,.96) 0%, rgba(14,14,18,.85) 52%, rgba(14,14,18,.1) 85%); }
   .hero-title { font-size: clamp(40px, 12vw, 64px); }
-  .hero-title .line { text-wrap: balance; }
+  .hero-title .line, .hero-eyebrow { text-wrap: balance; }
   /* The picture is framed for a wide screen. On a phone, show its map in the space above the words. */
   .sys-still { height: 46svh; object-position: 92% 50%; }
   .follow-head { top: 78px; }
