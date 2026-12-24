@@ -18,7 +18,7 @@ Versions 1 and 2 failed for the same reason: they sold Asweare. Version 3 sells 
 1. **Hero over a 3D map of the whole system.** 22 glass tiles, one per part of Asweare, wired together. "I wanted to know how real software works. All of it." Hover a tile for its name, click it to jump to the story of how it was built.
 2. **Follow it through.** A pinned section plays four journeys through the same 3D scene: a photo you post (6 steps), a chat message (5), asking V for a plan (6), deleting your account (4). Each step lights its path, a glowing packet travels along it, a caption says what happened in plain words, and a real app recording plays in a phone frame beside it.
 3. **What I learned building it.** 13 cards, each written as *wanted this, this got in the way, this is how I got it working*, plus what it connects to. Real recordings in three cards, the real admin console in one, the brand and V's expressions in one.
-4. **Inside the app.** A sideways-drifting row of six real recordings (the ones already public on asweare.app).
+4. **One Tuesday in the app** (added December 25, before the cards; it replaced the row of older recordings). The film of the name, then seven moments from 8:12 am to 10:52 pm. Each has the app on the phone and, beside it, the parts of the system it used and one true thing about them.
 5. **MENO**, short: the problem, what was learned, the stack.
 6. **How I work**, three lines, then contact.
 
@@ -43,6 +43,19 @@ Checked against the private Asweare repo (branch `refactor/pilot-perfection`, co
 | Testing | Confidence | Solo, huge surface | 1,413 app, 130 design system, 486 API, 1,051 database (real PostgreSQL 17), 37 web, 27 infra tests; golden image tests for V; integration journeys; a build record for every pass. | n/a |
 
 Things not on the page because they're weaker or unverified: Discover and trends, Circles, accountability partners, challenges, cards and share links, account support CLI.
+
+### What changed on December 25, 2026
+
+Checked again at Asweare commit `037ea1b`. Where this list and the table above differ, this list is newer.
+
+- **V:** five clear changes or fewer save at once with Undo; more, anything unclear, or deleting something waits for a yes (`MAX_DIRECT_CHANGES` in `assistant-reply.ts`, `assistant-actions.ts`, PRODUCT.md). The site used to say nothing saves without a yes.
+- **Hosting:** since December 23 everything runs on one `t4g.small` with Caddy and a Single-AZ database (record P20261223-06). No load balancer, no Fargate services, no NAT servers. Three work queues, each with a dead-letter queue.
+- **V's backup** is a second Gemini connection, not a different model (PRODUCT.md).
+- **Home-screen widget and contacts matching** are built but hidden in the pilot (`apps/mobile/lib/app/pilot_scope.dart`).
+- **Glass** is flat at rest and glass only in motion (owner decision, December 22).
+- **Migrations:** 213. **Tests:** still over 3,100 by the build records (1,490 app, 137 design system, about 490 API, 1,061 database, 47 media, 30 infra).
+- **Credit:** Aakash built every part; one friend helped with ideas for the front end and features.
+- **Recordings:** from `apps/web/public/home/app` in the Asweare repo. Invented people, test accounts, Unsplash photos (the note at the foot of asweare.app says so). The film is `home/world/*-arrive.mp4`. The person in them is Ira Kapoor. `notified` is the one older clip, cut to the notification itself.
 
 ## 4. The signature idea and why
 
@@ -95,7 +108,7 @@ More references, with recipes for building the ideas here, are in [`REFERENCES_3
 
 ## 7. Next ideas
 
-1. Recordings from Aakash for the journeys that have none (deleting an account, a chat between two phones) and a glass close-up.
+1. Recordings from Aakash for deleting an account, and for a reminder in the current design.
 2. Tap a tile on phones too (raycast on tap, not hover).
 3. A shader transition from the dark system into the light cards.
 4. Short case-study pages per card for interview prep links.

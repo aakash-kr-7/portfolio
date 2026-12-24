@@ -45,6 +45,7 @@
   <a class="mark" href="#top" aria-label="Aakash Kumar, back to top"><span class="mark-dot"></span>Aakash Kumar</a>
   <nav aria-label="Sections">
     <a href="#follow">Follow it</a>
+    <a href="#day">One day in it</a>
     <a href="#learned">What I learned</a>
     <a href="#meno">MENO</a>
     <a href="#contact" class="nav-cta" data-cursor="Say hi">Contact</a>
@@ -191,18 +192,147 @@
   </section>
 </div>
 
+<!-- What all those parts are for. The film and the recordings are from Asweare itself. -->
+<div class="story">
+<section class="film" id="asweare" aria-labelledby="film-title">
+  <div class="film-frame" aria-hidden="true">
+    <picture><source media="(max-aspect-ratio: 4/5)" srcset="media/film/port.webp"><img src="media/film/land.webp" alt="" loading="lazy" width="1600" height="900"></picture>
+    <video muted playsinline preload="none"></video>
+  </div>
+  <div class="film-words">
+    <p class="kicker">All those parts, for this</p>
+    <h2 id="film-title">A place for people you actually know.</h2>
+    <p class="lead">That’s <a data-link="asweare">Asweare</a>: a social app with a private planner inside. The name comes from “as we are”.</p>
+  </div>
+  <p class="film-note">Two people make the W. The sun is the full stop. I built this film in code too, with Python and Blender.</p>
+</section>
+
+<section class="day" id="day" aria-labelledby="day-title">
+  <div class="day-sky" aria-hidden="true"><i class="day-sun"></i></div>
+  <div class="day-head">
+    <p class="kicker">One Tuesday in the app</p>
+    <h2 id="day-title">She sees a nice day. I see the system.</h2>
+    <p class="lead">Meet Ira. Seven moments from her day, and what my code was doing under each one.</p>
+  </div>
+  <div class="day-body">
+    <ol class="stops">
+        <li class="stop" data-sky="#a9d9ee #ffe6c4">
+          <div class="stop-say">
+            <time class="stop-time" datetime="08:12">8:12 am</time>
+            <h3>One line in. A day planned.</h3>
+            <p>“lab record by 5, badminton with Kabir at 6:30, call Nani tonight…” Ira types it the way it sits in her head. V, the little one on the text box, adds four things and offers Undo.</p>
+            <div class="under">
+              <b>Meanwhile, underneath</b>
+              <ol class="route" aria-label="Parts used, in order"><li data-group="device" style="--i:0">Android app</li><li data-group="cloud" style="--i:1">API</li><li data-group="cloud" style="--i:2">V, the AI</li><li data-group="outside" style="--i:3">Gemini</li><li data-group="data" style="--i:4">PostgreSQL</li></ol>
+              <p>The AI suggests, my server decides. Five clear changes or fewer save straight away, with Undo. A bigger list, or anything unclear, waits for a yes. And the receipt is written from what was really saved, never by the AI.</p>
+              <a href="#card-v">How I built V</a>
+            </div>
+          </div>
+          <figure class="device"><video data-src="media/app/tell.mp4" data-poster="media/app/tell.webp" aria-label="Typing a whole day in one line; V adds four tasks to the Planner and offers Edit and Undo." width="540" height="1200" muted playsinline loop preload="none"></video></figure>
+        </li>
+        <li class="stop" data-sky="#8ccbeb #fdf0d6">
+          <div class="stop-say">
+            <time class="stop-time" datetime="08:40">8:40 am</time>
+            <h3>Then, her people.</h3>
+            <p>Kabir skipped the last lecture. Riya is drawing again. Dev got bowled first ball by Sharma uncle. You see who felt something about a post, by name. You never see a like count.</p>
+            <div class="under">
+              <b>Meanwhile, underneath</b>
+              <ol class="route" aria-label="Parts used, in order"><li data-group="data" style="--i:0">PostgreSQL</li><li data-group="cloud" style="--i:1">API</li><li data-group="data" style="--i:2">Photo storage</li><li data-group="data" style="--i:3">CloudFront</li><li data-group="device" style="--i:4">Android app</li></ol>
+              <p>The database itself decides which posts Ira may see, so a bug in my API can’t quietly show her someone else’s. The photos arrive on signed links that expire.</p>
+              <a href="#card-privacy">How the database protects people</a>
+            </div>
+          </div>
+          <figure class="device"><video data-src="media/app/feed.mp4" data-poster="media/app/feed.webp" aria-label="Scrolling the Your people feed: friends laughing, a sketchbook, street cricket." width="540" height="1200" muted playsinline loop preload="none"></video></figure>
+        </li>
+        <li class="stop" data-sky="#ffdc8c #ffb987">
+          <div class="stop-say">
+            <time class="stop-time" datetime="16:31">4:31 pm</time>
+            <h3>“Two left. Run.”</h3>
+            <p>Riya’s mum sent murukku. Riya’s brother got there first.</p>
+            <div class="under">
+              <b>Meanwhile, underneath</b>
+              <ol class="route" aria-label="Parts used, in order"><li data-group="device" style="--i:0">Android app</li><li data-group="cloud" style="--i:1">API</li><li data-group="data" style="--i:2">PostgreSQL</li><li data-group="cloud" style="--i:3">Live socket</li><li data-group="device" style="--i:4">Android app</li></ol>
+              <p>Each message is encrypted before it’s stored. The live signal only says “something changed”, and the phone fetches the words itself. No private message is ever sent to an AI, not even for moderation.</p>
+              <a href="#card-chat">How the chat works</a>
+            </div>
+          </div>
+          <figure class="device"><video data-src="media/app/letters.mp4" data-poster="media/app/letters.webp" aria-label="A chat with Riya: Come over after class? The reply: Coming. Hide three from your brother." width="540" height="1200" muted playsinline loop preload="none"></video></figure>
+        </li>
+        <li class="stop" data-sky="#f79fa9 #ffc78c">
+          <div class="stop-say">
+            <time class="stop-time" datetime="17:10">5:10 pm</time>
+            <h3>Did it. Showed them.</h3>
+            <p>One of Riya’s posts became a task in Ira’s own plan: draw one page. Now it’s done, photographed and out there. “Posted. Yay!”</p>
+            <div class="under">
+              <b>Meanwhile, underneath</b>
+              <ol class="route" aria-label="Parts used, in order"><li data-group="device" style="--i:0">Android app</li><li data-group="data" style="--i:1">Photo storage</li><li data-group="cloud" style="--i:2">Job queues</li><li data-group="cloud" style="--i:3">Photo worker</li><li data-group="cloud" style="--i:4">Moderation</li></ol>
+              <p>That photo lands in a locked bucket, gets rebuilt from scratch in three sizes with its hidden data gone, and is checked together with its words. Only then does anyone else see it.</p>
+              <a href="#card-photos">How a photo gets through</a>
+            </div>
+          </div>
+          <figure class="device"><video data-src="media/app/post.mp4" data-poster="media/app/post.webp" aria-label="Finishing Draw one page, adding a photo and a line, and posting it. The app says: Posted. Yay!" width="540" height="1200" muted playsinline loop preload="none"></video></figure>
+        </li>
+        <li class="stop" data-sky="#c79be0 #ff9e86">
+          <div class="stop-say">
+            <time class="stop-time" datetime="17:55">5:55 pm</time>
+            <h3>New people, on their own page.</h3>
+            <p>Discover stays apart from her friends, and every person it suggests comes with the reason: “Into cooking, like you.”</p>
+            <div class="under">
+              <b>Meanwhile, underneath</b>
+              <ol class="route" aria-label="Parts used, in order"><li data-group="data" style="--i:0">PostgreSQL</li><li data-group="cloud" style="--i:1">API</li><li data-group="device" style="--i:2">Android app</li></ol>
+              <p>Suggestions come from things like shared interests, never from popularity. Her plans, her messages and what V remembers can’t reach this page at all. Database tests guard that wall.</p>
+              <a href="#card-testing">How I test it</a>
+            </div>
+          </div>
+          <figure class="device"><video data-src="media/app/discover.mp4" data-poster="media/app/discover.webp" aria-label="Scrolling Discover: posts from new people, people you might know, and short posts in their words." width="540" height="1200" muted playsinline loop preload="none"></video></figure>
+        </li>
+        <li class="stop night" data-sky="#1b1a3a #5a2f5c">
+          <div class="stop-say">
+            <time class="stop-time" datetime="21:42">9:42 pm</time>
+            <h3>Day 10. She missed one. So what?</h3>
+            <p>Walk after dinner, 14 days, with three friends. The 16th is just blank. No broken streak, no guilt.</p>
+            <div class="under">
+              <b>Meanwhile, underneath</b>
+              <ol class="route" aria-label="Parts used, in order"><li data-group="device" style="--i:0">Android app</li><li data-group="cloud" style="--i:1">API</li><li data-group="data" style="--i:2">PostgreSQL</li></ol>
+              <p>Tap twice, lose signal, try again: it still counts once. Every action carries its own ID, and the server refuses to do the same one twice.</p>
+              <a href="#card-privacy">What the database guards</a>
+            </div>
+          </div>
+          <figure class="device"><video data-src="media/app/walk.mp4" data-poster="media/app/walk.webp" aria-label="A challenge called Walk after dinner, day 10 of 14, being marked as done for today." width="540" height="1200" muted playsinline loop preload="none"></video></figure>
+        </li>
+        <li class="stop night finale" data-sky="#0b0b12 #1e1631">
+          <div class="stop-say">
+            <time class="stop-time" datetime="22:52">10:52 pm</time>
+            <h3><span class="sr">Done.</span><span aria-hidden="true">Done<span class="day-stop"></span></span></h3>
+            <p>Lab record. A page of drawing. Nani. Badminton. Day clear.</p>
+            <div class="under">
+              <b>Meanwhile, underneath</b>
+              <ol class="route" aria-label="Parts used, in order"><li data-group="device" style="--i:0">Offline Planner</li><li data-group="cloud" style="--i:1">API</li><li data-group="data" style="--i:2">PostgreSQL</li></ol>
+              <p>The Planner keeps its own encrypted copy on the phone, so ticking things off works with no signal and catches up later.</p>
+              <a href="#card-v">How the Planner works</a>
+            </div>
+          </div>
+          <figure class="device"><video data-src="media/app/clear.mp4" data-poster="media/app/clear.webp" aria-label="The last task is finished in dark mode, and the app says Day clear." width="540" height="1200" muted playsinline loop preload="none"></video></figure>
+        </li>
+    </ol>
+    <div class="day-stage" aria-hidden="true"><div class="device"></div></div>
+  </div>
+  <p class="day-note">Real recordings of the Android app, made with test accounts. Ira, her friends and their posts are made up, and the photos are from Unsplash.</p>
+</section>
+</div>
+
 <!-- The core of the page: each part, as something I wanted, what got in the way, and how I got it working. -->
 <section class="learned" id="learned" aria-labelledby="learned-title">
   <div class="learned-head">
     <p class="kicker">What I learned building it</p>
     <h2 id="learned-title">Thirteen things I'd never built before. All in one system.</h2>
-    <p class="lead">Each one started as "I want this", hit a wall, and ended up working. Open any of them for how.</p>
+    <p class="lead">Each one started as "I want this", hit a wall, and ended up working. Open any of them for how. I built every part myself; a friend helped with ideas for the front end and the features.</p>
   </div>
 
   <div class="cards">
 
-    <article class="card card-wide" id="card-glass" data-tone="device">
-      <div class="card-media"><video data-src="media/app/people.mp4" poster="media/app/people.webp" muted playsinline loop preload="none"></video></div>
+    <article class="card card-wide card-tall" id="card-glass" data-tone="device">
+      <figure class="card-loupe"><video data-src="media/app/glass.mp4" poster="media/app/glass.webp" aria-label="The app’s tab bar up close: a drop of glass slides from Planner to People and settles flat." muted playsinline loop preload="none"></video><figcaption>The tab bar, up close and slowed down. The drop is glass while it travels, then goes flat.</figcaption></figure>
       <div class="card-body">
         <p class="card-tag">Android · Shaders</p>
         <h3>Liquid glass on Android</h3>
@@ -210,6 +340,7 @@
         <details><summary>How I got it working</summary>
           <p><b>In the way:</b> Android doesn't give you this. It's a GPU shader, and older or slower phones either can't run it or drop frames.</p>
           <p><b>How:</b> I built three levels into my design system. Real bending glass on phones whose graphics engine can take it, a painted version that looks close with no shader, and a plain one for reduced motion and high contrast. The shaders compile once at startup, and until they're ready you get the painted level, so nothing pops. Then I tuned the tab bar's lens on a real phone, from screen recordings, until it stopped popping and smearing.</p>
+          <p><b>Then I took most of it away.</b> Glass everywhere, all the time, was too much. Now everything sits flat and turns to glass only while it moves.</p>
         </details>
         <p class="card-links">Connects to: Design system · Android app · Motion</p>
       </div>
@@ -218,12 +349,38 @@
     <article class="card" id="card-chat" data-tone="cloud">
       <p class="card-tag">Real time · WebSockets</p>
       <h3>Chat that's actually live</h3>
-      <p class="card-want">Messages and typing dots that show up instantly, across several servers, without leaking anything.</p>
+      <p class="card-want">Messages and typing dots that show up instantly, without leaking anything.</p>
       <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> Two API servers sit behind a load balancer, so the sender and the reader are often on different machines. And one fast connection can't be allowed to flood a slow phone.</p>
-        <p><b>How:</b> Every server keeps one listening line open to PostgreSQL. When a message is saved, the database tells all of them "this chat changed", with no words in the signal. Each server nudges its phones over a WebSocket, and the phone fetches the message through the normal, permission-checked API. Slow sockets get closed instead of piling up, and typing dots are rate-limited across servers with a database lock.</p>
+        <p><b>In the way:</b> With more than one server, the sender and the reader can be connected to different machines. And one fast connection can't be allowed to flood a slow phone.</p>
+        <p><b>How:</b> I built it for several servers from day one, and it launched on two. Each server keeps one listening line open to PostgreSQL. When a message is saved, the database says "this chat changed", with no words in the signal. The server nudges the phones over a WebSocket, and the phone fetches the message through the normal, permission-checked API. Slow sockets get closed instead of piling up, and typing dots are rate-limited across servers with a database lock.</p>
       </details>
       <p class="card-links">Connects to: API · PostgreSQL · Push</p>
+    </article>
+
+    <article class="card card-wide" id="card-v" data-tone="cloud">
+      <div class="card-media"><video data-src="media/app/tell.mp4" poster="media/app/tell.webp" muted playsinline loop preload="none"></video></div>
+      <div class="card-body">
+        <p class="card-tag">AI · Offline-first</p>
+        <h3>A planner, and an AI that knows its limits</h3>
+        <p class="card-want">A private planner that works with no signal, and an AI helper, V, that's useful without being creepy or expensive.</p>
+        <details><summary>How I got it working</summary>
+          <p><b>In the way:</b> Every AI call costs money, providers go down, and a helper that can act on its own can do real damage.</p>
+          <p><b>How:</b> The Planner keeps its own database on the phone and syncs when it can. V goes through my API, which checks a per-person allowance, a global spend limit and each provider's quota before any call. Gemini answers first, a second Gemini connection steps in if that fails, and if both are out V still replies with a simple scripted answer.</p>
+          <p><b>Who's in charge:</b> I drew the line by how much damage a mistake could do. Ask for five clear things or fewer and V just does them, with Undo. More than five, anything unclear, or deleting something of yours waits for a yes. The server checks every change and writes the receipt itself, so V can't claim something it didn't do. What V remembers about you, you can correct, and undo the correction.</p>
+        </details>
+        <p class="card-links">Connects to: Offline Planner · Gemini · PostgreSQL · Home-screen widget</p>
+      </div>
+    </article>
+
+    <article class="card" id="card-analytics" data-tone="outside">
+      <p class="card-tag">PostHog · Data</p>
+      <h3>Analytics without spying</h3>
+      <p class="card-want">Real numbers on what people do, so I stop guessing.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> Analytics tools love to collect everything, and an app full of private plans can't send that anywhere.</p>
+        <p><b>How:</b> Events go into my own database first, encrypted, and a worker sends them to PostHog in separate projects by purpose. Delete your account and your events are deleted from PostHog too. A daily job is built to pull back counts of people, never individuals, into the console. It's all wired into AWS, and collection stays off until I switch it on for launch.</p>
+      </details>
+      <p class="card-links">Connects to: PostgreSQL · Erasure sweep · Admin console</p>
     </article>
 
     <article class="card card-wide card-flip" id="card-push" data-tone="device">
@@ -234,24 +391,21 @@
         <p class="card-want">Reminders and message alerts that arrive on time, with buttons right in the notification.</p>
         <details><summary>How I got it working</summary>
           <p><b>In the way:</b> Push goes through Google's Firebase, and anything inside a push is something Google could read. People's messages and plans are private.</p>
-          <p><b>How:</b> My push worker signs its own short-lived token to talk to Firebase directly and sends only an opaque ID. The phone wakes up, asks my API for the words with a key tied to that install, and Kotlin code I wrote draws the notification. Done, Snooze 10 minutes and Reply all work from the notification. Sign out and nothing private stays behind.</p>
+          <p><b>How:</b> My push worker signs its own short-lived token to talk to Firebase directly and sends only an opaque ID. The phone wakes up, asks my API for the words with a key tied to that install, and Kotlin code I wrote draws the notification. Done, Snooze 10 minutes and Reply all work from the notification. What a message says stays hidden unless you turn it on. Sign out and nothing private stays behind.</p>
         </details>
         <p class="card-links">Connects to: Push worker · Firebase · Android app · API</p>
       </div>
     </article>
 
-    <article class="card card-wide" id="card-v" data-tone="cloud">
-      <div class="card-media"><video data-src="media/app/plan.mp4" poster="media/app/plan.webp" muted playsinline loop preload="none"></video></div>
-      <div class="card-body">
-        <p class="card-tag">AI · Offline-first</p>
-        <h3>A planner, and an AI that knows its limits</h3>
-        <p class="card-want">A private planner that works with no signal, and an AI helper, V, that's useful without being creepy or expensive.</p>
-        <details><summary>How I got it working</summary>
-          <p><b>In the way:</b> Every AI call costs money, providers go down, and a helper that can act on its own can do real damage.</p>
-          <p><b>How:</b> The Planner keeps its own database on the phone and syncs when it can. V goes through my API, which checks a per-person allowance, a global spend limit and each provider's quota before any call. Gemini answers first, a backup model steps in if it fails, and if both are out V still replies with a simple scripted answer. V can read your day and week and draft a plan, but saves nothing until you say yes. What V remembers about you, you can correct, and undo the correction.</p>
-        </details>
-        <p class="card-links">Connects to: Offline Planner · Gemini · PostgreSQL · Home-screen widget</p>
-      </div>
+    <article class="card" id="card-native" data-tone="device">
+      <p class="card-tag">Kotlin · Android</p>
+      <h3>Native Android where Flutter stops</h3>
+      <p class="card-want">The things only the phone can do: notifications with buttons, the accelerometer, a home-screen widget.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> Flutter covers screens, not the operating system. These need Kotlin.</p>
+        <p><b>How:</b> I wrote Kotlin bridges for each one. The notification service. A shake listener, so you shake the phone to develop a photo faster, like a Polaroid, while you write a post. A Planner widget for the home screen, and finding friends from contacts, where numbers are compared through a secret-keyed hash. Those last two are built but switched off for the first testers.</p>
+      </details>
+      <p class="card-links">Connects to: Offline Planner · Push · Android app</p>
     </article>
 
     <article class="card card-full" id="card-console" data-tone="device">
@@ -280,37 +434,42 @@
       <p class="card-links">Connects to: Job queues · Photo storage · OpenAI · Admin console</p>
     </article>
 
-    <article class="card" id="card-analytics" data-tone="outside">
-      <p class="card-tag">PostHog · Data</p>
-      <h3>Analytics without spying</h3>
-      <p class="card-want">Real numbers on what people do, so I stop guessing.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> Analytics tools love to collect everything, and an app full of private plans can't send that anywhere.</p>
-        <p><b>How:</b> Events go into my own database first, encrypted, and a worker sends them to PostHog in separate projects by purpose. Delete your account and your events are deleted from PostHog too. A daily job is built to pull back counts of people, never individuals, into the console. It's all wired into AWS, and collection stays off until I switch it on for launch.</p>
-      </details>
-      <p class="card-links">Connects to: PostgreSQL · Erasure sweep · Admin console</p>
-    </article>
-
-    <article class="card" id="card-aws" data-tone="data">
+    <article class="card card-wide card-tall" id="card-aws" data-tone="data">
       <p class="card-tag">AWS · CDK · TypeScript</p>
-      <h3>One AWS stack, written as code</h3>
-      <p class="card-want">To run the backend the way real companies do, not on a hobby host.</p>
+      <h3>I launched it big. Then I made it small.</h3>
+      <p class="card-want">I wanted to run the backend the way real companies do. Then I had to be honest about what a first group of about 50 people needs.</p>
+      <div class="smaller">
+        <div><h4>Launch, December 14</h4><ul><li>Two API containers on Fargate</li><li>A load balancer</li><li>PostgreSQL across two zones</li><li>Two network servers</li></ul></div>
+        <div><h4>Nine days later</h4><ul><li>One small server for all of it</li><li>Caddy for HTTPS</li><li>PostgreSQL in one zone</li><li>Same app, same address</li></ul></div>
+      </div>
       <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> AWS is huge, and a mistake costs money or takes the app down. On launch day my first-choice server type wasn't available in one Mumbai zone for hours.</p>
-        <p><b>How:</b> It's all one CDK stack in TypeScript, in Mumbai: two API containers on Fargate behind a load balancer, PostgreSQL on RDS across two zones, six queues, Cognito with Google sign-in, CloudFront, scheduled jobs, and alarms that email me. Instead of paying for managed NAT gateways I run small NAT servers that fall back through three types. Every live change goes through a reviewed change set.</p>
+        <p><b>In the way:</b> AWS is huge, and a mistake costs money or takes the app down. On launch day my first-choice server type wasn't available in one Mumbai zone for hours. On moving day the new one was sold out in both zones for a quarter of an hour, so now it can start in a third.</p>
+        <p><b>How:</b> It's all one CDK stack in TypeScript, in Mumbai: the server, the database, job queues, Cognito with Google sign-in, CloudFront, scheduled jobs, and alarms that email me. The containers now share a machine, so each one keeps its own permissions and its own database login. Every live change goes through a reviewed change set.</p>
+        <p><b>The trade:</b> if that one server fails, the app is down until a new one starts. For a small test that's worth the saving, and its size is one setting away from growing.</p>
       </details>
       <p class="card-links">Connects to: everything</p>
     </article>
 
-    <article class="card" id="card-privacy" data-tone="data">
+    <article class="card card-half" id="card-privacy" data-tone="data">
       <p class="card-tag">PostgreSQL · Encryption</p>
       <h3>A database that protects people by default</h3>
       <p class="card-want">Private things stay private, even if my own code has a bug.</p>
       <details><summary>How I got it working</summary>
         <p><b>In the way:</b> Most apps trust the API to remember every permission check. Miss one and data leaks.</p>
-        <p><b>How:</b> PostgreSQL 17, 210 migrations, and separate database logins: the API, each worker and each admin tool get only the access they need. Messages, tasks, captions and V's memory are encrypted record by record, each with its own derived key. Account erasure runs on a schedule, and it's the bug I'm proudest of catching: before launch, nothing was running it.</p>
+        <p><b>How:</b> PostgreSQL 17, 213 migrations, and separate database logins: the API, each worker and each admin tool get only the access they need. Messages, tasks, captions and V's memory are encrypted record by record, each with its own derived key. Account erasure runs on a schedule, and it's the bug I'm proudest of catching: before launch, nothing was running it.</p>
       </details>
       <p class="card-links">Connects to: API · every worker · Erasure sweep</p>
+    </article>
+
+    <article class="card card-half" id="card-testing" data-tone="data">
+      <p class="card-tag">Testing</p>
+      <h3>Tests that let me move fast alone</h3>
+      <p class="card-want">To change anything without breaking what already works, with nobody else to catch it.</p>
+      <details><summary>How I got it working</summary>
+        <p><b>In the way:</b> One person, a huge surface: a phone app, a design system, an API, a database, a website and cloud code.</p>
+        <p><b>How:</b> More than 3,100 automated tests across all six, including database tests that run against a real PostgreSQL 17, image tests for every drawing of V, and journey tests for the main flows. Every change gets written down: what changed, why, and what was checked.</p>
+      </details>
+      <p class="card-links">Connects to: everything</p>
     </article>
 
     <article class="card card-wide card-flip" id="card-identity" data-tone="device">
@@ -330,17 +489,6 @@
       </div>
     </article>
 
-    <article class="card" id="card-native" data-tone="device">
-      <p class="card-tag">Kotlin · Android</p>
-      <h3>Native Android where Flutter stops</h3>
-      <p class="card-want">The things only the phone can do: a home-screen widget, notifications with buttons, the accelerometer, contacts.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> Flutter covers screens, not the operating system. These need Kotlin.</p>
-        <p><b>How:</b> I wrote Kotlin bridges for each one. A Planner widget for the home screen. The notification service. A shake listener, so you shake the phone to develop a photo like a Polaroid while you write a post. And finding friends from contacts, where numbers are compared through a secret-keyed hash.</p>
-      </details>
-      <p class="card-links">Connects to: Offline Planner · Push · Android app</p>
-    </article>
-
     <article class="card" id="card-wishes" data-tone="outside">
       <p class="card-tag">Website · Lambda → API</p>
       <h3>A waitlist that respects inboxes</h3>
@@ -352,34 +500,6 @@
       <p class="card-links">Connects to: Website · API · Admin console</p>
     </article>
 
-    <article class="card" id="card-testing" data-tone="data">
-      <p class="card-tag">Testing</p>
-      <h3>Tests that let me move fast alone</h3>
-      <p class="card-want">To change anything without breaking what already works, with nobody else to catch it.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> One person, a huge surface: a phone app, a design system, an API, a database, a website and cloud code.</p>
-        <p><b>How:</b> More than 3,100 automated tests across all six, including database tests that run against a real PostgreSQL 17, image tests for every drawing of V, and journey tests for the main flows. Every change gets written down: what changed, why, and what was checked.</p>
-      </details>
-      <p class="card-links">Connects to: everything</p>
-    </article>
-
-  </div>
-</section>
-
-<!-- Real recordings from the app, the same ones on asweare.app. -->
-<section class="reel" aria-labelledby="reel-title">
-  <div class="reel-head">
-    <p class="kicker">Inside the app</p>
-    <h2 id="reel-title">Here's what all that runs.</h2>
-    <p class="lead">Recorded on Android with test accounts. The full tour is at <a data-link="asweare">asweare.app</a>.</p>
-  </div>
-  <div class="reel-row">
-    <figure><video data-src="media/app/people.mp4" poster="media/app/people.webp" muted playsinline loop preload="none"></video><figcaption>Your people</figcaption></figure>
-    <figure><video data-src="media/app/share.mp4" poster="media/app/share.webp" muted playsinline loop preload="none"></video><figcaption>Today, and sharing a clear day</figcaption></figure>
-    <figure><video data-src="media/app/plan.mp4" poster="media/app/plan.webp" muted playsinline loop preload="none"></video><figcaption>Planning with V</figcaption></figure>
-    <figure><video data-src="media/app/borrow.mp4" poster="media/app/borrow.webp" muted playsinline loop preload="none"></video><figcaption>Borrowing a plan from a post</figcaption></figure>
-    <figure><video data-src="media/app/notified.mp4" poster="media/app/notified.webp" muted playsinline loop preload="none"></video><figcaption>Reminders and the widget</figcaption></figure>
-    <figure><video data-src="media/app/discover.mp4" poster="media/app/discover.webp" muted playsinline loop preload="none"></video><figcaption>Discover</figcaption></figure>
   </div>
 </section>
 
