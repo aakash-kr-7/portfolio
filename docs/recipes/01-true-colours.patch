@@ -1,0 +1,75 @@
+diff --git a/src/system/models.ts b/src/system/models.ts
+index e966b55..5131608 100644
+--- a/src/system/models.ts
++++ b/src/system/models.ts
+@@ -34,6 +34,7 @@ const bodyFrag = /* glsl */`
+     vec3 base = mix(vec3(0.10, 0.10, 0.13), uColor * 0.55, uTint) * light;
+     vec3 col = base + uColor * f * (1.2 + 1.4 * uActive + 0.9 * uHover) + uColor * 0.12 * uActive;
+     gl_FragColor = vec4(col * fade(), 0.96 * fade() + 0.04);
++    #include <colorspace_fragment>
+   }`;
+ const glowFrag = /* glsl */`
+   ${common}
+@@ -41,6 +42,7 @@ const glowFrag = /* glsl */`
+   void main(){
+     float p = uPower * (0.7 + 0.5 * uActive + 0.4 * uHover);
+     gl_FragColor = vec4(uColor * p, clamp(p, 0.0, 1.0) * fade());
++    #include <colorspace_fragment>
+   }`;
+ /** A tiny screen: rows of content that scroll, like a feed or a list. */
+ const screenFrag = /* glsl */`
+@@ -55,6 +57,7 @@ const screenFrag = /* glsl */`
+     float pic = step(0.5, fract(id * 0.37)) * step(0.1, vUv.x) * step(vUv.x, 0.9) * step(0.05, row) * step(row, 0.9) * 0.55;
+     vec3 col = vec3(0.06, 0.06, 0.08) + uColor * (max(bar * 0.8, pic) * (0.6 + 0.6 * uActive + 0.3 * uHover));
+     gl_FragColor = vec4(col * fade(), fade());
++    #include <colorspace_fragment>
+   }`;
+ /** Dissolves in and out on a noise pattern: the erasure sweep. */
+ const dissolveFrag = /* glsl */`
+@@ -70,6 +73,7 @@ const dissolveFrag = /* glsl */`
+     float f = pow(1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), 2.0);
+     vec3 col = vec3(0.1, 0.1, 0.13) + uColor * (f * 1.3 + edge * 1.6);
+     gl_FragColor = vec4(col * fade(), fade());
++    #include <colorspace_fragment>
+   }`;
+ 
+ function mats(color: THREE.Color, u: PartUniforms) {
+diff --git a/src/system/scene.ts b/src/system/scene.ts
+index a4e6436..231c673 100644
+--- a/src/system/scene.ts
++++ b/src/system/scene.ts
+@@ -28,6 +28,7 @@ const wireFrag = /* glsl */`
+     float base = mix(0.16, 0.05, uDim) + uActive * 0.4;
+     float a = base + dash * (0.18 + uActive * 0.9) * mix(1.0, 0.25, uDim * (1.0 - uActive));
+     gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.86, 0.72), uActive * dash), a);
++    #include <colorspace_fragment>
+   }`;
+ const starVert = /* glsl */`
+   uniform float uTime; uniform float uPixel; attribute float aSize; varying float vTw;
+@@ -39,7 +40,9 @@ const starVert = /* glsl */`
+   }`;
+ const starFrag = /* glsl */`
+   varying float vTw;
+-  void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.92, 0.86), smoothstep(0.5, 0.0, d) * 0.55 * vTw); }`;
++  void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.92, 0.86), smoothstep(0.5, 0.0, d) * 0.55 * vTw);
++    #include <colorspace_fragment>
++  }`;
+ const floorFrag = /* glsl */`
+   uniform float uTime; varying vec2 vUv;
+   void main(){
+@@ -50,6 +53,7 @@ const floorFrag = /* glsl */`
+     float fade = smoothstep(0.5, 0.05, r);
+     float pulse = 0.5 + 0.5 * sin(r * 40.0 - uTime * 1.2);
+     gl_FragColor = vec4(vec3(1.0, 0.42, 0.12), line * fade * (0.05 + 0.05 * pulse));
++    #include <colorspace_fragment>
+   }`;
+ const padFrag = /* glsl */`
+   uniform vec3 uColor; uniform float uActive; uniform float uDim; varying vec2 vUv;
+@@ -59,6 +63,7 @@ const padFrag = /* glsl */`
+     float fill = (1.0 - smoothstep(0.0, 0.9, r)) * 0.18;
+     float a = (ring * (0.5 + uActive) + fill * (0.6 + uActive)) * mix(1.0, 0.25, uDim * (1.0 - uActive));
+     gl_FragColor = vec4(uColor * (1.0 + uActive), a);
++    #include <colorspace_fragment>
+   }`;
+ 
+ function glowTexture(): THREE.Texture {

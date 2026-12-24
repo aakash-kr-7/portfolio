@@ -1,0 +1,508 @@
+diff --git a/src/motion/index.ts b/src/motion/index.ts
+index 6c0f85b..c48465a 100644
+--- a/src/motion/index.ts
++++ b/src/motion/index.ts
+@@ -61,7 +61,8 @@ export async function initMotion(): Promise<void> {
+     .observe(document.querySelector('main') as Element);
+ 
+   fonts.then(() => {
+-    initIntro(heroReveal());
++    const lines = heroReveal();
++    initIntro(() => { lines(); gsap.to(scene, { wave: scene.reach, duration: 3.2, ease: 'power1.inOut', delay: 0.15 }); });
+     // The hero's scroll turns the whole system a little before the journeys take over.
+     ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (s) => scene.setOrbit(-s.progress * 0.45) });
+     initFollow(scene, mobile);
+diff --git a/src/styles/main.css b/src/styles/main.css
+index 62b86f2..1932782 100644
+--- a/src/styles/main.css
++++ b/src/styles/main.css
+@@ -98,7 +98,7 @@ html.no-webgl .sys-still { display: block; }
+ .only-touch { display: none; }
+ @media (pointer: coarse) { .only-fine { display: none; } .only-touch { display: inline; } }
+ .follow::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 60svh; background: linear-gradient(to bottom, rgba(14,14,18,.96), rgba(14,14,18,0)); pointer-events: none; z-index: 0; }
+-@media (min-width: 761px) { .follow::before { display: none; } }
++@media (min-width: 761px) { .follow::before { height: 100%; right: auto; width: 52%; background: linear-gradient(90deg, rgba(11,11,16,.88), rgba(11,11,16,.55) 55%, rgba(11,11,16,0)); } }
+ .sys-label.on { color: var(--night); background: #fff; }
+ .sys-label[data-group="device"].on { background: var(--orange); }
+ .sys-label[data-group="cloud"].on { background: var(--lav); }
+diff --git a/src/system/light.ts b/src/system/light.ts
+new file mode 100644
+index 0000000..8504572
+--- /dev/null
++++ b/src/system/light.ts
+@@ -0,0 +1,55 @@
++import * as THREE from 'three';
++import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
++import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
++import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
++import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
++import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
++
++/** A tiny photo studio made of glowing boxes, blurred once into a reflection map. No image file to download. */
++export function studioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
++  const s = new THREE.Scene();
++  const box = (color: string, power: number, pos: [number, number, number], size: [number, number, number]) => {
++    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power) }));
++    m.position.set(...pos); m.lookAt(0, 0, 0); s.add(m);
++  };
++  s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 16), new THREE.MeshBasicMaterial({ color: '#0b0b12', side: THREE.BackSide })));
++  box('#ffffff', 4, [0, 9, 2], [9, 3, 0.1]);        // big soft light overhead
++  box('#ff6a1f', 14, [-9, 1, 3], [1.2, 7, 0.1]);    // brand orange from the phone side
++  box('#b9a8ff', 6, [9, 2, 1], [1.6, 8, 0.1]);      // lavender from the cloud side
++  box('#5fe0b0', 3, [3, -5, 8], [6, 0.8, 0.1]);     // a little mint from below
++  const pmrem = new THREE.PMREMGenerator(renderer);
++  const tex = pmrem.fromScene(s, 0.03).texture;
++  pmrem.dispose();
++  return tex;
++}
++
++const finish = {
++  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.018 }, uShift: { value: 0.00025 } },
++  vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
++  fragmentShader: /* glsl */`
++    uniform sampler2D tDiffuse; uniform float uTime, uGrain, uShift; varying vec2 vUv;
++    float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
++    void main(){
++      vec2 d = vUv - 0.5; float r = dot(d, d);
++      vec3 c = vec3(texture2D(tDiffuse, vUv - d * r * uShift * 40.0).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + d * r * uShift * 40.0).b);
++      c *= 1.0 - smoothstep(0.18, 0.62, r) * 0.55;
++      c += (hash(gl_FragCoord.xy + fract(uTime) * 311.0) - 0.5) * uGrain * (0.4 + c);
++      gl_FragColor = vec4(max(c, 0.0), 1.0);
++    }`,
++};
++
++/** Bloom that only picks up what is brighter than white, then lens finish, then tone mapping. */
++export class Finish {
++  private composer: EffectComposer; private bloom: UnrealBloomPass; private lens: ShaderPass;
++  constructor(private renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, w: number, h: number) {
++    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
++    const target = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
++    this.composer = new EffectComposer(renderer, target);
++    this.composer.addPass(new RenderPass(scene, camera));
++    this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.3, 0.6, 1.0); // strength, radius, threshold
++    this.lens = new ShaderPass(finish);
++    this.composer.addPass(this.bloom); this.composer.addPass(this.lens); this.composer.addPass(new OutputPass());
++  }
++  resize(w: number, h: number): void { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
++  render(time: number): void { this.lens.uniforms.uTime.value = time; this.composer.render(); }
++}
+diff --git a/src/system/models.ts b/src/system/models.ts
+index 5131608..072d822 100644
+--- a/src/system/models.ts
++++ b/src/system/models.ts
+@@ -8,13 +8,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
+  * so a part can light up, dim or react to the pointer in one place.
+  */
+ export interface PartUniforms {
+-  uActive: { value: number }; uHover: { value: number }; uDim: { value: number }; uTime: { value: number };
++  uActive: { value: number }; uHover: { value: number }; uDim: { value: number }; uTime: { value: number }; uReveal: { value: number };
+ }
+-export interface Part { obj: THREE.Group; tick: (t: number) => void }
++export interface Part { obj: THREE.Group; tick: (t: number) => void; ink: THREE.LineBasicMaterial }
+ 
+ const common = /* glsl */`
+-  uniform float uActive; uniform float uHover; uniform float uDim; uniform float uTime;
+-  float fade(){ return mix(1.0, 0.2, uDim * (1.0 - uActive)); }`;
++  uniform float uActive; uniform float uHover; uniform float uDim; uniform float uTime; uniform float uReveal;
++  float fade(){ return mix(1.0, 0.2, uDim * (1.0 - uActive)) * uReveal; }`;
+ 
+ const bodyVert = /* glsl */`
+   varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+@@ -24,23 +24,11 @@ const bodyVert = /* glsl */`
+     vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz);
+     gl_Position = projectionMatrix * viewMatrix * w;
+   }`;
+-const bodyFrag = /* glsl */`
+-  ${common}
+-  uniform vec3 uColor; uniform float uTint;
+-  varying vec3 vN; varying vec3 vV;
+-  void main(){
+-    float f = pow(1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), 2.2);
+-    float light = 0.55 + 0.45 * max(dot(normalize(vN), normalize(vec3(0.4, 0.9, 0.6))), 0.0);
+-    vec3 base = mix(vec3(0.10, 0.10, 0.13), uColor * 0.55, uTint) * light;
+-    vec3 col = base + uColor * f * (1.2 + 1.4 * uActive + 0.9 * uHover) + uColor * 0.12 * uActive;
+-    gl_FragColor = vec4(col * fade(), 0.96 * fade() + 0.04);
+-    #include <colorspace_fragment>
+-  }`;
+ const glowFrag = /* glsl */`
+   ${common}
+   uniform vec3 uColor; uniform float uPower;
+   void main(){
+-    float p = uPower * (0.7 + 0.5 * uActive + 0.4 * uHover);
++    float p = uPower * (1.1 + 0.6 * uActive + 0.5 * uHover);
+     gl_FragColor = vec4(uColor * p, clamp(p, 0.0, 1.0) * fade());
+     #include <colorspace_fragment>
+   }`;
+@@ -52,10 +40,10 @@ const screenFrag = /* glsl */`
+   void main(){
+     float y = vUv.y * uRows + uTime * uSpeed;
+     float row = fract(y), id = floor(y);
+-    float len = 0.35 + 0.55 * fract(sin(id * 12.9898) * 43758.5453);
++    float len = 0.35 + 0.55 * fract(fract(id * 0.1031) * (fract(id * 0.1031) + 33.33) * 2.0);
+     float bar = step(0.18, row) * step(row, 0.62) * step(0.1, vUv.x) * step(vUv.x, 0.1 + len * 0.8);
+     float pic = step(0.5, fract(id * 0.37)) * step(0.1, vUv.x) * step(vUv.x, 0.9) * step(0.05, row) * step(row, 0.9) * 0.55;
+-    vec3 col = vec3(0.06, 0.06, 0.08) + uColor * (max(bar * 0.8, pic) * (0.6 + 0.6 * uActive + 0.3 * uHover));
++    vec3 col = vec3(0.06, 0.06, 0.08) + uColor * (max(bar * 0.8, pic) * (1.1 + 1.2 * uActive + 0.5 * uHover));
+     gl_FragColor = vec4(col * fade(), fade());
+     #include <colorspace_fragment>
+   }`;
+@@ -64,7 +52,7 @@ const dissolveFrag = /* glsl */`
+   ${common}
+   uniform vec3 uColor;
+   varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+-  float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
++  float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+   void main(){
+     float n = h(floor(vUv * 9.0));
+     float cut = 0.5 + 0.5 * sin(uTime * 0.9);
+@@ -77,8 +65,29 @@ const dissolveFrag = /* glsl */`
+   }`;
+ 
+ function mats(color: THREE.Color, u: PartUniforms) {
+-  const body = (tint = 0) => new THREE.ShaderMaterial({ vertexShader: bodyVert, fragmentShader: bodyFrag, transparent: true,
+-    uniforms: { ...u, uColor: { value: color }, uTint: { value: tint } } });
++  // A real lit material: it reflects the studio, and still answers to the part's own uniforms.
++  const body = (tint = 0) => {
++    const m = new THREE.MeshPhysicalMaterial({
++      color: new THREE.Color('#3a3a48').lerp(color, 0.18 + tint * 1.8), metalness: 0.3, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.18, envMapIntensity: 1.7,
++    });
++    m.onBeforeCompile = (sh) => {
++      Object.assign(sh.uniforms, u, { uRim: { value: color } });
++      sh.vertexShader = sh.vertexShader
++        .replace('#include <common>', '#include <common>\nvarying vec3 vCell;')
++        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = position;');
++      sh.fragmentShader = sh.fragmentShader
++        .replace('#include <common>', `#include <common>\n${common}\nuniform vec3 uRim; varying vec3 vCell;
++          float cell(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
++        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
++          if (cell(floor(vCell * 16.0) + 50.0) > uReveal * 1.02) discard;`)
++        .replace('#include <opaque_fragment>', `
++          float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6);
++          outgoingLight += uRim * rim * (0.5 + 1.1 * uActive + 0.9 * uHover) + uRim * 0.04 * uActive;
++          outgoingLight *= mix(1.0, 0.2, uDim * (1.0 - uActive));
++          #include <opaque_fragment>`);
++    };
++    return m;
++  };
+   const glow = (power = 1, c: THREE.Color = color) => new THREE.ShaderMaterial({ vertexShader: bodyVert, fragmentShader: glowFrag, transparent: true,
+     depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...u, uColor: { value: c }, uPower: { value: power } } });
+   const screen = (rows = 6, speed = 0.6) => new THREE.ShaderMaterial({ vertexShader: bodyVert, fragmentShader: screenFrag, transparent: true,
+@@ -287,5 +296,19 @@ export function buildPart(id: string, color: THREE.Color, u: PartUniforms): Part
+     default:
+       g.add(mesh(rbox(1, 0.7, 0.2), M.body()));
+   }
+-  return { obj: g, tick };
++  // The blueprint: the real edges of every solid piece, shown only while the part is switching on.
++  const ink = new THREE.LineBasicMaterial({ color: color.clone().multiplyScalar(1.6), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
++  const solids: THREE.Mesh[] = [];
++  g.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshPhysicalMaterial) solids.push(o); });
++  solids.forEach((o) => {
++    let edges = new THREE.EdgesGeometry(o.geometry, 28);
++    // Rounded boxes have no sharp edges to draw, so they get the outline of the box they fit in.
++    if (!edges.attributes.position?.count) {
++      o.geometry.computeBoundingBox();
++      const box = o.geometry.boundingBox!, size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
++      edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x, size.y, size.z).translate(mid.x, mid.y, mid.z));
++    }
++    o.add(new THREE.LineSegments(edges, ink));
++  });
++  return { obj: g, tick, ink };
+ }
+diff --git a/src/system/ride.ts b/src/system/ride.ts
+new file mode 100644
+index 0000000..3c8df04
+--- /dev/null
++++ b/src/system/ride.ts
+@@ -0,0 +1,33 @@
++import * as THREE from 'three';
++
++/** Turns one step of a journey into a smooth rail and says where a chase camera should be at progress p. */
++export class Rail {
++  private curve: THREE.CatmullRomCurve3;
++  private tangent = new THREE.Vector3(); private side = new THREE.Vector3();
++  private static UP = new THREE.Vector3(0, 1, 0);
++
++  /** `legs` are the wires' own curves in travel order, each with a flag for running it backwards. */
++  constructor(legs: Array<{ curve: THREE.Curve<THREE.Vector3>; reverse: boolean }>) {
++    const pts: THREE.Vector3[] = [];
++    legs.forEach(({ curve, reverse }, i) => {
++      // Skip the first sample of later legs, so the join is not a doubled point. Fewer samples = rounder corners.
++      for (let k = i ? 1 : 0; k <= 8; k++) pts.push(curve.getPoint(reverse ? 1 - k / 8 : k / 8));
++    });
++    this.curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
++    this.curve.arcLengthDivisions = 200;
++  }
++
++  point(p: number, out: THREE.Vector3): THREE.Vector3 { return this.curve.getPointAt(THREE.MathUtils.clamp(p, 0, 1), out); }
++
++  /** Behind, above and to one side of the packet, looking past it to where it is going. */
++  chase(p: number, pos: THREE.Vector3, look: THREE.Vector3, back = 4.2, up = 1.15, side = 1.1): void {
++    const t = THREE.MathUtils.clamp(p, 0, 1);
++    this.curve.getPointAt(t, pos);
++    this.curve.getTangentAt(t, this.tangent);
++    // Keep the horizon level: flatten the direction before stepping back, or the camera rolls on steep wires.
++    this.tangent.y *= 0.35; this.tangent.normalize();
++    this.side.crossVectors(this.tangent, Rail.UP).normalize();
++    look.copy(pos).addScaledVector(this.tangent, 3.2);
++    pos.addScaledVector(this.tangent, -back).addScaledVector(Rail.UP, up).addScaledVector(this.side, side);
++  }
++}
+diff --git a/src/system/scene.ts b/src/system/scene.ts
+index 231c673..617d9b7 100644
+--- a/src/system/scene.ts
++++ b/src/system/scene.ts
+@@ -1,6 +1,8 @@
+ import * as THREE from 'three';
+ import { NODES, EDGES, type Group, type Node } from './graph';
+ import { buildPart, type Part, type PartUniforms } from './models';
++import { Finish, studioEnvironment } from './light';
++import { Rail } from './ride';
+ 
+ /**
+  * The whole of Asweare as one 3D system you can play with. Every part is its own little object that
+@@ -19,15 +21,16 @@ const wireVert = /* glsl */`
+   varying vec2 vUv;
+   void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+ const wireFrag = /* glsl */`
+-  uniform vec3 uColor; uniform float uTime; uniform float uActive; uniform float uDir; uniform float uDim;
++  uniform vec3 uColor; uniform float uTime; uniform float uActive; uniform float uDir; uniform float uDim; uniform float uReveal; uniform float uFlip;
+   varying vec2 vUv;
+   void main(){
++    if (mix(vUv.x, 1.0 - vUv.x, uFlip) > uReveal) discard;
+     float x = uDir > 0.0 ? vUv.x : 1.0 - vUv.x;
+     float s = fract(x * 5.0 - uTime * (0.35 + uActive * 1.1));
+     float dash = smoothstep(0.0, 0.25, s) * (1.0 - smoothstep(0.25, 0.5, s));
+     float base = mix(0.16, 0.05, uDim) + uActive * 0.4;
+     float a = base + dash * (0.18 + uActive * 0.9) * mix(1.0, 0.25, uDim * (1.0 - uActive));
+-    gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.86, 0.72), uActive * dash), a);
++    gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.86, 0.72), uActive * dash) * (1.0 + dash * (0.6 + uActive * 1.1)), a);
+     #include <colorspace_fragment>
+   }`;
+ const starVert = /* glsl */`
+@@ -56,13 +59,13 @@ const floorFrag = /* glsl */`
+     #include <colorspace_fragment>
+   }`;
+ const padFrag = /* glsl */`
+-  uniform vec3 uColor; uniform float uActive; uniform float uDim; varying vec2 vUv;
++  uniform vec3 uColor; uniform float uActive; uniform float uDim; uniform float uReveal; varying vec2 vUv;
+   void main(){
+     float r = distance(vUv, vec2(0.5)) * 2.0;
+     float ring = smoothstep(0.86, 0.9, r) * (1.0 - smoothstep(0.94, 1.0, r));
+     float fill = (1.0 - smoothstep(0.0, 0.9, r)) * 0.18;
+     float a = (ring * (0.5 + uActive) + fill * (0.6 + uActive)) * mix(1.0, 0.25, uDim * (1.0 - uActive));
+-    gl_FragColor = vec4(uColor * (1.0 + uActive), a);
++    gl_FragColor = vec4(uColor * (1.0 + uActive * 0.35), a * (1.0 - uActive * 0.45) * uReveal);
+     #include <colorspace_fragment>
+   }`;
+ 
+@@ -74,6 +77,9 @@ function glowTexture(): THREE.Texture {
+   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+ }
+ 
++/** How big each part is drawn. The map reads as objects, not icons, from about 1.5. */
++const SIZE = 1.6;
++
+ interface Item { node: Node; root: THREE.Group; part: Part; u: PartUniforms; hit: THREE.Mesh; label: HTMLElement; active: number; target: number; hover: number }
+ interface Wire { a: string; b: string; curve: THREE.QuadraticBezierCurve3; mat: THREE.ShaderMaterial; active: number; target: number }
+ interface Spark { sprite: THREE.Sprite; wire: Wire; t: number; speed: number; dir: number }
+@@ -117,6 +123,14 @@ export class SystemScene {
+   private spin = 0; private spinVel = 0; private tilt = 0;
+   private drag: { x: number; y: number; moved: number } | null = null;
+   private time = 0;
++  private finish: Finish | null = null;
++  private rail: Rail | null = null;
++  private fov = 40;
++  private local = new THREE.Vector3();
++  private hops = new Map<string, number>();
++  /** How far the power has spread, in wires from the phone. Animate it from 0 to `reach` to switch the map on. */
++  wave = 0;
++  reach = 0;
+ 
+   constructor(private canvas: HTMLCanvasElement, private labels: HTMLElement, private opts: SceneOptions) {
+     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.mobile, alpha: false, powerPreference: 'high-performance' });
+@@ -125,17 +139,22 @@ export class SystemScene {
+     this.scene.fog = new THREE.Fog('#0e0e12', 18, 60);
+     this.camera = new THREE.PerspectiveCamera(opts.mobile ? 52 : 40, 1, 0.1, 140);
+     this.scene.add(this.world);
++    // Set as the scene's background, not only the clear colour: the composer clears in linear light, and a bare clear colour comes out grey.
++    this.scene.background = new THREE.Color('#0b0b10');
++    this.scene.environment = studioEnvironment(this.renderer);
++    const key = new THREE.DirectionalLight('#fff1e6', 1.6); key.position.set(-6, 10, 9); this.scene.add(key);
++    if (!opts.mobile) this.finish = new Finish(this.renderer, this.scene, this.camera, canvas.clientWidth || 1, canvas.clientHeight || 1);
+ 
+     const padGeo = new THREE.CircleGeometry(0.95, 40);
+     const hitGeo = new THREE.BoxGeometry(1.6, 1.6, 1.2);
+     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+     for (const node of NODES) {
+-      const u: PartUniforms = { uActive: { value: 0 }, uHover: { value: 0 }, uDim: { value: 0 }, uTime: { value: 0 } };
++      const u: PartUniforms = { uActive: { value: 0 }, uHover: { value: 0 }, uDim: { value: 0 }, uTime: { value: 0 }, uReveal: { value: opts.still ? 1 : 0 } };
+       const color = GROUP_COLOR[node.group];
+       const root = new THREE.Group(); root.position.set(...node.pos);
+       const part = buildPart(node.id, color, u);
+       const pad = new THREE.ShaderMaterial({ vertexShader: wireVert, fragmentShader: padFrag, transparent: true, depthWrite: false,
+-        uniforms: { uColor: { value: color }, uActive: u.uActive, uDim: u.uDim } });
++        uniforms: { uColor: { value: color }, uActive: u.uActive, uDim: u.uDim, uReveal: u.uReveal } });
+       const padMesh = new THREE.Mesh(padGeo, pad); padMesh.rotation.x = -Math.PI / 2; padMesh.position.y = -0.78;
+       const hit = new THREE.Mesh(hitGeo, hitMat); hit.userData.id = node.id;
+       root.add(part.obj, padMesh, hit);
+@@ -155,12 +174,23 @@ export class SystemScene {
+       const curve = new THREE.QuadraticBezierCurve3(pa, mid, pb);
+       const mat = new THREE.ShaderMaterial({
+         vertexShader: wireVert, fragmentShader: wireFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+-        uniforms: { uColor: { value: new THREE.Color('#ffb48a') }, uTime: { value: 0 }, uActive: { value: 0 }, uDir: { value: 1 }, uDim: { value: 0 } },
++        uniforms: { uColor: { value: new THREE.Color('#ffb48a') }, uTime: { value: 0 }, uActive: { value: 0 }, uDir: { value: 1 }, uDim: { value: 0 }, uReveal: { value: opts.still ? 1 : 0 }, uFlip: { value: 0 } },
+       });
+       this.world.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.03, 6, false), mat));
+       this.wires.push({ a, b, curve, mat, active: 0, target: 0 });
+     }
+ 
++    // Count wires from the phone to every part, so the map switches on in the order a real request would reach it.
++    this.hops.set('phone', 0);
++    for (let queue = ['phone']; queue.length;) {
++      const id = queue.shift()!;
++      for (const next of this.neighbours(id)) if (!this.hops.has(next)) { this.hops.set(next, this.hops.get(id)! + 1); queue.push(next); }
++    }
++    this.reach = Math.max(...this.hops.values()) + 1.4;
++    // A wire grows out of whichever end is nearer the phone.
++    this.wires.forEach((w) => { w.mat.uniforms.uFlip.value = (this.hops.get(w.b) ?? 0) < (this.hops.get(w.a) ?? 0) ? 1 : 0; });
++    if (opts.still) this.wave = this.reach;
++
+     const count = opts.mobile ? 500 : 1400;
+     const pos = new Float32Array(count * 3), size = new Float32Array(count);
+     for (let i = 0; i < count; i++) {
+@@ -254,7 +284,7 @@ export class SystemScene {
+   private resize(): void {
+     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+     if (!w || !h) return;
+-    this.renderer.setSize(w, h, false);
++    this.renderer.setSize(w, h, false); this.finish?.resize(w, h);
+     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+   }
+ 
+@@ -263,7 +293,7 @@ export class SystemScene {
+     const rot = new THREE.Matrix4().makeRotationY(spin);
+     const box = new THREE.Box3().setFromPoints(points.map((p) => p.clone().applyMatrix4(rot)));
+     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+-    const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), aspect = this.camera.aspect || 1.6;
++    const tan = Math.tan(THREE.MathUtils.degToRad((this.opts.mobile ? 52 : 40) / 2)), aspect = this.camera.aspect || 1.6;
+     const dist = Math.max(minDist, (s.y + pad) / (2 * tan * band.h), (s.x + pad) / (2 * tan * aspect * band.w)) + s.z * 0.5;
+     this.wantLook.copy(c);
+     this.wantPos.set(c.x, c.y + dist * elev, c.z + dist);
+@@ -283,6 +313,14 @@ export class SystemScene {
+       }
+       w.target = hit ? 1 : 0; w.mat.uniforms.uDir.value = dir;
+     });
++    this.rail = null;
++    if (path && path.length > 1) {
++      const legs = path.slice(1).map((b, i) => {
++        const w = this.wires.find((x) => (x.a === path[i] && x.b === b) || (x.b === path[i] && x.a === b));
++        return w ? { curve: w.curve, reverse: w.b === path[i] } : null;
++      });
++      if (legs.every((l) => l !== null)) this.rail = new Rail(legs);
++    }
+     const mobile = this.opts.mobile;
+     if (path) {
+       this.select(null);
+@@ -297,7 +335,7 @@ export class SystemScene {
+       // Turned three-quarters, so the map reads as a 3D object and fits the space beside the words.
+       this.homeSpin = mobile ? -0.5 : -0.72;
+       if (mobile) this.frame(pts, { cx: 0.5, cy: 0.26, w: 1.05, h: 0.42 }, 1.5, 12, this.homeSpin, 0.22);
+-      else this.frame(pts, { cx: 0.745, cy: 0.5, w: 0.5, h: 0.98 }, 0.6, 10, this.homeSpin, 0.16);
++      else this.frame(pts, { cx: 0.735, cy: 0.5, w: 0.74, h: 1.2 }, 0.6, 10, this.homeSpin, 0.2);
+     }
+   }
+ 
+@@ -305,6 +343,7 @@ export class SystemScene {
+   setOrbit(o: number): void { this.orbit = o; }
+ 
+   private pointOnPath(p: number): THREE.Vector3 | null {
++    if (this.rail) return this.rail.point(p, new THREE.Vector3());
+     const path = this.path; if (!path || path.length < 2) return null;
+     const segs = path.length - 1, f = Math.min(segs - 1e-4, Math.max(0, p) * segs), i = Math.floor(f), t = f - i;
+     const a = path[i], b = path[i + 1];
+@@ -336,7 +375,7 @@ export class SystemScene {
+   private draw(): void {
+     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+     this.camera.setViewOffset(w, h, -this.view.x * w, -this.view.y * h, w, h);
+-    this.renderer.render(this.scene, this.camera);
++    if (this.finish) this.finish.render(this.time); else this.renderer.render(this.scene, this.camera);
+     this.placeLabels();
+   }
+ 
+@@ -348,10 +387,11 @@ export class SystemScene {
+ 
+   private tick(dt: number, time: number): void {
+     const k = 1 - Math.pow(0.0025, dt);
++    this.world.worldToLocal(this.local.copy(this.camera.position));
+     // Focus on a part lights it, its wires and its neighbours: everything it talks to.
+     const focusId = !this.path && this.focus ? this.focus.node.id : null;
+     const near = focusId ? this.neighbours(focusId) : null;
+-    const dimWant = this.path ? 1 : focusId ? 0.8 : 0;
++    const dimWant = this.path ? 0.62 : focusId ? 0.8 : 0;
+     this.dim += (dimWant - this.dim) * k;
+ 
+     this.items.forEach((t) => {
+@@ -360,15 +400,25 @@ export class SystemScene {
+       t.hover += ((this.focus === t ? 1 : 0) - t.hover) * k * 1.5;
+       t.u.uActive.value = t.active; t.u.uHover.value = t.hover; t.u.uTime.value = time; t.u.uDim.value = this.dim;
+       t.part.tick(time);
++      const on = THREE.MathUtils.clamp(this.wave - (this.hops.get(t.node.id) ?? 0), 0, 1);
++      t.u.uReveal.value = THREE.MathUtils.smoothstep(on, 0.35, 1);
++      t.part.ink.opacity = THREE.MathUtils.smoothstep(on, 0, 0.3) * (1 - THREE.MathUtils.smoothstep(on, 0.65, 1));
+       t.root.position.y = t.node.pos[1] + Math.sin(time * 0.7 + t.node.pos[0]) * 0.08;
+-      t.root.scale.setScalar(1 + t.active * 0.14 + t.hover * 0.12);
++      t.root.scale.setScalar(SIZE * (1 + t.active * 0.14 + t.hover * 0.12));
+       // Turn each part back toward the camera as the world turns, so its shape always reads.
+-      t.root.rotation.y = -(this.home + this.spin + this.orbit) * 0.75;
++      // On the ride the camera can come from any side, so parts turn to face it instead.
++      const face = this.rail
++        ? Math.atan2(this.local.x - t.node.pos[0], this.local.z - t.node.pos[2]) * 0.85
++        : -(this.home + this.spin + this.orbit) * 0.75;
++      const turn = Math.atan2(Math.sin(face - t.root.rotation.y), Math.cos(face - t.root.rotation.y));
++      t.root.rotation.y += turn * k;
+     });
+     this.wires.forEach((w) => {
+       const lit = focusId && (w.a === focusId || w.b === focusId) ? 1 : 0;
+       if (lit) w.mat.uniforms.uDir.value = w.a === focusId ? 1 : -1;
+       w.active += (Math.max(w.target, lit) - w.active) * k;
++      const ha = this.hops.get(w.a) ?? 0, hb = this.hops.get(w.b) ?? 0;
++      w.mat.uniforms.uReveal.value = THREE.MathUtils.clamp(this.wave - Math.min(ha, hb) - 0.35, 0, 1) * 1.01;
+       w.mat.uniforms.uActive.value = w.active; w.mat.uniforms.uTime.value = time; w.mat.uniforms.uDim.value = this.dim;
+     });
+     (this.stars.material as THREE.ShaderMaterial).uniforms.uTime.value = time;
+@@ -383,7 +433,7 @@ export class SystemScene {
+         s.wire = pool[Math.floor(Math.random() * pool.length)] ?? this.wires[0];
+         s.dir = focusId ? (s.wire.a === focusId ? 1 : -1) : Math.random() < 0.5 ? 1 : -1; s.t = 0;
+       }
+-      s.sprite.visible = !this.path;
++      s.sprite.visible = !this.path && this.wave >= this.reach;
+       s.sprite.position.copy(s.wire.curve.getPoint(s.dir > 0 ? s.t : 1 - s.t));
+       (s.sprite.material as THREE.SpriteMaterial).opacity = Math.sin(s.t * Math.PI) * (focusId ? 1 : 0.8);
+     }
+@@ -406,6 +456,17 @@ export class SystemScene {
+ 
+     const pt = Math.abs(this.pointer.x) > 1 ? new THREE.Vector2() : this.pointer;
+     if (!this.drag) this.pointerSmooth.lerp(pt, k * 0.5);
++    if (this.rail) {
++      this.rail.chase(this.progress, this.wantPos, this.wantLook, this.opts.mobile ? 5.6 : 4.2);
++      // The rail lives in the map's own space, and the map may be turned: move the camera's targets with it.
++      this.world.updateMatrixWorld();
++      this.wantPos.applyMatrix4(this.world.matrixWorld); this.wantLook.applyMatrix4(this.world.matrixWorld);
++      this.viewWant.set(this.opts.mobile ? 0 : 0.12, this.opts.mobile ? 0.02 : -0.04);
++    }
++    const speed = Math.min(1, this.camPos.distanceTo(this.wantPos) / 6);
++    const fovWant = this.rail ? 50 + speed * 16 : this.opts.mobile ? 52 : 40;
++    this.fov += (fovWant - this.fov) * k * 0.5;
++    if (Math.abs(this.camera.fov - this.fov) > 0.01) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
+     this.camPos.lerp(this.wantPos, k * 0.6); this.camLook.lerp(this.wantLook, k * 0.6); this.view.lerp(this.viewWant, k * 0.6);
+     const sway = this.path ? 0.3 : 0.8;
+     this.camera.position.set(this.camPos.x + this.pointerSmooth.x * sway, this.camPos.y + this.pointerSmooth.y * sway * 0.5, this.camPos.z);
+@@ -446,7 +507,7 @@ export class SystemScene {
+       const lw = r.t.label.offsetWidth || 90, lh = r.t.label.offsetHeight || 20;
+       const box: [number, number, number, number] = [r.x - lw / 2 - 4, r.y - 2, r.x + lw / 2 + 4, r.y + lh + 2];
+       const clash = taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+-      const show = r.want && (!clash || r.prio === 3);
++      const show = r.want && r.t.u.uReveal.value > 0.6 && (!clash || r.prio === 3);
+       if (show) taken.push(box);
+       const focused = r.prio === 3;
+       r.t.label.style.transform = `translate3d(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px, 0) translate(-50%, 0)`;
