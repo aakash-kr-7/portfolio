@@ -51,10 +51,29 @@ export function initDay(still: boolean): void {
   const wide = window.matchMedia('(min-width: 901px)');
   let shown = -1, near = false, queued = false;
 
+  const play = (v: HTMLVideoElement) => {
+    if (!v.src && v.dataset.src) v.src = v.dataset.src;
+    v.play().catch(() => {});
+  };
+  // On narrow screens each moment has its own phone, which plays while it is on screen.
+  const own = new IntersectionObserver((entries) => {
+    if (wide.matches) return;
+    for (const e of entries) {
+      const v = e.target as HTMLVideoElement;
+      if (e.isIntersecting) play(v); else v.pause();
+    }
+  }, { rootMargin: '200px 0px' });
+
   /** The phones move into the one that stays, or back to their own moments when the window gets narrow. */
   const arrange = () => {
     day.classList.toggle('staged', wide.matches);
-    videos.forEach((v, i) => { (wide.matches ? screen : homes[i]).append(v); v.classList.toggle('on', i === 0); });
+    videos.forEach((v, i) => {
+      own.unobserve(v);
+      v.pause();
+      (wide.matches ? screen : homes[i]).append(v);
+      v.classList.toggle('on', i === 0);
+      if (!wide.matches) own.observe(v);
+    });
     shown = -1;
     draw();
   };
@@ -67,9 +86,8 @@ export function initDay(still: boolean): void {
     videos.forEach((v, k) => {
       v.classList.toggle('on', k === i);
       if (k !== i) { v.pause(); return; }
-      if (!v.src && v.dataset.src) v.src = v.dataset.src;
       v.currentTime = 0;
-      v.play().catch(() => {});
+      play(v);
     });
   };
 
@@ -94,9 +112,10 @@ export function initDay(still: boolean): void {
     let x: number, y: number, s: number;
     if (at < last - 0.6) {
       const p = clamp(at / set);
-      x = mix(box.width * 0.62, box.width * 0.88, p);
+      // Narrow screens have no room beside the words, so a smaller sun keeps to the edge.
+      x = wide.matches ? mix(box.width * 0.62, box.width * 0.88, p) : box.width * 0.93;
       y = h * (0.82 - 0.72 * Math.sin(Math.PI * (0.16 + 0.98 * p))) + (1 - before) * h * 0.4;
-      s = 1;
+      s = wide.matches ? 1 : 0.6;
       if (at > set) y = h + size;
     } else {
       x = dot.left + dot.width / 2 - box.left;
@@ -125,18 +144,24 @@ function initFilm(still: boolean): void {
   const video = film?.querySelector<HTMLVideoElement>('video');
   const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   if (!film || !video || still || saver) return;
-  const cut = innerWidth / innerHeight <= 0.8 ? 'port' : 'land';
+  const tall = window.matchMedia('(max-aspect-ratio: 4/5)');
+  let cut = tall.matches;
+  const roll = () => { if (tall.matches === cut) video.play().catch(() => {}); };
+  // Turned on its side, the finished picture takes over: it comes in both shapes.
+  tall.addEventListener('change', () => { video.pause(); film.classList.remove('rolling'); });
   new IntersectionObserver(([e], io) => {
     if (!e.isIntersecting) return;
     io.disconnect();
     video.preload = 'auto';
-    video.src = `media/film/${cut}.mp4`;
+    cut = tall.matches;
+    video.src = `media/film/${cut ? 'port' : 'land'}.mp4`;
   }, { rootMargin: '100% 0px' }).observe(film);
   new IntersectionObserver(([e], io) => {
     if (!e.isIntersecting) return;
     io.disconnect();
     // Shown only once it is moving, so a slow connection keeps the finished picture.
     video.addEventListener('playing', () => film.classList.add('rolling'), { once: true });
-    video.play().catch(() => {});
+    // Landing straight here asks for the file and the play at once; the browser drops a play that comes that early.
+    if (video.readyState >= 3) roll(); else video.addEventListener('canplay', roll, { once: true });
   }, { threshold: 0.45 }).observe(film);
 }
