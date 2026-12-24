@@ -60,7 +60,7 @@ const dissolveFrag = /* glsl */`
     float n = h(floor(vUv * 9.0));
     float cut = 0.5 + 0.5 * sin(uTime * 0.9);
     if (n < cut * 0.95) discard;
-    float edge = smoothstep(cut * 0.95 + 0.08, cut * 0.95, n);
+    float edge = 1.0 - smoothstep(cut * 0.95, cut * 0.95 + 0.08, n);
     float f = pow(1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), 2.0);
     vec3 col = vec3(0.1, 0.1, 0.13) + uColor * (f * 1.3 + edge * 1.6);
     gl_FragColor = vec4(col * fade(), fade());

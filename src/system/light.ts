@@ -38,6 +38,9 @@ const finish = {
     }`,
 };
 
+/** The passes draw into a half-float target. Without that, the scene draws straight to the screen, as on phones. */
+export const canFinish = (r: THREE.WebGLRenderer): boolean => r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
+
 /** Bloom that only picks up what is brighter than white, then lens finish, then tone mapping. */
 export class Finish {
   private composer: EffectComposer; private bloom: UnrealBloomPass; private lens: ShaderPass;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NODES, EDGES, type Group, type Node } from './graph';
 import { buildPart, type Part, type PartUniforms } from './models';
-import { Finish, studioEnvironment } from './light';
+import { Finish, canFinish, studioEnvironment } from './light';
 import { Rail } from './ride';
 import { Cargo } from './cargo';
 
@@ -46,7 +46,7 @@ const starVert = /* glsl */`
   }`;
 const starFrag = /* glsl */`
   varying float vTw;
-  void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.92, 0.86), smoothstep(0.5, 0.0, d) * 0.55 * vTw);
+  void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.92, 0.86), (1.0 - smoothstep(0.0, 0.5, d)) * 0.55 * vTw);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -57,7 +57,7 @@ const floorFrag = /* glsl */`
     vec2 l = abs(fract(g - 0.5) - 0.5) / fwidth(g);
     float line = 1.0 - min(min(l.x, l.y), 1.0);
     float r = distance(vUv, vec2(0.5));
-    float fade = smoothstep(0.5, 0.05, r);
+    float fade = 1.0 - smoothstep(0.05, 0.5, r);
     float pulse = 0.5 + 0.5 * sin(r * 40.0 - uTime * 1.2);
     gl_FragColor = vec4(vec3(1.0, 0.42, 0.12), line * fade * (0.05 + 0.05 * pulse));
     #include <tonemapping_fragment>
@@ -158,7 +158,7 @@ export class SystemScene {
     this.scene.background = new THREE.Color('#0b0b10');
     this.scene.environment = studioEnvironment(this.renderer);
     const key = new THREE.DirectionalLight('#fff1e6', 1.6); key.position.set(-6, 10, 9); this.scene.add(key);
-    if (!opts.mobile) this.finish = new Finish(this.renderer, this.scene, this.camera, canvas.clientWidth || 1, canvas.clientHeight || 1);
+    if (!opts.mobile && canFinish(this.renderer)) this.finish = new Finish(this.renderer, this.scene, this.camera, canvas.clientWidth || 1, canvas.clientHeight || 1);
 
     const padGeo = new THREE.CircleGeometry(0.95, 40);
     const hitGeo = new THREE.BoxGeometry(1.6, 1.6, 1.2);
@@ -421,7 +421,7 @@ export class SystemScene {
     const cap = [1, 1, 1.25, this.opts.mobile ? 1.5 : 1.75][level];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
     if (level <= 1 && this.finish) { this.finish.dispose(); this.finish = null; }
-    if (level >= 2 && !this.finish && !this.opts.mobile) this.finish = new Finish(this.renderer, this.scene, this.camera, this.canvas.clientWidth || 1, this.canvas.clientHeight || 1);
+    if (level >= 2 && !this.finish && !this.opts.mobile && canFinish(this.renderer)) this.finish = new Finish(this.renderer, this.scene, this.camera, this.canvas.clientWidth || 1, this.canvas.clientHeight || 1);
     this.stars.visible = level > 0;
     (this.stars.material as THREE.ShaderMaterial).uniforms.uPixel.value = this.renderer.getPixelRatio();
     // Without the bloom pass, bright reflections have nowhere to go and flat faces burn white.
@@ -508,7 +508,6 @@ export class SystemScene {
 
     const p = this.pointOnPath(this.progress);
     this.packet.visible = this.trail.visible = !!p;
-    this.cargo.tick(this.progress, time, this.packet.position, this.local);
     if (p) {
       this.packet.position.lerp(p, this.packet.position.distanceTo(p) > 4 ? 1 : k * 2.2);
       this.trailPos.copyWithin(3, 0, this.trailPos.length - 3);
@@ -516,6 +515,8 @@ export class SystemScene {
       this.trail.geometry.attributes.position.needsUpdate = true;
       (this.packet.children[1] as THREE.Sprite).scale.setScalar(1 + Math.sin(time * 6) * 0.12);
     }
+
+    this.cargo.tick(this.progress, time, this.packet.position, this.local);
 
     // Dragging turns the world; it eases back home when a journey needs the real layout.
     if (!this.drag) { this.spin += this.spinVel; this.spinVel *= 0.92; }
@@ -621,5 +622,5 @@ export class SystemScene {
 }
 
 export function webglAvailable(): boolean {
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+  try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); /* Three.js needs WebGL 2 */ } catch { return false; }
 }

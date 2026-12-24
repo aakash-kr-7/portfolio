@@ -50,6 +50,8 @@ export interface Step {
   cargo?: CargoKind;
   /** The part where the cargo turns into something else. */
   changes?: { at: string; to: CargoKind };
+  /** The last part answers: what the cargo became travels back towards where the request came from. */
+  returns?: boolean;
   /** What burns away at the last part of the path. */
   burns?: 'photos' | 'events';
 }
@@ -60,7 +62,7 @@ export const JOURNEYS: Journey[] = [
   {
     id: 'photo', name: 'A photo you post',
     steps: [
-      { path: ['phone', 'api'], title: 'The phone asks first', cargo: 'ripple', changes: { at: 'api', to: 'pass' }, text: 'Before any bytes move, the API hands the phone a one-time upload pass for that one photo.' },
+      { path: ['phone', 'api'], title: 'The phone asks first', cargo: 'ripple', changes: { at: 'api', to: 'pass' }, returns: true, text: 'Before any bytes move, the API hands the phone a one-time upload pass for that one photo.' },
       { path: ['api', 'storage'], title: 'Quarantine', cargo: 'photo', text: 'The original lands in a locked bucket. The API can write it there, but it can never read it back.' },
       { path: ['api', 'queue', 'media'], title: 'Redrawn from scratch', cargo: 'photo', changes: { at: 'media', to: 'copies' }, text: 'A Python worker picks the job off a queue, rebuilds the image in three sizes and strips everything hidden inside the file.' },
       { path: ['media', 'storage', 'cdn'], title: 'Served fast, signed', cargo: 'copies', video: 'people', text: 'Only the clean copies go out, through CloudFront, on links that expire.' },
