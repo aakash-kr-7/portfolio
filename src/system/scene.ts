@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { NODES, EDGES, type Group, type Node } from './graph';
 import { buildPart, type Part, type PartUniforms } from './models';
+import { Finish, studioEnvironment } from './light';
+import { Rail } from './ride';
+import { Cargo } from './cargo';
 
 /**
  * The whole of Asweare as one 3D system you can play with. Every part is its own little object that
@@ -19,15 +22,18 @@ const wireVert = /* glsl */`
   varying vec2 vUv;
   void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const wireFrag = /* glsl */`
-  uniform vec3 uColor; uniform float uTime; uniform float uActive; uniform float uDir; uniform float uDim;
+  uniform vec3 uColor; uniform float uTime; uniform float uActive; uniform float uDir; uniform float uDim; uniform float uReveal; uniform float uFlip;
   varying vec2 vUv;
   void main(){
+    if (mix(vUv.x, 1.0 - vUv.x, uFlip) > uReveal) discard;
     float x = uDir > 0.0 ? vUv.x : 1.0 - vUv.x;
     float s = fract(x * 5.0 - uTime * (0.35 + uActive * 1.1));
     float dash = smoothstep(0.0, 0.25, s) * (1.0 - smoothstep(0.25, 0.5, s));
     float base = mix(0.16, 0.05, uDim) + uActive * 0.4;
     float a = base + dash * (0.18 + uActive * 0.9) * mix(1.0, 0.25, uDim * (1.0 - uActive));
-    gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.86, 0.72), uActive * dash), a);
+    gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.86, 0.72), uActive * dash) * (1.0 + dash * (0.6 + uActive * 1.1)), a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 const starVert = /* glsl */`
   uniform float uTime; uniform float uPixel; attribute float aSize; varying float vTw;
@@ -39,7 +45,10 @@ const starVert = /* glsl */`
   }`;
 const starFrag = /* glsl */`
   varying float vTw;
-  void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.92, 0.86), smoothstep(0.5, 0.0, d) * 0.55 * vTw); }`;
+  void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.92, 0.86), smoothstep(0.5, 0.0, d) * 0.55 * vTw);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
 const floorFrag = /* glsl */`
   uniform float uTime; varying vec2 vUv;
   void main(){
@@ -50,15 +59,19 @@ const floorFrag = /* glsl */`
     float fade = smoothstep(0.5, 0.05, r);
     float pulse = 0.5 + 0.5 * sin(r * 40.0 - uTime * 1.2);
     gl_FragColor = vec4(vec3(1.0, 0.42, 0.12), line * fade * (0.05 + 0.05 * pulse));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 const padFrag = /* glsl */`
-  uniform vec3 uColor; uniform float uActive; uniform float uDim; varying vec2 vUv;
+  uniform vec3 uColor; uniform float uActive; uniform float uDim; uniform float uReveal; varying vec2 vUv;
   void main(){
     float r = distance(vUv, vec2(0.5)) * 2.0;
     float ring = smoothstep(0.86, 0.9, r) * (1.0 - smoothstep(0.94, 1.0, r));
     float fill = (1.0 - smoothstep(0.0, 0.9, r)) * 0.18;
     float a = (ring * (0.5 + uActive) + fill * (0.6 + uActive)) * mix(1.0, 0.25, uDim * (1.0 - uActive));
-    gl_FragColor = vec4(uColor * (1.0 + uActive), a);
+    gl_FragColor = vec4(uColor * (1.0 + uActive * 0.35), a * (1.0 - uActive * 0.45) * uReveal);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 
 function glowTexture(): THREE.Texture {
@@ -69,7 +82,10 @@ function glowTexture(): THREE.Texture {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-interface Item { node: Node; root: THREE.Group; part: Part; u: PartUniforms; hit: THREE.Mesh; label: HTMLElement; active: number; target: number; hover: number }
+/** How big each part is drawn. The map reads as objects, not icons, from about 1.5. */
+const SIZE = 1.6;
+
+interface Item { node: Node; root: THREE.Group; part: Part; u: PartUniforms; hit: THREE.Mesh; label: HTMLElement; size: { w: number; h: number; open: boolean } | null; active: number; target: number; hover: number }
 interface Wire { a: string; b: string; curve: THREE.QuadraticBezierCurve3; mat: THREE.ShaderMaterial; active: number; target: number }
 interface Spark { sprite: THREE.Sprite; wire: Wire; t: number; speed: number; dir: number }
 
@@ -112,25 +128,46 @@ export class SystemScene {
   private spin = 0; private spinVel = 0; private tilt = 0;
   private drag: { x: number; y: number; moved: number } | null = null;
   private time = 0;
+  private finish: Finish | null = null;
+  private rail: Rail | null = null;
+  private fov = 40;
+  private local = new THREE.Vector3();
+  private hops = new Map<string, number>();
+  /** How far the power has spread, in wires from the phone. Animate it from 0 to `reach` to switch the map on. */
+  wave = 0;
+  reach = 0;
+  private powering = false;
+  private hop = 0;
+  private keepClear: DOMRect[] = []; private keepClearAge = 0;
+  private cargo: Cargo;
+  private quality: 0 | 1 | 2 | 3 = 3;
+  private warming = false;
 
   constructor(private canvas: HTMLCanvasElement, private labels: HTMLElement, private opts: SceneOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.mobile, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.mobile ? 1.5 : 1.75));
     this.renderer.setClearColor('#0e0e12');
     this.scene.fog = new THREE.Fog('#0e0e12', 18, 60);
+    // Applied by the last pass on a computer and by each material on a phone, so both see the same light.
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.camera = new THREE.PerspectiveCamera(opts.mobile ? 52 : 40, 1, 0.1, 140);
     this.scene.add(this.world);
+    // Set as the scene's background, not only the clear colour: the composer clears in linear light, and a bare clear colour comes out grey.
+    this.scene.background = new THREE.Color('#0b0b10');
+    this.scene.environment = studioEnvironment(this.renderer);
+    const key = new THREE.DirectionalLight('#fff1e6', 1.6); key.position.set(-6, 10, 9); this.scene.add(key);
+    if (!opts.mobile) this.finish = new Finish(this.renderer, this.scene, this.camera, canvas.clientWidth || 1, canvas.clientHeight || 1);
 
     const padGeo = new THREE.CircleGeometry(0.95, 40);
     const hitGeo = new THREE.BoxGeometry(1.6, 1.6, 1.2);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     for (const node of NODES) {
-      const u: PartUniforms = { uActive: { value: 0 }, uHover: { value: 0 }, uDim: { value: 0 }, uTime: { value: 0 } };
+      const u: PartUniforms = { uActive: { value: 0 }, uHover: { value: 0 }, uDim: { value: 0 }, uTime: { value: 0 }, uReveal: { value: opts.still ? 1 : 0 } };
       const color = GROUP_COLOR[node.group];
       const root = new THREE.Group(); root.position.set(...node.pos);
-      const part = buildPart(node.id, color, u);
+      const part = buildPart(node.id, color, u, opts.mobile);
       const pad = new THREE.ShaderMaterial({ vertexShader: wireVert, fragmentShader: padFrag, transparent: true, depthWrite: false,
-        uniforms: { uColor: { value: color }, uActive: u.uActive, uDim: u.uDim } });
+        uniforms: { uColor: { value: color }, uActive: u.uActive, uDim: u.uDim, uReveal: u.uReveal } });
       const padMesh = new THREE.Mesh(padGeo, pad); padMesh.rotation.x = -Math.PI / 2; padMesh.position.y = -0.78;
       const hit = new THREE.Mesh(hitGeo, hitMat); hit.userData.id = node.id;
       root.add(part.obj, padMesh, hit);
@@ -139,7 +176,7 @@ export class SystemScene {
       label.className = 'sys-label'; label.dataset.group = node.group;
       label.innerHTML = `<b>${node.label}</b><i>${node.blurb}</i>`;
       labels.appendChild(label);
-      this.items.set(node.id, { node, root, part, u, hit, label, active: 0, target: 0, hover: 0 });
+      this.items.set(node.id, { node, root, part, u, hit, label, size: null, active: 0, target: 0, hover: 0 });
     }
 
     for (const [a, b] of EDGES) {
@@ -150,11 +187,22 @@ export class SystemScene {
       const curve = new THREE.QuadraticBezierCurve3(pa, mid, pb);
       const mat = new THREE.ShaderMaterial({
         vertexShader: wireVert, fragmentShader: wireFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        uniforms: { uColor: { value: new THREE.Color('#ffb48a') }, uTime: { value: 0 }, uActive: { value: 0 }, uDir: { value: 1 }, uDim: { value: 0 } },
+        uniforms: { uColor: { value: new THREE.Color('#ffb48a') }, uTime: { value: 0 }, uActive: { value: 0 }, uDir: { value: 1 }, uDim: { value: 0 }, uReveal: { value: opts.still ? 1 : 0 }, uFlip: { value: 0 } },
       });
       this.world.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.03, 6, false), mat));
       this.wires.push({ a, b, curve, mat, active: 0, target: 0 });
     }
+
+    // Count wires from the phone to every part, so the map switches on in the order a real request would reach it.
+    this.hops.set('phone', 0);
+    for (let queue = ['phone']; queue.length;) {
+      const id = queue.shift()!;
+      for (const next of this.neighbours(id)) if (!this.hops.has(next)) { this.hops.set(next, this.hops.get(id)! + 1); queue.push(next); }
+    }
+    this.reach = Math.max(...this.hops.values()) + 1.4;
+    // A wire grows out of whichever end is nearer the phone.
+    this.wires.forEach((w) => { w.mat.uniforms.uFlip.value = (this.hops.get(w.b) ?? 0) < (this.hops.get(w.a) ?? 0) ? 1 : 0; });
+    if (opts.still) this.wave = this.reach;
 
     const count = opts.mobile ? 500 : 1400;
     const pos = new Float32Array(count * 3), size = new Float32Array(count);
@@ -174,7 +222,7 @@ export class SystemScene {
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.ShaderMaterial({
       vertexShader: wireVert, fragmentShader: floorFrag, transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 } },
     }));
-    this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = -6.8;
+    this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = -8.2;
     this.scene.add(this.floor);
 
     const glow = glowTexture();
@@ -190,6 +238,8 @@ export class SystemScene {
     this.trail.visible = false;
     this.world.add(this.trail);
 
+    this.cargo = new Cargo(this.world, (id) => new THREE.Vector3(...this.items.get(id)!.node.pos), opts.mobile);
+
     // Data always moving through the system, even before anyone scrolls.
     for (let i = 0; i < (opts.mobile ? 4 : 7); i++) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
@@ -199,6 +249,9 @@ export class SystemScene {
     }
 
     this.resize();
+    const forced = new URLSearchParams(location.search).get('quality');
+    if (forced && /^[0-3]$/.test(forced)) this.setQuality(Number(forced) as 0 | 1 | 2 | 3);
+    void document.fonts.ready.then(() => this.items.forEach((t) => { t.size = null; }));
     this.setPath(null);
     this.camPos.copy(this.wantPos); this.camLook.copy(this.wantLook); this.view.copy(this.viewWant); this.home = this.homeSpin;
     new ResizeObserver(() => { this.resize(); if (!this.path) this.setPath(null); }).observe(canvas);
@@ -249,7 +302,7 @@ export class SystemScene {
   private resize(): void {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (!w || !h) return;
-    this.renderer.setSize(w, h, false);
+    this.renderer.setSize(w, h, false); this.finish?.resize(w, h);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
 
@@ -258,7 +311,7 @@ export class SystemScene {
     const rot = new THREE.Matrix4().makeRotationY(spin);
     const box = new THREE.Box3().setFromPoints(points.map((p) => p.clone().applyMatrix4(rot)));
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-    const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), aspect = this.camera.aspect || 1.6;
+    const tan = Math.tan(THREE.MathUtils.degToRad((this.opts.mobile ? 52 : 40) / 2)), aspect = this.camera.aspect || 1.6;
     const dist = Math.max(minDist, (s.y + pad) / (2 * tan * band.h), (s.x + pad) / (2 * tan * aspect * band.w)) + s.z * 0.5;
     this.wantLook.copy(c);
     this.wantPos.set(c.x, c.y + dist * elev, c.z + dist);
@@ -267,6 +320,7 @@ export class SystemScene {
 
   /** Light up one path (a step of a journey) and carry the packet along it. Null returns to the overview. */
   setPath(path: string[] | null, progress = 0): void {
+    const from = this.rail ? this.packet.position.clone() : null;
     this.path = path; this.progress = progress;
     const on = new Set(path ?? []);
     this.items.forEach((t) => { t.target = on.has(t.node.id) ? 1 : 0; });
@@ -278,6 +332,18 @@ export class SystemScene {
       }
       w.target = hit ? 1 : 0; w.mat.uniforms.uDir.value = dir;
     });
+    this.rail = null;
+    if (path && path.length > 1) {
+      const legs = path.slice(1).map((b, i) => {
+        const w = this.wires.find((x) => (x.a === path[i] && x.b === b) || (x.b === path[i] && x.a === b));
+        return w ? { curve: w.curve, reverse: w.b === path[i] } : null;
+      });
+      if (legs.every((l) => l !== null)) this.rail = new Rail(legs);
+      // When the next step starts somewhere else, the camera lifts up and over instead of cutting through the map.
+      if (from && this.rail && this.rail.point(progress, this.v).distanceTo(from) > 3) this.hop = 1;
+    }
+    this.cargo.load(path, this.rail?.stops ?? []);
+    this.keepClearAge = 0;
     const mobile = this.opts.mobile;
     if (path) {
       this.select(null);
@@ -291,8 +357,8 @@ export class SystemScene {
       // The overview sits right of the text on a computer, and above the text on a phone.
       // Turned three-quarters, so the map reads as a 3D object and fits the space beside the words.
       this.homeSpin = mobile ? -0.5 : -0.72;
-      if (mobile) this.frame(pts, { cx: 0.5, cy: 0.26, w: 1.05, h: 0.42 }, 1.5, 12, this.homeSpin, 0.22);
-      else this.frame(pts, { cx: 0.745, cy: 0.5, w: 0.5, h: 0.98 }, 0.6, 10, this.homeSpin, 0.16);
+      if (mobile) this.frame(pts, { cx: 0.5, cy: 0.27, w: 1, h: 0.46 }, 1.6, 12, this.homeSpin, 0.22);
+      else this.frame(pts, { cx: 0.735, cy: 0.5, w: 0.6, h: 1 }, 1.6, 10, this.homeSpin, 0.2);
     }
   }
 
@@ -300,6 +366,7 @@ export class SystemScene {
   setOrbit(o: number): void { this.orbit = o; }
 
   private pointOnPath(p: number): THREE.Vector3 | null {
+    if (this.rail) return this.rail.point(p, new THREE.Vector3());
     const path = this.path; if (!path || path.length < 2) return null;
     const segs = path.length - 1, f = Math.min(segs - 1e-4, Math.max(0, p) * segs), i = Math.floor(f), t = f - i;
     const a = path[i], b = path[i + 1];
@@ -328,10 +395,46 @@ export class SystemScene {
     requestAnimationFrame(this.frameLoop);
   };
 
+  /** Start the switch-on now. Without this call it starts by itself once the page fades the stage in. */
+  powerOn(): void { this.powering = true; }
+
+  /** Compile every shader and draw one frame before anyone is looking, so the reveal doesn't stutter. */
+  async warmUp(): Promise<void> {
+    // Shaders differ between drawing to the screen and into the composer, so compile for the one in use.
+    this.renderer.setRenderTarget(this.finish?.input ?? null);
+    const ready = this.renderer.compileAsync(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    await ready;
+    this.warming = true; this.tick(0, this.time); this.draw(); this.warming = false;
+  }
+
+  /**
+   * 3 is full; 2 is less sharp; 1 also drops the bloom and lens passes; 0 also drops the stars and
+   * uses the cheap materials. `?quality=0..3` in the address forces a level, for comparing on a phone.
+   */
+  setQuality(level: 0 | 1 | 2 | 3): void {
+    if (level === this.quality) return;
+    this.quality = level;
+    const cap = [1, 1, 1.25, this.opts.mobile ? 1.5 : 1.75][level];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
+    if (level <= 1 && this.finish) { this.finish.dispose(); this.finish = null; }
+    if (level >= 2 && !this.finish && !this.opts.mobile) this.finish = new Finish(this.renderer, this.scene, this.camera, this.canvas.clientWidth || 1, this.canvas.clientHeight || 1);
+    this.stars.visible = level > 0;
+    (this.stars.material as THREE.ShaderMaterial).uniforms.uPixel.value = this.renderer.getPixelRatio();
+    // Without the bloom pass, bright reflections have nowhere to go and flat faces burn white.
+    this.items.forEach((t) => t.part.obj.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || !(o.material instanceof THREE.MeshPhysicalMaterial)) return;
+      o.material.envMapIntensity = level <= 1 ? 0.9 : 1.7;
+      const coat = level > 0 ? 1 : 0;
+      if (o.material.clearcoat !== coat) { o.material.clearcoat = coat; o.material.needsUpdate = true; }
+    }));
+    this.resize();
+  }
+
   private draw(): void {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     this.camera.setViewOffset(w, h, -this.view.x * w, -this.view.y * h, w, h);
-    this.renderer.render(this.scene, this.camera);
+    if (this.finish) this.finish.render(this.time); else this.renderer.render(this.scene, this.camera);
     this.placeLabels();
   }
 
@@ -343,11 +446,16 @@ export class SystemScene {
 
   private tick(dt: number, time: number): void {
     const k = 1 - Math.pow(0.0025, dt);
+    this.world.worldToLocal(this.local.copy(this.camera.position));
     // Focus on a part lights it, its wires and its neighbours: everything it talks to.
     const focusId = !this.path && this.focus ? this.focus.node.id : null;
     const near = focusId ? this.neighbours(focusId) : null;
-    const dimWant = this.path ? 1 : focusId ? 0.8 : 0;
+    const dimWant = this.path ? 0.62 : focusId ? 0.8 : 0;
     this.dim += (dimWant - this.dim) * k;
+
+    // The map switches itself on as soon as the page uncovers it, outward from the phone, in about three seconds.
+    if (!this.powering && !this.warming && Number(getComputedStyle(this.canvas.parentElement ?? this.canvas).opacity) > 0.02) this.powering = true;
+    if (this.powering && this.wave < this.reach) this.wave = Math.min(this.reach, this.path ? this.reach : this.wave + dt * this.reach / 3.2);
 
     this.items.forEach((t) => {
       const amb = focusId ? (t.node.id === focusId ? 1 : near!.has(t.node.id) ? 0.75 : 0) : 0;
@@ -355,15 +463,28 @@ export class SystemScene {
       t.hover += ((this.focus === t ? 1 : 0) - t.hover) * k * 1.5;
       t.u.uActive.value = t.active; t.u.uHover.value = t.hover; t.u.uTime.value = time; t.u.uDim.value = this.dim;
       t.part.tick(time);
+      const on = THREE.MathUtils.clamp(this.wave - (this.hops.get(t.node.id) ?? 0), 0, 1);
+      // On the ride, a part right in front of the lens dissolves instead of blocking the view.
+      const gap = Math.hypot(this.local.x - t.node.pos[0], this.local.y - t.node.pos[1], this.local.z - t.node.pos[2]);
+      const near = this.rail ? THREE.MathUtils.smoothstep(gap, 1.9, 3.3) : 1;
+      t.u.uReveal.value = THREE.MathUtils.smoothstep(on, 0.35, 1) * near;
+      t.part.ink.opacity = THREE.MathUtils.smoothstep(on, 0, 0.3) * (1 - THREE.MathUtils.smoothstep(on, 0.65, 1));
       t.root.position.y = t.node.pos[1] + Math.sin(time * 0.7 + t.node.pos[0]) * 0.08;
-      t.root.scale.setScalar(1 + t.active * 0.14 + t.hover * 0.12);
+      t.root.scale.setScalar(SIZE * (1 + t.active * 0.14 + t.hover * 0.12));
       // Turn each part back toward the camera as the world turns, so its shape always reads.
-      t.root.rotation.y = -(this.home + this.spin + this.orbit) * 0.75;
+      // On the ride the camera can come from any side, so parts turn to face it instead.
+      const face = this.rail
+        ? Math.atan2(this.local.x - t.node.pos[0], this.local.z - t.node.pos[2]) * 0.85
+        : -(this.home + this.spin + this.orbit) * 0.75;
+      const turn = Math.atan2(Math.sin(face - t.root.rotation.y), Math.cos(face - t.root.rotation.y));
+      t.root.rotation.y += turn * k;
     });
     this.wires.forEach((w) => {
       const lit = focusId && (w.a === focusId || w.b === focusId) ? 1 : 0;
       if (lit) w.mat.uniforms.uDir.value = w.a === focusId ? 1 : -1;
       w.active += (Math.max(w.target, lit) - w.active) * k;
+      const ha = this.hops.get(w.a) ?? 0, hb = this.hops.get(w.b) ?? 0;
+      w.mat.uniforms.uReveal.value = THREE.MathUtils.clamp(this.wave - Math.min(ha, hb) - 0.35, 0, 1) * 1.01;
       w.mat.uniforms.uActive.value = w.active; w.mat.uniforms.uTime.value = time; w.mat.uniforms.uDim.value = this.dim;
     });
     (this.stars.material as THREE.ShaderMaterial).uniforms.uTime.value = time;
@@ -378,13 +499,14 @@ export class SystemScene {
         s.wire = pool[Math.floor(Math.random() * pool.length)] ?? this.wires[0];
         s.dir = focusId ? (s.wire.a === focusId ? 1 : -1) : Math.random() < 0.5 ? 1 : -1; s.t = 0;
       }
-      s.sprite.visible = !this.path;
+      s.sprite.visible = !this.path && this.wave >= this.reach;
       s.sprite.position.copy(s.wire.curve.getPoint(s.dir > 0 ? s.t : 1 - s.t));
       (s.sprite.material as THREE.SpriteMaterial).opacity = Math.sin(s.t * Math.PI) * (focusId ? 1 : 0.8);
     }
 
     const p = this.pointOnPath(this.progress);
     this.packet.visible = this.trail.visible = !!p;
+    this.cargo.tick(this.progress, time, this.packet.position, this.local);
     if (p) {
       this.packet.position.lerp(p, this.packet.position.distanceTo(p) > 4 ? 1 : k * 2.2);
       this.trailPos.copyWithin(3, 0, this.trailPos.length - 3);
@@ -401,6 +523,19 @@ export class SystemScene {
 
     const pt = Math.abs(this.pointer.x) > 1 ? new THREE.Vector2() : this.pointer;
     if (!this.drag) this.pointerSmooth.lerp(pt, k * 0.5);
+    if (this.rail) {
+      this.rail.chase(this.progress, this.wantPos, this.wantLook, this.opts.mobile ? 5.6 : 4.2);
+      // The rail lives in the map's own space, and the map may be turned: move the camera's targets with it.
+      this.world.updateMatrixWorld();
+      this.wantPos.applyMatrix4(this.world.matrixWorld); this.wantLook.applyMatrix4(this.world.matrixWorld);
+      this.hop = Math.max(0, this.hop - dt / 0.9);
+      this.wantPos.y += Math.sin(this.hop * Math.PI) * 4;
+      this.viewWant.set(this.opts.mobile ? 0 : 0.12, this.opts.mobile ? 0.02 : -0.04);
+    }
+    const speed = Math.min(1, this.camPos.distanceTo(this.wantPos) / 6);
+    const fovWant = this.rail ? 50 + speed * 16 : this.opts.mobile ? 52 : 40;
+    this.fov += (fovWant - this.fov) * k * 0.5;
+    if (Math.abs(this.camera.fov - this.fov) > 0.01) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
     this.camPos.lerp(this.wantPos, k * 0.6); this.camLook.lerp(this.wantLook, k * 0.6); this.view.lerp(this.viewWant, k * 0.6);
     const sway = this.path ? 0.3 : 0.8;
     this.camera.position.set(this.camPos.x + this.pointerSmooth.x * sway, this.camPos.y + this.pointerSmooth.y * sway * 0.5, this.camPos.z);
@@ -422,32 +557,48 @@ export class SystemScene {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight, mobile = this.opts.mobile;
     const overview = !this.path;
     this.canvas.style.cursor = this.focus && !mobile && overview ? 'pointer' : '';
-    const rows: Array<{ t: Item; x: number; y: number; dist: number; want: boolean; prio: number }> = [];
+    const rows: Array<{ t: Item; x: number; y: number; top: number; dist: number; want: boolean; prio: number }> = [];
     this.items.forEach((t) => {
       t.root.getWorldPosition(this.v);
       const dist = this.v.distanceTo(this.camera.position);
       this.v.project(this.camera);
-      const x = (this.v.x * 0.5 + 0.5) * w, y = (-this.v.y * 0.5 + 0.5) * h + (mobile ? 26 : 34) * t.root.scale.x * Math.min(1.6, 18 / Math.max(6, dist));
+      const drop = (mobile ? 26 : 34) * t.root.scale.x * Math.min(1.6, 18 / Math.max(6, dist));
+      const x = (this.v.x * 0.5 + 0.5) * w, mid = (-this.v.y * 0.5 + 0.5) * h, y = mid + drop;
       const focused = this.focus === t;
       // In the overview on a computer, names show only on the scene's side of the screen, never under the text.
       const clearOfText = !overview || mobile || x > w * 0.52;
       const want = this.v.z < 1 && dist > 3 && clearOfText && (t.active > 0.4 || focused || (overview && !mobile && !this.focus));
-      rows.push({ t, x, y, dist, want, prio: focused ? 3 : t.active > 0.4 ? 2 : 1 });
+      rows.push({ t, x, y, top: mid - drop, dist, want, prio: focused ? 3 : t.active > 0.4 ? 2 : 1 });
     });
     // Nearest and most important names first; a name that would sit on top of another is hidden.
     rows.sort((a, b) => b.prio - a.prio || a.dist - b.dist);
-    const taken: Array<[number, number, number, number]> = [];
+    // On the ride, names also stay off the headline, the caption card and the phone.
+    if (!overview && this.keepClearAge-- <= 0) {
+      this.keepClearAge = 20;
+      this.keepClear = Array.from(document.querySelectorAll('.follow-head, .follow-card, .follow-phone.on')).map((e) => e.getBoundingClientRect());
+    }
+    const taken: Array<[number, number, number, number]> = overview ? [] : this.keepClear.map((c) => [c.left, c.top, c.right, c.bottom]);
     for (const r of rows) {
-      const lw = r.t.label.offsetWidth || 90, lh = r.t.label.offsetHeight || 20;
-      const box: [number, number, number, number] = [r.x - lw / 2 - 4, r.y - 2, r.x + lw / 2 + 4, r.y + lh + 2];
-      const clash = taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
-      const show = r.want && (!clash || r.prio === 3);
+      // Measured once per state: reading sizes back every frame forces the browser to lay the page out again.
+      const open = r.prio === 3;
+      if (r.t.size?.open !== open) {
+        r.t.label.classList.toggle('open', open);
+        r.t.size = { w: r.t.label.offsetWidth || 90, h: r.t.label.offsetHeight || 20, open };
+      }
+      const { w: lw, h: lh } = r.t.size!;
+      // Below the part first, then above it; a lit part near the edge keeps its name on screen.
+      if (r.prio > 1) r.x = Math.min(w - lw / 2 - 8, Math.max(lw / 2 + 8, r.x));
+      const at = (y: number): [number, number, number, number] => [r.x - lw / 2 - 4, y - 2, r.x + lw / 2 + 4, y + lh + 2];
+      const hits = (q: number[]) => taken.some((b) => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]);
+      let box = at(r.y);
+      if (hits(box) && r.prio > 1) { const up = at(r.top - lh); if (!hits(up)) { box = up; r.y = r.top - lh; } }
+      const clash = hits(box);
+      const show = r.want && r.t.u.uReveal.value > 0.6 && (!clash || r.prio === 3);
       if (show) taken.push(box);
       const focused = r.prio === 3;
       r.t.label.style.transform = `translate3d(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px, 0) translate(-50%, 0)`;
-      r.t.label.style.opacity = show ? String(focused ? 1 : 0.5 + 0.5 * Math.min(1, r.t.active)) : '0';
+      r.t.label.style.opacity = show ? String(focused ? 1 : 0.85 + 0.15 * Math.min(1, r.t.active)) : '0';
       r.t.label.classList.toggle('on', r.t.active > 0.5 || focused);
-      r.t.label.classList.toggle('open', focused);
     }
   }
 }
