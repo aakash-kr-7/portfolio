@@ -1,8 +1,11 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { initDay } from './day';
 
 /** Phone recordings load only when they come near the screen, and pause when they leave it. */
 export function initVideos(still: boolean): void {
+  // First, because on wide screens the day gathers its recordings into one phone and plays them itself.
+  initDay(still);
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
       const v = e.target as HTMLVideoElement;
@@ -12,10 +15,10 @@ export function initVideos(still: boolean): void {
       } else v.pause();
     }
   }, { rootMargin: '200px 0px' });
-  document.querySelectorAll<HTMLVideoElement>('video[data-src]').forEach((v) => io.observe(v));
+  document.querySelectorAll<HTMLVideoElement>('video[data-src]').forEach((v) => { if (!v.closest('.staged')) io.observe(v); });
 }
 
-/** Cards rise in as a group; the reel drifts sideways while it crosses the screen. */
+/** Cards rise in as a group. */
 export function initReveals(): void {
   ScrollTrigger.batch('.card', {
     start: 'top 88%', once: true,
@@ -23,13 +26,6 @@ export function initReveals(): void {
       { autoAlpha: 1, y: 0, rotateX: 0, duration: 1, ease: 'expo.out', stagger: 0.08, clearProps: 'transform' }),
   });
   gsap.set('.card', { autoAlpha: 0 });
-  const row = document.querySelector<HTMLElement>('.reel-row');
-  if (row && window.matchMedia('(min-width: 761px)').matches) {
-    gsap.fromTo(row, { x: () => innerWidth * 0.12 }, {
-      x: () => -Math.max(0, row.scrollWidth - innerWidth) - innerWidth * 0.04, ease: 'none',
-      scrollTrigger: { trigger: '.reel', start: 'top bottom', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true },
-    });
-  }
 }
 
 /** Opens a card from a tile in the scene: scroll to it and unfold its story. */
