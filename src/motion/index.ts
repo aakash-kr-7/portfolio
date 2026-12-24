@@ -67,6 +67,9 @@ export function initMotion(): void {
     initReveals();
     headings();
     ScrollTrigger.refresh();
+    // Pinning the journeys made the page longer, so a link to a later section has to land again.
+    const linked = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    if (linked) smooth.scrollTo(linked, { offset: -72, immediate: true, force: true });
 
     // The headline rises only from behind the opening. If the page is already showing it, it stays put.
     const opening = window.__opening;
@@ -88,6 +91,8 @@ function heroReveal(): () => void {
   if (!title) return () => {};
   const split = SplitText.create(title.querySelectorAll('.line'), { type: 'lines,words,chars', mask: 'lines' });
   const rest = ['.hero-eyebrow', '.hero-sub', '.hero-actions', '.hero-hint', '.live'];
+  // The letters start wider than they end. Without this, a full line would wrap again on a phone.
+  gsap.set(split.lines, { whiteSpace: 'nowrap' });
   gsap.set(split.chars, { yPercent: 110, fontVariationSettings: "'wdth' 110" });
   gsap.set(rest, { autoAlpha: 0, y: 18 });
   return () => {
