@@ -4,6 +4,8 @@ Written December 24, 2026, against commit `327956d`. For Aakash and for any codi
 
 This picks up where section 6 of [`RESEARCH_AND_DESIGN_NOTES.md`](RESEARCH_AND_DESIGN_NOTES.md) stops. That section says what award-winning sites have in common. This one says which ideas belong on **this** site, how to build them with the code already here, and what each costs on a phone.
 
+> **Applied December 24, 2026:** recipes 1, 2, 3, 5, 6 and 7 are in the site, with the rough edges under recipe 2 fixed. Don't apply the patches again. Recipe 4 is partly done (`warmUp()` and `setQuality()` in `scene.ts`); 8 and 9 are not built.
+
 **Contents:** [Build this first](#1-build-this-first) · [The ranked list](#2-the-ranked-list) · [Recipes](#3-recipes) · [The references](#4-the-references) · [Licences](#5-what-you-can-and-cannot-reuse) · [Not checked](#6-what-i-could-not-check)
 
 How sure each claim is:

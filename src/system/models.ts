@@ -10,7 +10,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 export interface PartUniforms {
   uActive: { value: number }; uHover: { value: number }; uDim: { value: number }; uTime: { value: number }; uReveal: { value: number };
 }
-export interface Part { obj: THREE.Group; tick: (t: number) => void; ink: THREE.LineBasicMaterial }
+export interface Part { obj: THREE.Group; /** `full` runs from 1 to 0 as a deletion empties the part. */
+  tick: (t: number, full?: number) => void; ink: THREE.LineBasicMaterial }
 
 const common = /* glsl */`
   uniform float uActive; uniform float uHover; uniform float uDim; uniform float uTime; uniform float uReveal;
@@ -109,7 +110,7 @@ const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) =
 
 export function buildPart(id: string, color: THREE.Color, u: PartUniforms, lite = false): Part {
   const M = mats(color, u, lite), g = new THREE.Group();
-  let tick: (t: number) => void = () => {};
+  let tick: (t: number, full?: number) => void = () => {};
   switch (id) {
     case 'phone': {
       g.add(mesh(rbox(0.66, 1.25, 0.08, 0.09), M.body()));
@@ -258,7 +259,7 @@ export function buildPart(id: string, color: THREE.Color, u: PartUniforms, lite 
       const photo = mesh(rbox(0.36, 0.26, 0.03, 0.02), M.glow(0.9, WHITE));
       g.add(rim, photo);
       g.rotation.x = 0.35;
-      tick = (t) => { const k = (t * 0.45) % 1; photo.position.set(0, 0.7 - k * 0.8, 0); photo.rotation.z = k * 0.6; photo.scale.setScalar(k > 0.85 ? (1 - k) / 0.15 : 1); };
+      tick = (t, full = 1) => { photo.visible = full > 0.02; const k = (t * 0.45) % 1; photo.position.set(0, 0.7 - k * 0.8, 0); photo.rotation.z = k * 0.6; photo.scale.setScalar(Math.max(0.01, full) * (k > 0.85 ? (1 - k) / 0.15 : 1)); };
       break;
     }
     case 'cdn': {

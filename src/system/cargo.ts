@@ -103,7 +103,7 @@ const emberFrag = /* glsl */`
   varying float vA;
   void main(){
     float d = length(gl_PointCoord - 0.5);
-    gl_FragColor = vec4(mix(vec3(1.0, 0.25, 0.05), vec3(1.6, 1.0, 0.55), vA), smoothstep(0.5, 0.1, d) * vA);
+    gl_FragColor = vec4(mix(vec3(1.0, 0.25, 0.05), vec3(1.4, 0.62, 0.2), vA), smoothstep(0.5, 0.1, d) * vA);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -119,6 +119,7 @@ export class Cargo {
   private shield: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private embers: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private doomed: THREE.Group;
+  private toward = new THREE.Vector3();
 
   constructor(world: THREE.Group, private where: (id: string) => THREE.Vector3, mobile: boolean) {
     world.add(this.group);
@@ -148,6 +149,12 @@ export class Cargo {
     this.step = path ? JOURNEYS.flatMap((j) => j.steps).find((s) => s.path === path) ?? null : null;
   }
 
+  /** How much a part still holds, from 1 to 0: once a deletion reaches it, it stays empty. */
+  left(id: string, progress: number): number {
+    const s = this.step;
+    return s?.burns && s.path[s.path.length - 1] === id ? 1 - THREE.MathUtils.smoothstep(progress, 0.45, 0.7) : 1;
+  }
+
   private get(kind: CargoKind): THREE.Group {
     let g = this.kinds.get(kind);
     if (!g) { g = build(kind, this.photo); this.kinds.set(kind, g); this.group.add(g); }
@@ -160,6 +167,9 @@ export class Cargo {
     const s = this.step; if (!s) return;
 
     this.group.position.copy(at); this.group.position.y += 0.1 + Math.sin(time * 2.1) * 0.04;
+    // At each stop it slides out towards the viewer, so the part it has reached doesn't swallow it.
+    const beside = Math.max(0, ...this.stops.slice(1).map((x) => 1 - THREE.MathUtils.smoothstep(Math.abs(progress - x), 0.06, 0.24)));
+    this.group.position.add(this.toward.copy(camera).sub(at).setLength(0.2 + beside * 1.15));
     this.group.rotation.set(0, Math.atan2(camera.x - at.x, camera.z - at.z) + Math.sin(time * 0.9) * 0.18, Math.sin(time * 1.3) * 0.05);
     // A change at the end of the path happens just before arrival, so it is seen.
     const turn = s.changes ? Math.min(0.88, this.stops[s.path.indexOf(s.changes.at)] ?? 1) : 2;
@@ -178,10 +188,10 @@ export class Cargo {
       this.shield.material.uniforms.uAge.value = THREE.MathUtils.clamp((progress - this.stops[gate] + 0.28) / 0.34, 0, 1);
     }
     if (s.burns) {
-      const spot = this.where(s.path[s.path.length - 1]); spot.y += 1.25;
-      const cut = THREE.MathUtils.clamp((progress - 0.5) / 0.5, 0, 1), facing = Math.atan2(camera.x - spot.x, camera.z - spot.z);
+      const spot = this.where(s.path[s.path.length - 1]); spot.add(this.toward.copy(camera).sub(spot).setLength(1.3)); spot.y += 0.25;
+      const cut = THREE.MathUtils.clamp((progress - 0.45) / 0.55, 0, 1), facing = Math.atan2(camera.x - spot.x, camera.z - spot.z);
       this.doomed.visible = s.burns === 'photos' && cut < 0.5; this.doomed.position.copy(spot); this.doomed.rotation.y = facing;
-      this.doomed.scale.setScalar(Math.max(0.01, 1 - cut * 2));
+      this.doomed.scale.setScalar(Math.max(0.01, 1.1 - cut * 2.2));
       this.embers.visible = cut > 0; this.embers.position.copy(spot); this.embers.rotation.y = facing;
       this.embers.material.uniforms.uCut.value = cut;
     }
