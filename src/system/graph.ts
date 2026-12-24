@@ -64,7 +64,7 @@ export const JOURNEYS: Journey[] = [
       { path: ['api', 'storage'], title: 'Quarantine', cargo: 'photo', text: 'The original lands in a locked bucket. The API can write it there, but it can never read it back.' },
       { path: ['api', 'queue', 'media'], title: 'Redrawn from scratch', cargo: 'photo', changes: { at: 'media', to: 'copies' }, text: 'A Python worker picks the job off a queue, rebuilds the image in three sizes and strips everything hidden inside the file.' },
       { path: ['media', 'storage', 'cdn'], title: 'Served fast, signed', cargo: 'copies', video: 'people', text: 'Only the clean copies go out, through CloudFront, on links that expire.' },
-      { path: ['queue', 'moderation', 'openai'], title: 'Checked with its words', cargo: 'photo', text: 'The photo and its caption go to OpenAI together. Anything borderline is held for a person to review.' },
+      { path: ['queue', 'moderation', 'openai'], title: 'Checked with its words', cargo: 'copies', text: 'The photo and its caption go to OpenAI together. Anything borderline is held for a person to review.' },
       { path: ['moderation', 'db', 'api', 'phone'], title: 'Posted', cargo: 'copies', video: 'people', text: 'Only then does the post reach your people, and the phone says so.' },
     ],
   },
