@@ -56,7 +56,9 @@ src/system/scene.ts   the Three.js scene and its shaders
 src/motion/follow.ts  the pinned journeys
 src/motion/day.ts     the film and the Tuesday: sky, sun and the one phone
 src/motion/media.ts   lazy videos, card reveals
-src/motion/           intro, cursor, kinetic type, setup
+src/motion/stage.ts   loads the map in the background
+src/motion/pace.ts    lowers the map's quality when frames run slow
+src/motion/           cursor, kinetic type, setup
 src/styles/main.css   tokens and layout
 src/styles/day.css    the film, the Tuesday, and the cards' newer pieces
 public/media/         real app recordings, the console screenshot, brand art
