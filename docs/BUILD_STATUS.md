@@ -19,7 +19,7 @@ Updated December 22, 2026. Live at **https://aakash-kr-7.github.io/portfolio/** 
 **Start with [`REFERENCES_3D_AND_MOTION.md`](REFERENCES_3D_AND_MOTION.md)** (added December 24): nine ranked 3D and motion upgrades with recipes, prompts and references. The first three were tried on a scratch copy and are ready as patches in [`recipes/`](recipes/). They are not applied to the site yet.
 
 1. **Opening map:** it's small and a little dim on wide screens, and a few objects overlap from the default angle (Admin console with Website, Push worker with V, Live socket with Home-screen widget). Options: spread those node positions in `graph.ts`, raise the glow, or let the map run larger behind a stronger text gradient. **Cause of the dimness found December 24:** the custom shaders skip the last colour conversion, a one-line fix each. See the references doc, section 1.
-2. **Real-phone pass:** frame rate of the map on a mid-range Android; tap-to-open on touch. The page now lowers the map's quality by itself when frames run slow (`src/motion/pace.ts`); add `?quality=0` to `?quality=3` to compare levels, and `?opening` to replay the opening.
+2. **Real-phone pass:** frame rate of the map on a mid-range Android; tap-to-open on touch.
 3. **Your phone recordings** for the gaps: a chat between two phones, deleting an account, a glass close-up (list and export settings in `docs/NEEDS_YOUR_COMPUTER.md`). Add a `video` name to the matching steps in `graph.ts`.
 4. **Resume button:** put the PDF at `public/resume.pdf` and set `resume: 'resume.pdf'` in `src/config.ts`.
 5. **Android download link:** set `apk` in `src/config.ts` once asweare.app/download serves a release.
