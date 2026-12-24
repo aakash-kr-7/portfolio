@@ -77,7 +77,7 @@ const shieldFrag = /* glsl */`
     vec2 c = dot(a, a) < dot(b, b) ? a : b;
     float line = smoothstep(0.42, 0.49, hex(c));
     float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5);
-    float d = length(vP.xy), wave = smoothstep(0.3, 0.0, abs(d - uAge * 1.9));
+    float d = length(vP.xy), wave = 1.0 - smoothstep(0.0, 0.3, abs(d - uAge * 1.9));
     float life = smoothstep(0.0, 0.12, uAge) * (1.0 - smoothstep(0.75, 1.0, uAge));
     float opened = smoothstep(uAge * 1.9 - 0.5, uAge * 1.9, d); // the wall opens behind the wave
     float al = (line * 0.3 * opened + rim * 0.35 * opened + wave * (0.25 + line * 0.75)) * life;
@@ -103,7 +103,7 @@ const emberFrag = /* glsl */`
   varying float vA;
   void main(){
     float d = length(gl_PointCoord - 0.5);
-    gl_FragColor = vec4(mix(vec3(1.0, 0.25, 0.05), vec3(1.4, 0.62, 0.2), vA), smoothstep(0.5, 0.1, d) * vA);
+    gl_FragColor = vec4(mix(vec3(1.0, 0.25, 0.05), vec3(1.4, 0.62, 0.2), vA), (1.0 - smoothstep(0.1, 0.5, d)) * vA);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -121,7 +121,7 @@ export class Cargo {
   private doomed: THREE.Group;
   private toward = new THREE.Vector3();
 
-  constructor(world: THREE.Group, private where: (id: string) => THREE.Vector3, mobile: boolean) {
+  constructor(world: THREE.Group, private where: (id: string) => THREE.Vector3, private mobile: boolean) {
     world.add(this.group);
     // Built up front, so no new shader has to compile in the middle of a journey.
     JOURNEYS.forEach((j) => j.steps.forEach((s) => { if (s.cargo) this.get(s.cargo); if (s.changes) this.get(s.changes.to); }));
@@ -143,10 +143,14 @@ export class Cargo {
     world.add(this.shield, this.doomed, this.embers);
   }
 
-  /** Called with each new step. The path array is the step's own, so it also finds the step's cargo. */
+  /**
+   * Called with each new step. Two journeys share a route (phone, API, database), so the step's own
+   * array decides first; a copied route falls back to the first step that takes it.
+   */
   load(path: string[] | null, stops: number[]): void {
     this.stops = stops;
-    this.step = path ? JOURNEYS.flatMap((j) => j.steps).find((s) => s.path === path) ?? null : null;
+    const steps = JOURNEYS.flatMap((j) => j.steps), route = path?.join();
+    this.step = path ? steps.find((s) => s.path === path) ?? steps.find((s) => s.path.join() === route) ?? null : null;
   }
 
   /** How much a part still holds, from 1 to 0: once a deletion reaches it, it stays empty. */
@@ -171,6 +175,12 @@ export class Cargo {
     const beside = Math.max(0, ...this.stops.slice(1).map((x) => 1 - THREE.MathUtils.smoothstep(Math.abs(progress - x), 0.06, 0.24)));
     this.group.position.add(this.toward.copy(camera).sub(at).setLength(0.2 + beside * 1.15));
     this.group.rotation.set(0, Math.atan2(camera.x - at.x, camera.z - at.z) + Math.sin(time * 0.9) * 0.18, Math.sin(time * 1.3) * 0.05);
+    // Handed back: once made, it leaves the last part and heads back the way the request came.
+    if (s.returns) {
+      const back = THREE.MathUtils.smoothstep(progress, 0.92, 1);
+      this.group.position.lerp(this.where(s.path[s.path.length - 2]), (this.mobile ? 0.2 : 0.3) * back);
+      if (this.mobile) this.group.position.y += 0.75 * back; // stays above the caption card
+    }
     // A change at the end of the path happens just before arrival, so it is seen.
     const turn = s.changes ? Math.min(0.88, this.stops[s.path.indexOf(s.changes.at)] ?? 1) : 2;
     const swap = s.changes ? (progress - turn + 0.04) / 0.08 : 0;

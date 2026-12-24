@@ -185,7 +185,7 @@ The page opens on black. The phone draws itself as glowing lines, then fills in 
 
 ### Recipe 4: Phone safety net
 
-**Not built. Do it before deploying 1 to 3.** Recruiters open links on phones. Deguigne puts it best: if it loads slowly or stutters, the recruiter who opened it is already gone.
+**Partly built.** In `scene.ts`: `warmUp()` (step 1) and `setQuality()` with four levels (step 3). Still to do: the frame-time watcher that calls it (step 2) and fewer draw calls (step 4, about 216 now). Check speed on a real phone before deploying. Recruiters open links on phones. Deguigne puts it best: if it loads slowly or stutters, the recruiter who opened it is already gone.
 
 1. **Warm up before showing.** The first time a material is drawn, the browser stops to compile it. Call `renderer.compileAsync(scene, camera)` and draw one hidden frame before the intro starts. Emotion Agency found it must be done **against the composer's own target**, or it compiles the wrong version. Theirs went from 1,555 ms to 1.5 ms.
 2. **Watch the real frame time and step down.** Average the last 60 frames. If it's above 22 ms for two seconds, drop one level and remember it in `sessionStorage`. Never step back up mid-visit, because the flicker is worse than the lower quality.
