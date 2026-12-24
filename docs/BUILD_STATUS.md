@@ -1,6 +1,6 @@
 # Build status and handover
 
-Updated December 22, 2026. Live at **https://aakash-kr-7.github.io/portfolio/** (GitHub Pages, `gh-pages` branch).
+Updated December 25, 2026. Live at **https://aakash-kr-7.github.io/portfolio/** (GitHub Pages, `gh-pages` branch).
 
 ## What's done
 
@@ -8,7 +8,8 @@ Updated December 22, 2026. Live at **https://aakash-kr-7.github.io/portfolio/** 
 | --- | --- |
 | 3D map of the whole Asweare system: 22 parts, each its own animated object, wires with flowing light, drag to turn, hover or tap a part to light up what it connects to, click to open its story | `src/system/scene.ts`, `src/system/models.ts`, `src/system/graph.ts` |
 | Four scroll-driven journeys through the map (a photo, a chat message, asking V, deleting an account), 21 steps, with real recordings where one matches the step | `src/motion/follow.ts`, data in `graph.ts` |
-| 13 "wanted / got in the way / how" cards, every claim checked against the Asweare code | `index.html`, inventory in `docs/RESEARCH_AND_DESIGN_NOTES.md` section 3 |
+| The film of Asweare's name, then one Tuesday in the app in seven moments, each with the parts of the system it used | `index.html`, `src/motion/day.ts`, `src/styles/day.css` |
+| 13 "wanted / got in the way / how" cards, every claim checked against the Asweare code (again on December 25) | `index.html`, inventory in `docs/RESEARCH_AND_DESIGN_NOTES.md` section 3 |
 | Real admin console screenshot (sample data, labelled dev by the console itself), real app recordings (the ones on asweare.app), brand art | `public/media/` |
 | MENO as a short side section, How I work, contact | `index.html` |
 | Reduced-motion and no-WebGL versions (still image of the map, journeys as lists) | `html.static`, `html.no-webgl` in `src/styles/main.css` |
@@ -20,7 +21,7 @@ Updated December 22, 2026. Live at **https://aakash-kr-7.github.io/portfolio/** 
 
 1. **Opening map:** done December 24. Colours corrected, real lighting, parts larger and spread so none overlap, names readable. The journeys now ride behind what is being sent (`src/system/ride.ts`, `src/system/cargo.ts`).
 2. **Real-phone pass:** frame rate of the map on a mid-range Android; tap-to-open on touch.
-3. **Your phone recordings** for the gaps: a chat between two phones, deleting an account, a glass close-up (list and export settings in `docs/NEEDS_YOUR_COMPUTER.md`). Add a `video` name to the matching steps in `graph.ts`.
+3. **Your phone recordings** for the gaps: deleting an account, and a reminder in the app's current look (list and export settings in `docs/NEEDS_YOUR_COMPUTER.md`). Add a `video` name to the matching steps in `graph.ts`.
 4. **Resume button:** put the PDF at `public/resume.pdf` and set `resume: 'resume.pdf'` in `src/config.ts`.
 5. **Android download link:** set `apk` in `src/config.ts` once asweare.app/download serves a release.
 6. **Admin sign-in wording:** the console card says it sits behind Cognito with an authenticator code. If production admin sign-in is switched on, nothing needs to change; if you want to say it's in daily use, do it only once it is.
