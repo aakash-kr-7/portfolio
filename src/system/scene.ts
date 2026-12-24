@@ -420,8 +420,8 @@ export class SystemScene {
     this.quality = level;
     const cap = [1, 1, 1.25, this.opts.mobile ? 1.5 : 1.75][level];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
-    if (level <= 1 && this.finish) { this.finish.dispose(); this.finish = null; }
-    if (level >= 2 && !this.finish && !this.opts.mobile && canFinish(this.renderer)) this.finish = new Finish(this.renderer, this.scene, this.camera, this.canvas.clientWidth || 1, this.canvas.clientHeight || 1);
+    // The composer stays and only skips its costly passes: drawing without it would recompile every material mid-visit.
+    this.finish?.setRich(level >= 2);
     this.stars.visible = level > 0;
     (this.stars.material as THREE.ShaderMaterial).uniforms.uPixel.value = this.renderer.getPixelRatio();
     // Without the bloom pass, bright reflections have nowhere to go and flat faces burn white.
