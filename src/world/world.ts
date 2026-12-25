@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { shared } from './light';
+import { shared, squeeze } from './light';
 import { Post } from './post';
 import { REST, Tower, type Stage } from './tower';
 
@@ -50,11 +50,11 @@ export class World {
     else { this.a.z += Math.min(9, Math.max(0, far - 3) * 0.55); this.pos.to(this.a, c.quick, dt); this.tgt.to(this.b, c.quick, dt); this.off.to(this.a.set(s.x ?? 0, s.y ?? 0, 0), c.quick, dt); this.lens.to(this.a.set(s.f, s.a ?? 1, 0), c.quick, dt); }
     this.soft.lerp(this.mouse, 1 - Math.exp(-dt * 5)); const pos = this.pos.at, tgt = this.tgt.at, dist = pos.distanceTo(tgt), k = Math.min(dist, 40); this.cam.position.copy(pos); this.cam.position.x += this.soft.x * k * 0.03; this.cam.position.y -= this.soft.y * k * 0.018; this.cam.fov = this.lens.at.x; this.cam.near = Math.max(0.02, dist * 0.08); this.cam.far = 500; this.cam.lookAt(tgt); this.cam.setViewOffset(this.w, this.h, -this.off.at.x * this.w, this.off.at.y * this.h, this.w, this.h);
     this.post.focus = dist; this.post.aperture = Math.max(0, this.lens.at.y); this.night = lerp(this.night, c.night, cut ? 1 : 1 - Math.exp(-dt * 2.6)); const n = this.night; shared.uNight.value = n; shared.uW.value.set(lerp(0.35, 0.035, n), lerp(0.43, 0.1, n), lerp(0, 3.7, n)); shared.uTime.value = time;
-    shared.uRoom.value.lerp(this.col.set(c.room), cut ? 1 : 1 - Math.exp(-dt * 3.2)); m.step(dt); this.renderer.setClearColor(this.col.copy(shared.uRoom.value).multiplyScalar(0.6 * (1 - n * 0.95)), 1); this.renderer.info.reset(); this.behind(); this.post.render(this.scene, this.cam, time);
+    shared.uRoom.value.lerp(this.col.set(c.room), cut ? 1 : 1 - Math.exp(-dt * 3.2)); m.step(dt); this.renderer.setClearColor(squeeze(this.col.copy(shared.uRoom.value).multiplyScalar(0.6 * (1 - n * 0.95))), 1); this.renderer.info.reset(); this.behind(); this.post.render(this.scene, this.cam, time, dt);
   }
   toPage(p: THREE.Vector3): { x: number; y: number; behind: boolean } { const n = this.a.copy(p).project(this.cam); return { x: (n.x + 1) / 2 * this.w, y: (1 - n.y) / 2 * this.h, behind: n.z > 1 }; }
   /** The point on the front of the towers under the pointer. */
   under(x: number, y: number): THREE.Vector3 | null { this.aim(x, y); return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -2), this.a); }
   private aim(x: number, y: number): void { this.cam.updateMatrixWorld(); this.ray.setFromCamera(new THREE.Vector2(x / this.w * 2 - 1, -(y / this.h) * 2 + 1), this.cam); }
-  pick(x: number, y: number): string | null { this.aim(x, y); const P = this.tower.part; for (const [n, o] of [['bell', P.bell], ['V', P.V]] as const) if (o && this.ray.intersectObject(o, true).length) return n; return null; }
+  pick(x: number, y: number): string | null { this.aim(x, y); const P = this.tower.part; for (const [n, o] of [['bell', P.bell], ['V', P.V]] as const) if (o && this.ray.intersectObject(o, true).length) return n; if (this.tower.stage.fork) for (const [i, o] of this.tower.fork.halves.entries()) if (this.ray.intersectObject(o).length) return i ? 'b' : 'a'; return null; }
 }

@@ -152,7 +152,8 @@ export class Meno {
     const wave = focus === 1 ? (this.clock * 1.4) % 4.5 : seg(u, 0.4, 0.62) * 3.4 - 0.2; S.nodes.forEach(([x, y, z], i) => { const lit = dist[i] <= 2 && wave > dist[i] && (focus === 1 || u < 0.94); v.set(x, y, z); this.k.put(v, 0.15 + (dist[i] === 0 ? 0.05 : 0) + (lit ? 0.02 * Math.max(0, 1 - Math.abs(wave - dist[i] - 0.3) * 3) : 0), lit ? 0 : 2, 0, lit ? 0.18 : 0, false); });
     // a decision keeps its place for months; small talk is gone in days
     S.ranks.forEach(([x, y, z], i) => { const age = (this.clock * 0.09 * (i + 0.4) + hash(i) * 0.6) % 1, keep = i < 2, size = keep ? 0.25 : 0.24 * (1 - age * 0.75); v.set(x, y + size, z); this.k.put(v, size, i === 0 ? 0 : 2, 0, 0, false); });
-    for (let i = 0; i < 4; i++) this.k.lamps[`lamp_m${i}`].uniforms.uOn.value = 0.25 + (focus === i ? 1 : 0.3);
+    // only the top floor is still in use: the rest is the first version
+    for (let i = 0; i < 4; i++) this.k.lamps[`lamp_m${i}`].uniforms.uOn.value = focus === i ? 1.25 : i === 3 ? 0.6 : 0.06;
   }
 }
 

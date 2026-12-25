@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!-- Throwaway sketch for docs/CREATIVE_STRATEGY.md. Not part of the site and not built. Open it through `npm run dev` at /docs/studies/fork.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sketch: one fork</title>
+<style>
+@font-face { font-family: Mona; src: url("/node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2") format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; }
+:root { --ink: #15201d; --white: #fbf8ef; --hot: #ff5416; --wine: #64142a; --wall: #f1aa9f; --shade: #dd8d84; --green: #0f5c48; --brass: #c08a2e; --gut: clamp(20px, 4.4vw, 76px); }
+* { box-sizing: border-box; margin: 0; }
+body { font: 480 clamp(16px, 1.12vw, 19px)/1.5 Mona, system-ui, sans-serif; color: var(--ink); background: var(--wall); -webkit-font-smoothing: antialiased; }
+main { min-height: 100svh; display: grid; grid-template-columns: minmax(300px, 35%) 1fr; }
+.words { padding: clamp(28px, 7vh, 80px) 28px 40px var(--gut); display: flex; flex-direction: column; gap: 1.1em; justify-content: center; }
+h1 { font-size: clamp(30px, 2.9vw, 54px); font-weight: 700; font-stretch: 108%; letter-spacing: -.04em; line-height: 1; text-wrap: balance; }
+p { max-width: 38ch; text-wrap: pretty; }
+.ways { display: grid; gap: 10px; justify-items: start; margin-top: .3em; }
+button { font: inherit; font-weight: 650; color: inherit; cursor: pointer; }
+.way { text-align: left; border: 0; border-radius: 14px; padding: 13px 18px; min-height: 48px; background: var(--white); transition: background .2s, color .2s, transform .15s cubic-bezier(.2,.8,.2,1); }
+.way:active { transform: scale(.98); }
+.way[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.plain { background: none; border: 0; padding: 10px 0; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: .07em; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.result { min-height: 11.5em; }
+.result b { display: block; font-size: 1.45em; letter-spacing: -.025em; line-height: 1.12; margin-bottom: .4em; font-weight: 700; }
+.result p + p { margin-top: .6em; }
+.stage { min-width: 0; } svg { display: block; width: 100%; height: 100svh; }
+text { font-family: Mona, system-ui, sans-serif; font-weight: 650; }
+.rail { fill: none; stroke-linecap: round; transition: opacity .5s; }
+.sleeping { opacity: .42; }
+.stop { opacity: 0; transition: opacity .4s .2s; } .stop.on { opacity: 1; }
+.hole { fill: #3a0f1b; } .peg { fill: url(#ball); transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .28s cubic-bezier(.3,1.7,.5,1); } .peg.on { transform: scale(1); }
+#blade { transition: d .3s cubic-bezier(.3,1.5,.5,1); }
+#lever { transform-origin: 500px 214px; transition: transform .3s cubic-bezier(.3,1.5,.5,1); }
+#bubble { transition: opacity .25s, transform .35s cubic-bezier(.3,1.6,.5,1); transform-origin: 236px 372px; opacity: 0; transform: scale(.7); } #bubble.on { opacity: 1; transform: none; }
+#ram { transition: transform .16s ease-in; } #ram.hit { transform: translateY(26px); }
+@media (max-width: 760px) {
+  main { display: flex; flex-direction: column; min-height: 0; } .words { display: contents; }
+  h1 { order: 1; padding: 26px var(--gut) 0; } .ask { order: 2; padding: 12px var(--gut) 0; max-width: none; } .stage { order: 3; } svg { height: auto; }
+  .ways { order: 4; padding: 6px var(--gut) 0; justify-items: stretch; } .plain { justify-self: start; } .result { order: 5; padding: 16px var(--gut) 40px; min-height: 13em; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="words">
+    <h1>LLM tool calling: should the model decide when to act?</h1>
+    <p class="ask">Someone tells V, my AI agent, “remind me in two minutes.” V can answer, or it can call the tool that sets the reminder. Which way do you send it?</p>
+    <div class="ways" role="group" aria-label="Two ways to build it">
+      <button class="way" type="button" data-way="a" aria-pressed="false">Trust the model to call the tool</button>
+      <button class="way" type="button" data-way="b" aria-pressed="false">Make it call the tool, then check</button>
+      <button class="plain" type="button" data-way="mine">Just show me what you did</button>
+    </div>
+    <div class="result" role="status" aria-live="polite"></div>
+  </section>
+  <div class="stage">
+    <svg viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A ball rolls down a rail to a set of points. The left rail ends at a speech bubble. The right rail runs through a press and into a drawer of reminders.">
+      <defs>
+        <radialGradient id="ball" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#ffc09a"/><stop offset=".28" stop-color="#ff6a2c"/><stop offset=".72" stop-color="#e8420a"/><stop offset="1" stop-color="#8f2204"/></radialGradient>
+        <linearGradient id="slab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".5" stop-color="#f1ebdc"/><stop offset="1" stop-color="#cfc4ae"/></linearGradient>
+        <linearGradient id="wine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3e0a19"/><stop offset=".3" stop-color="#8a2140"/><stop offset=".55" stop-color="#6d1730"/><stop offset="1" stop-color="#3a0917"/></linearGradient>
+        <linearGradient id="enamel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8f72"/><stop offset=".18" stop-color="#136a53"/><stop offset="1" stop-color="#0a4234"/></linearGradient>
+        <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c5312"/><stop offset=".4" stop-color="#f2cd78"/><stop offset="1" stop-color="#8a5d17"/></linearGradient>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e79c91"/><stop offset=".25" stop-color="#f3b0a5"/><stop offset="1" stop-color="#eda297"/></linearGradient>
+        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+      </defs>
+      <rect x="-600" y="-100" width="2200" height="1100" fill="url(#wall)"/>
+      <rect x="-600" y="0" width="2200" height="46" fill="url(#slab)"/><rect x="-600" y="46" width="2200" height="26" fill="#7d2b33" opacity=".22" filter="url(#soft)"/>
+      <rect x="22" y="46" width="42" height="790" fill="url(#wine)"/><rect x="936" y="46" width="42" height="790" fill="url(#wine)"/>
+      <rect x="-600" y="836" width="2200" height="120" fill="url(#slab)"/>
+      <g id="shadow" transform="translate(16 22)" opacity=".2" filter="url(#soft)"></g>
+      <g id="tracks"></g>
+      <g id="tool">
+        <rect x="652" y="250" width="176" height="62" rx="14" fill="url(#enamel)"/><text x="740" y="289" text-anchor="middle" font-size="22" fill="#fbf8ef">set_reminder</text>
+        <g id="ram"><rect x="726" y="310" width="28" height="40" fill="url(#brass)"/><rect x="702" y="346" width="76" height="20" rx="7" fill="url(#wine)"/></g>
+        <rect x="664" y="312" width="12" height="150" fill="url(#brass)"/><rect x="804" y="312" width="12" height="150" fill="url(#brass)"/>
+      </g>
+      <g id="boards"></g>
+      <g id="lever"><rect x="494" y="130" width="12" height="84" rx="6" fill="url(#brass)"/><circle cx="500" cy="128" r="17" fill="url(#wine)"/></g><circle cx="500" cy="214" r="13" fill="url(#brass)"/>
+      <g id="stopA" class="stop"><rect x="404" y="232" width="13" height="58" rx="4" fill="url(#wine)" transform="rotate(-14 410 260)"/></g>
+      <circle id="ballS" r="21" fill="#5a1a20" opacity=".25" filter="url(#soft)"/><circle id="b" r="23" fill="url(#ball)"/>
+      <g id="bubble"><path d="M98 300h284a22 22 0 0 1 22 22v44a22 22 0 0 1-22 22H262l-26 30-6-30H98a22 22 0 0 1-22-22v-44a22 22 0 0 1 22-22z" fill="#fbf8ef"/><text x="240" y="353" text-anchor="middle" font-size="27" fill="#15201d">I’ve set a reminder.</text></g>
+    </svg>
+  </div>
+</main>
+<script>
+const NS = 'http://www.w3.org/2000/svg', $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e };
+const IN = 'M-40 118 C 120 150, 300 190, 470 240';
+const A = 'M470 240 C 560 268, 420 262, 330 318 C 262 360, 236 392, 236 452';
+const B = 'M470 240 C 560 268, 600 352, 676 384 C 730 406, 800 394, 836 436 C 872 480, 806 516, 766 546 C 744 562, 740 582, 740 612';
+const metal = { steel: ['#4a5553', '#aab6b2', '#f4faf6'], brass: ['#5e3f10', '#b07d28', '#f3d58c'] };
+const tubes = {};
+function tube(id, d, kind) { const g = el('g', { class: 'rail', id: 'r' + id }, $('#tracks')); [[13, 0], [9, 1], [3, 2]].forEach(([w, i]) => el('path', { d, 'stroke-width': w, stroke: metal[kind][i], transform: i === 2 ? 'translate(-1.5 -2)' : '' }, g)); el('path', { d, 'stroke-width': 13, fill: 'none', stroke: '#4a1018' }, $('#shadow')); tubes[id] = g }
+tube('in', IN, 'steel'); tube('a', A, 'brass'); tube('b', B, 'steel');
+const path = d => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); return p };
+const P = { in: path(IN), a: path(A), b: path(B) };
+// Two boards, 18 holes each: one per test. A ball in a hole is a reminder that was really saved.
+const pegs = { a: [], b: [] };
+for (const [k, x] of [['a', 106], ['b', 594]]) {
+  el('rect', { x: x - 18, y: 622, width: 312, height: 178, rx: 20, fill: 'url(#slab)' }, $('#boards'));
+  if (k === 'b') el('rect', { x: x + 100, y: 606, width: 92, height: 20, rx: 6, fill: 'url(#wine)' }, $('#boards'));
+  for (let i = 0; i < 18; i++) { const cx = x + 23 + (i % 6) * 46, cy = 662 + (i / 6 | 0) * 49; el('circle', { cx, cy, r: 18, class: 'hole' }, $('#boards')); pegs[k].push(el('circle', { cx, cy, r: 16.5, class: 'peg' }, $('#boards'))) }
+}
+const text = {
+  a: '<b>4 of 18 reminders were real.</b><p>This is how I built it first. V wrote a friendly sentence, and most of the time nothing was in the database.</p>',
+  b: '<b>15 of 18 reminders were real.</b><p>This is what I changed it to. A plain request has to call the tool, and a reply that claims something no tool did is sent back.</p><p>One of the 3 that still failed: V didn’t understand “in 90 seconds”.</p>'
+};
+let run = 0;
+const place = (x, y) => { for (const [id, dx, dy] of [['b', 0, 0], ['ballS', 14, 20]]) { $('#' + id).setAttribute('cx', x + dx); $('#' + id).setAttribute('cy', y + dy) } };
+const at = (p, s) => { const q = p.getPointAtLength(s), r = p.getPointAtLength(Math.min(s + 1, p.getTotalLength())), l = Math.hypot(r.x - q.x, r.y - q.y) || 1; return [q.x, q.y - Math.abs(r.x - q.x) / l * 28, (r.y - q.y) / l] };
+// Real acceleration along the slope, a little drag, and a speed limit.
+const roll = (p, me, on = () => {}) => new Promise(done => { let s = 0, v = 150, last = performance.now(); const L = p.getTotalLength(); (function f(now) { if (me !== run) return; const dt = Math.min((now - last) / 1000, .032); last = now; v = Math.min(560, Math.max(120, v + (at(p, s)[2] * 900 - v * .5) * dt)); s = Math.min(L - 1, s + v * dt); const [x, y] = at(p, s); place(x, y); on(s / L); s < L - 1 ? requestAnimationFrame(f) : done() })(last) });
+const wait = ms => new Promise(r => setTimeout(r, still ? 0 : ms));
+const lean = k => $('#lever').style.transform = `rotate(${k === 'a' ? -26 : k === 'b' ? 26 : 0}deg)`;
+function clear() { $('#bubble').classList.remove('on'); $('#ram').classList.remove('hit'); $('.result').innerHTML = ''; tubes.a.classList.remove('sleeping'); tubes.b.classList.remove('sleeping'); $('#stopA').classList.remove('on') }
+async function send(way) {
+  const k = way === 'mine' ? 'b' : way, me = ++run; clear(); pegs[k].forEach(p => p.classList.remove('on')); $('#b').style.opacity = $('#ballS').style.opacity = '';
+  document.querySelectorAll('.way').forEach(b => b.setAttribute('aria-pressed', b.dataset.way === k)); lean(k); if (way === 'mine') pegs.a.forEach((p, i) => p.classList.toggle('on', i < 4)); tubes[k === 'a' ? 'b' : 'a'].classList.add('sleeping'); if (k === 'b') $('#stopA').classList.add('on');
+  if (!still) { place(...at(P.in, P.in.getTotalLength() * .82)); await wait(220); if (me !== run) return; let hit = false;
+    await roll(P[k], me, t => { if (k === 'b' && !hit && t > .4) { hit = true; $('#ram').classList.add('hit'); setTimeout(() => $('#ram').classList.remove('hit'), 190) } }) }
+  if (me !== run) return;
+  if (k === 'a') $('#bubble').classList.add('on'); $('#b').style.opacity = k === 'b' ? 0 : ''; $('#ballS').style.opacity = k === 'b' ? 0 : '.25';
+  if (still && k === 'a') place(236, 452);
+  const n = k === 'a' ? 4 : 15; for (let i = 0; i < n; i++) { await wait(45); if (me !== run) return; pegs[k][i].classList.add('on') }
+  $('.result').innerHTML = way === 'mine' ? text.b.replace('<p>This is what I changed it to.', '<p>First I trusted the model, and 4 of 18 were real. Then I changed it.') : text[k];
+}
+document.querySelectorAll('[data-way]').forEach(b => b.addEventListener('click', () => send(b.dataset.way)));
+place(...at(P.in, P.in.getTotalLength() * .82));
+</script>
+</body>
+</html>

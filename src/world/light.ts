@@ -36,6 +36,7 @@ precision highp sampler2DArray;
 uniform vec3 uPal[10], uRoom, uHot, uKeyCol, uSkyCol, uLampCol, uW; uniform float uNight, uFloorY[11], uFloorH[11], uOnF[12], uTime; uniform sampler2DArray tProbe;
 const vec3 KEY = vec3(-19.0, 34.0, 30.0); const vec2 KEYS = vec2(2.5, 13.0);
 const vec3 STEEL = vec3(0.80, 0.82, 0.85), BRASS = vec3(0.93, 0.56, 0.20);
+float spread = 0.0;
 float sat(float x) { return clamp(x, 0.0, 1.0); }
 int floorAt(vec3 p) { if (p.x > 8.6) return 11; int f = 0; for (int i = 1; i < 11; i++) if (p.y > uFloorY[i] - 0.3) f = i; return f; }
 /** Nothing above it: the phones on top, and MENO's roof. */
@@ -50,7 +51,7 @@ float under(vec3 p, vec3 d, int f, float soft) {
 vec3 room(vec3 d) { return uRoom * mix(0.3, 1.02, smoothstep(-0.7, 0.75, d.y)) * (uW.x * 1.7 + uW.y * 0.7) + uRoom * uLampCol * uW.z * 0.004; }
 /** What a shiny thing at p sees in the direction r. b is how blurred, 0 to 1. */
 vec3 seen(vec3 p, vec3 r, float b, int f) {
-  vec3 d = r;
+  b = max(b, spread); vec3 d = r;
   if (f != 1 && !roof(p, f)) {   // bend the picture to where this thing really stands inside its floor
     float gy = ground(p, f), gh = tall(f), mx = f == 11 ? 13.0 : 0.0, hw = f == 11 ? 2.1 : 3.3; vec3 lo = vec3(mx - hw, gy, -1.5), hi = vec3(mx + hw, gy + gh, 9.0), c = vec3(mx, gy + gh * 0.5, 1.15), q = clamp(p, lo + 0.02, hi - 0.02), t = max((lo - q) / (r + 1e-5 * sign(r + 1e-9)), (hi - q) / (r + 1e-5 * sign(r + 1e-9)));
     d = normalize(q + r * min(t.x, min(t.y, t.z)) - c);
@@ -72,6 +73,10 @@ vec3 lit(vec3 p, vec3 n, int f) {
 vec3 paint(int i) { return i == 10 ? uRoom : i == 13 ? vec3(0.9) : uPal[clamp(i, 0, 9)]; }
 `;
 
+const NOISE = /* glsl */ `
+    float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+    float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z); }
+`;
 const VERT = /* glsl */ `
 #ifdef TONE
 attribute vec4 color; varying float vTone;
@@ -82,12 +87,24 @@ void main() { vUv = uv; vO = position;
   vTone = color.r;
   #endif
   vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+/**
+ * Every material leaves through here, with its brightness squeezed below 1. Smooth edges come from averaging the samples
+ * inside a pixel, and a highlight nine times brighter than the paint beside it would win that average outright, which
+ * leaves a staircase. Squeezed, both count. OPEN undoes it exactly, wherever the picture is read again.
+ */
+/** A thin rod far away squeezes the whole room into a pixel or two, so its reflection has to blur by that much, or it sparkles. */
+const SPREAD = 'spread = clamp((log2(max(length(fwidth(normalize(vN))) * 110.0, 1.0)) - 0.4) / 6.5, 0.0, 0.8); ';
+const paintable = (o: THREE.ShaderMaterialParameters): THREE.ShaderMaterial => new THREE.ShaderMaterial({ ...o, fragmentShader: `${o.fragmentShader!.replace('void main()', 'void shade()')}
+void main() { ${o.fragmentShader!.includes('float spread') ? SPREAD : ''}shade(); vec3 q = max(gl_FragColor.rgb, vec3(0.0)); gl_FragColor.rgb = q / (1.0 + max(q.r, max(q.g, q.b))); }` });
+export const OPEN = /* glsl */ `vec3 opened(vec3 q) { return q / max(1.0 - max(q.r, max(q.g, q.b)), 0.02); }`;
+/** The same squeeze for a plain colour, like the one the picture is cleared to. */
+export const squeeze = (c: THREE.Color): THREE.Color => c.multiplyScalar(1 / (1 + Math.max(c.r, c.g, c.b)));
 const HEAD = 'varying vec2 vUv; varying vec3 vP, vN, vO;\n#ifdef TONE\nvarying float vTone;\n#endif\n';
 export interface Maps { key: THREE.Texture; sky: THREE.Texture; lamp: THREE.Texture; scale: [number, number, number] }
 
 /** Enamel: baked light under a clear, glossy coat. */
 export function enamel(m: Maps, isRoom: boolean, balls: number): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
+  return paintable({
     defines: { ...(isRoom ? {} : { TONE: 1 }), BALLS: balls }, vertexShader: VERT,
     uniforms: { ...shared, tKey: { value: m.key }, tSky: { value: m.sky }, tLamp: { value: m.lamp }, uEnc: { value: new THREE.Vector3(...m.scale) } },
     fragmentShader: /* glsl */ `${ENV}${HEAD} uniform sampler2D tKey, tSky, tLamp; uniform vec3 uEnc; uniform vec4 uBalls[${MAX_BALLS}];
@@ -114,12 +131,10 @@ export function enamel(m: Maps, isRoom: boolean, balls: number): THREE.ShaderMat
 
 /** Steel, brass and painted parts that move, in one material: which one is written on each face. */
 export function solid(fixed = -1, opts: { gloss?: number; dissolve?: boolean } = {}): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
+  return paintable({
     defines: { ...(fixed < 0 ? { TONE: 1 } : {}), ID: fixed, ...(opts.dissolve ? { DISSOLVE: 1 } : {}) }, vertexShader: VERT, uniforms: { ...shared, uGloss: { value: opts.gloss ?? 0.1 }, uGone: { value: 0 } },
     fragmentShader: /* glsl */ `${ENV}${HEAD} uniform float uGloss, uGone;
-    float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-    float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z); }
-    void main() {
+${NOISE}    void main() {
       #ifdef TONE
       int id = int(vTone * 32.0);
       #else
@@ -135,17 +150,35 @@ export function solid(fixed = -1, opts: { gloss?: number; dissolve?: boolean } =
     }` });
 }
 
+/**
+ * A brass rail that shows its use. Whatever rolls on it keeps the top of the rods bright; left alone, it tarnishes in
+ * patches. uAge is how far that has gone, and everything behind uFront has just been run over. uv.x runs along the rail.
+ */
+export function worn(): THREE.ShaderMaterial {
+  return paintable({ vertexShader: VERT, uniforms: { ...shared, uAge: { value: 0.5 }, uFront: { value: 0 } },
+    fragmentShader: /* glsl */ `${ENV}${HEAD} uniform float uAge, uFront;
+${NOISE}
+    void main() {
+      vec3 n = normalize(vN), v = normalize(cameraPosition - vP), r = reflect(-v, n); int f = floorAt(vP); float nv = dot(n, v);
+      float grain = n3(vP * 3.2) * 0.7 + n3(vP * 13.0) * 0.3, age = uAge * smoothstep(uFront - 0.01, uFront + 0.05, vUv.x);
+      float t = smoothstep(grain * 0.5, grain * 0.5 + 0.6, age * 1.15); t = max(t, 0.35 * (1.0 - smoothstep(-0.3, 0.6, n.y)) * step(0.001, uAge));
+      vec3 bright = seen(vP, r, 0.06, f) * mix(BRASS, vec3(1.0), fres(nv, 0.0)) * 1.12 + BRASS * lit(vP, n, f) * 0.14;
+      vec3 skin = mix(vec3(0.10, 0.058, 0.034), vec3(0.085, 0.105, 0.082), smoothstep(0.35, 0.9, n3(vP * 4.0 + 4.0))), dull = skin * lit(vP, n, f) * 1.25 + seen(vP, r, 0.6, f) * 0.05;
+      gl_FragColor = vec4(min(mix(bright, dull, t), vec3(9.0)), 1.0);
+    }` });
+}
+
 /** Real refraction: the picture behind, bent by the shape of the glass. On weaker machines it falls back to a clear film. */
 export function glass(bend = 0.05, tint = '#ffffff', body = 0.0, mag = 0, pane = false): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
+  return paintable({
     vertexShader: VERT, transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: { ...shared, uBend: { value: bend }, uTint: { value: new THREE.Color(tint) }, uBody: { value: body }, uMag: { value: mag }, uMid: { value: new THREE.Vector2(0.5, 0.5) } }, defines: pane ? { PANE: 1 } : {},
-    fragmentShader: /* glsl */ `${ENV}${HEAD} uniform sampler2D tBack; uniform vec2 uRes, uMid; uniform float uBend, uClear, uBody, uMag; uniform vec3 uTint;
+    fragmentShader: /* glsl */ `${ENV}${HEAD} uniform sampler2D tBack; uniform vec2 uRes, uMid; uniform float uBend, uClear, uBody, uMag; uniform vec3 uTint; ${OPEN}
     void main() {
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = sat(dot(n, v)), F = fres(nv, 0.05), rim = pow(1.0 - nv, 3.0); vec3 r = reflect(-v, n), s = seen(vP, r, 0.02, f);
       #ifndef PANE
       if (uClear > 0.5) {
         vec2 uv = gl_FragCoord.xy / uRes, o = (viewMatrix * vec4(n, 0.0)).xy * uBend * (0.25 + 0.75 * (1.0 - nv)); o.x *= uRes.y / uRes.x; o += (uv - uMid) * uMag;
-        vec3 b = vec3(texture2D(tBack, uv - o * 0.96).r, texture2D(tBack, uv - o).g, texture2D(tBack, uv - o * 1.04).b);
+        vec3 b = vec3(opened(texture2D(tBack, uv - o * 0.96).rgb).r, opened(texture2D(tBack, uv - o).rgb).g, opened(texture2D(tBack, uv - o * 1.04).rgb).b);
         gl_FragColor = vec4(min(mix(b * mix(uTint, uTint * 0.72, rim) + uBody * lit(vP, n, f), s, F) + s * 0.03, vec3(9.0)), 1.0);
         return;
       }
@@ -156,13 +189,13 @@ export function glass(bend = 0.05, tint = '#ffffff', body = 0.0, mag = 0, pane =
 
 /** A lamp that can be switched, dimmed or coloured. */
 export function lamp(color: string, on = 1): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(color) }, uOn: { value: on } }, vertexShader: VERT,
+  return paintable({ uniforms: { uC: { value: new THREE.Color(color) }, uOn: { value: on } }, vertexShader: VERT,
     fragmentShader: 'uniform vec3 uC; uniform float uOn; varying vec3 vN; void main() { gl_FragColor = vec4(uC * (0.14 + uOn * 2.2) * (0.65 + 0.35 * abs(normalize(vN).z)), 1.0); }' });
 }
 
 /** A lit screen under glass. Two pictures, so one can fade into the other. */
 export function screen(a: THREE.Texture, b: THREE.Texture): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { ...shared, tA: { value: a }, tB: { value: b }, uMix: { value: 0 }, uOn: { value: 1 }, uSheen: { value: 1 }, uVideo: { value: (b as THREE.VideoTexture).isVideoTexture ? 1 : 0 } }, vertexShader: VERT, side: THREE.DoubleSide,
+  return paintable({ uniforms: { ...shared, tA: { value: a }, tB: { value: b }, uMix: { value: 0 }, uOn: { value: 1 }, uSheen: { value: 1 }, uVideo: { value: (b as THREE.VideoTexture).isVideoTexture ? 1 : 0 } }, vertexShader: VERT, side: THREE.DoubleSide,
     fragmentShader: /* glsl */ `${ENV}${HEAD} uniform sampler2D tA, tB; uniform float uMix, uOn, uSheen, uVideo;
     void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) { gl_FragColor = vec4(vec3(0.02), 1.0); return; } vec3 b = texture2D(tB, vUv).rgb; if (uVideo > 0.5) b = mix(b / 12.92, pow((b + 0.055) / 1.055, vec3(2.4)), step(0.04045, b)); vec3 c = mix(texture2D(tA, vUv).rgb, b, uMix);
       gl_FragColor = vec4(c * uOn * mix(0.97, 0.8, uNight) + seen(vP, reflect(-v, n), 0.02, 10) * fres(dot(n, v), 0.035) * 0.55 * uSheen, 1.0); }` });
@@ -170,7 +203,7 @@ export function screen(a: THREE.Texture, b: THREE.Texture): THREE.ShaderMaterial
 
 /** A printed thing: a photo, a label, a page. Lit like the room it's in. */
 export function printed(map: THREE.Texture): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { ...shared, tMap: { value: map }, uGone: { value: 0 }, uBad: { value: 0 }, uGlow: { value: 0 } }, vertexShader: VERT, transparent: true,
+  return paintable({ uniforms: { ...shared, tMap: { value: map }, uGone: { value: 0 }, uBad: { value: 0 }, uGlow: { value: 0 } }, vertexShader: VERT, transparent: true,
     fragmentShader: /* glsl */ `${ENV}${HEAD} uniform sampler2D tMap; uniform float uGone, uBad, uGlow; float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); vec2 u = vUv; float bl = floor(u.y * 14.0) + floor(uTime * 9.0) * 7.0; u.x += uBad * (h(vec2(bl, 3.0)) - 0.5) * 0.3 * step(0.55, h(vec2(bl, 9.0))); vec4 t = texture2D(tMap, u); if (t.a < 0.5 || h(floor(vUv * 26.0)) < uGone) discard;
       t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(0.3, 0.6, 0.1))) * vec3(1.5, 0.12, 0.08), uBad * 0.85);
@@ -179,7 +212,7 @@ export function printed(map: THREE.Texture): THREE.ShaderMaterial {
 
 /** The balls. kind: 0 the message, 1 sealed in steel, 2 white, 3 bad. */
 export function ballMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { ...shared },
+  return paintable({ uniforms: { ...shared },
     vertexShader: 'attribute vec2 aKind; varying vec3 vP, vN, vO; varying vec2 vK; void main() { vK = aKind; vO = position; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */ `${ENV} varying vec3 vP, vN, vO; varying vec2 vK;
     void main() {

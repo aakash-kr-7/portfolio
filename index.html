@@ -23,13 +23,17 @@
 <header class="top">
   <a class="name" href="#top">Aakash Kumar</a>
   <nav aria-label="Sections">
-    <a href="#tower">The system</a>
-    <a href="#agent">Deep dives</a>
-    <a href="#break">Break it</a>
-    <a href="#meno">MENO</a>
-    <button class="sound" type="button" aria-pressed="false">Sound off</button>
-    <a data-link="github">GitHub</a>
-    <a data-link="resume" download>Resume</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="sections">Menu</button>
+    <div class="secs" id="sections">
+      <a href="#tower">The system</a>
+      <a href="#agent">Deep dives</a>
+      <a href="#break">Break it</a>
+      <a href="#meno">MENO</a>
+      <a href="#calls">Decisions</a>
+      <a data-link="github">GitHub</a>
+      <a data-link="resume" download>Resume</a>
+      <button class="sound" type="button">Sound: off</button>
+    </div>
     <a class="pill" data-link="email">Email me</a>
   </nav>
 </header>
@@ -38,12 +42,12 @@
 
 <section class="hero" id="top" data-ch="0">
   <div class="hero-in">
-    <h1>I started Asweare. Then I built every floor of <span class="last">it<i class="stop" aria-hidden="true"></i><span class="sr">.</span></span></h1>
+    <h1><span class="line">I started Asweare.</span> <span class="line">Then I built every floor of <span class="last">it<i class="stop" aria-hidden="true"></i><span class="sr">.</span></span></span></h1>
     <p class="role"><strong data-role-title>Full-stack and AI engineer.</strong> Asweare is a social app with a planner and an AI agent inside. I picked the problem, designed the system, shipped it to Android and run it in production on AWS.</p>
     <form class="send" autocomplete="off">
       <label class="sr" for="msg">Your message</label>
-      <input id="msg" name="msg" maxlength="80" placeholder="Type a message" enterkeyhint="send">
-      <button class="pill" type="submit">Send it down</button>
+      <input id="msg" name="msg" maxlength="80" placeholder="hey, does this actually work?" enterkeyhint="send">
+      <button class="pill" type="submit">Send<span class="wide"> it down</span></button>
     </form>
     <p class="seek">Open to internships and full-time roles in Delhi NCR.</p>
   </div>
@@ -69,23 +73,24 @@
   </div>
 </section>
 
-<section class="dive" id="agent" data-ch="2" data-steps="4" aria-labelledby="agent-h">
+<section class="dive fork" id="agent" data-ch="2" aria-labelledby="agent-h">
   <div class="panel">
-    <h2 id="agent-h">LLM evals: my AI agent lied, so I built the test that caught it.</h2>
-    <ol class="beats">
-      <li><h3>An agent with tools</h3><div><p>V plans people’s days. It has five read-only tools and one path that can change anything. If the first model fails, a second takes over, and scripted replies sit under both.</p></div></li>
-      <li><h3>“I’ve set a reminder.” It hadn’t.</h3><div><p>The reply looked perfect, and nothing was in the database. It happened in 14 of 18 near-term reminder tests. Left to choose, the model often wrote a friendly sentence instead of calling the tool.</p></div></li>
-      <li><h3>The fix</h3><div><p>A plain change request now forces a tool call on the first round. A reply that claims a change when no tool ran is rejected and retried before anyone sees it.</p></div></li>
-      <li><h3>Graded on the database, not the reply</h3><div><p>The suite is now 368 requests, each on a fresh account, checked against what really changed. Failures are weighted by severity, and a false claim costs the most.</p></div></li>
-    </ol>
-    <div class="viz cases" role="img" aria-label="Near-term reminder tests: 4 of 18 passed before the fix, 15 of 18 after."><div class="grid"></div><p><b data-pass>4 of 18</b> reminder tests pass</p></div>
-    <div class="foot"><button class="more" type="button" data-open="evals">Open the eval floor</button><button class="more" type="button" data-open="v">Open the agent floor</button></div>
+    <h2 id="agent-h">LLM tool calling: should the model decide when to act?</h2>
+    <p class="ask">Someone tells V, my AI agent, “remind me in two minutes”. V can answer, or it can call the tool that sets the reminder. Which way would you build it?</p>
+    <div class="ways" role="group" aria-label="Two ways to build it">
+      <button type="button" data-way="a" aria-pressed="false">Trust the model to call the tool</button>
+      <button type="button" data-way="b" aria-pressed="false">Make it call the tool, then check</button>
+      <button type="button" data-way="both" aria-pressed="false" class="both">Just show me what you did</button>
+    </div>
+    <div class="answer" role="status"><b>From 4 of 18 to 15 of 18.</b><p>I trusted the model first. V said “I’ve set a reminder”, and most of the time nothing was saved. Now a plain request has to call the tool, and a claim with no tool behind it is sent back.</p><p class="since">Those 18 tests ran on November 24. The suite is now 368 requests, graded on the database, not on the reply.</p></div>
+    <div class="tests" role="img" aria-label="Reminder tests that passed: 4 of 18 when the model was trusted, 15 of 18 when it had to call the tool."><span data-n="4"></span><span data-n="15"></span></div>
+    <div class="foot"><button class="more" type="button" data-open="v">Open the agent floor</button><button class="more" type="button" data-open="evals">Open the eval floor</button></div>
   </div>
 </section>
 
 <section class="dive right" id="incident" data-ch="3" data-steps="4" aria-labelledby="incident-h">
   <div class="panel">
-    <h2 id="incident-h">Denial of service: I took down my own server with 70 uploads.</h2>
+    <h2 id="incident-h">Denial of service: I&nbsp;took&nbsp;down my own server with 70 uploads.</h2>
     <ol class="beats">
       <li><h3>70 photos from nobody</h3><div><p>I’m a Certified Ethical Hacker, so I attack what I build. I sent 70 uploads at once without signing in.</p></div></li>
       <li><h3>The API ran out of memory</h3><div><p>It read each photo into memory before asking who sent it. At 896 MiB the process died, and it took every other request with it.</p></div></li>
@@ -153,19 +158,48 @@
 
 <section class="meno" id="meno" data-ch="7" aria-labelledby="meno-h">
   <div class="meno-in">
-    <h2 id="meno-h">MENO: a memory layer for AI coding tools.</h2>
-    <p class="lead">Close an AI tool and it forgets every decision you made. I built MENO so the next one already knows. It’s a working prototype that runs locally, in Python and FastAPI, with Redis for working memory.</p>
-    <div class="floors4" role="group" aria-label="MENO’s floors">
-      <button type="button" data-meno="m3" aria-pressed="false"><b>MCP server</b><span>Nine tools behind one server, for Claude Code, Copilot, Cursor and anything else that speaks MCP.</span></button>
-      <button type="button" data-meno="m2" aria-pressed="false"><b>pgvector retrieval</b><span>Similarity is half the score. Recency, confidence, context and use decide the rest.</span></button>
-      <button type="button" data-meno="m1" aria-pressed="false"><b>Knowledge graph</b><span>Memories are joined by typed edges. A search walks two steps out, so a decision brings its reasons with it.</span></button>
-      <button type="button" data-meno="m0" aria-pressed="false"><b>Decay ranking</b><span>An architecture decision has a half-life of 180 days. A bug report gets 30, and small talk gets 7.</span></button>
+    <h2 id="meno-h">MENO: project memory for coding agents.</h2>
+    <p class="lead">You settle something in one AI tool, and the next one suggests what you threw out. MENO keeps a project’s decisions in its repo, where every agent can read them. I built it with the four floors you see here. Then I took three of them out.</p>
+    <div class="floors4" role="group" aria-label="The floors of MENO’s first version">
+      <button type="button" data-meno="m3" aria-pressed="false"><b>MCP server: kept</b><span>Nine tools became five. It sets up Claude Code, Codex, VS Code and Cursor, and I’ve tested it for real in Claude Code.</span></button>
+      <button type="button" data-meno="m2" aria-pressed="false"><b>pgvector retrieval: out</b><span>Word search over plain files needs no database. In my tests it found all 16 direct questions, and 9 of 16 reworded ones.</span></button>
+      <button type="button" data-meno="m1" aria-pressed="false"><b>Knowledge graph: out</b><span>Now a new decision names the one it replaces. That’s the only link it needed.</span></button>
+      <button type="button" data-meno="m0" aria-pressed="false"><b>Decay ranking: out</b><span>Decisions used to fade, with a half-life of 180 days. But old isn’t wrong. Now each one quotes the code it rests on, and gets flagged when that code changes.</span></button>
     </div>
-    <a class="pill" data-link="meno">See the code</a>
+    <div class="links"><a class="pill" data-link="meno">See the code</a><a data-link="playground">Try it in your browser</a></div>
   </div>
 </section>
 
 <div class="took" id="took">
+<section class="stale" id="stale" aria-labelledby="stale-h">
+  <div class="stale-head">
+    <h2 id="stale-h">Stale context: change the code and see which version notices.</h2>
+    <p>MENO’s first version trusted a decision less as it got older. The current one checks the lines of code it quotes. Here are both, reading the same made-up project. The check is MENO’s real one, running in this page.</p>
+  </div>
+  <div class="lab">
+    <div class="bench">
+      <div class="src"><p class="file">src/storage.py</p><ol class="lines"></ol></div>
+      <div class="kept">
+        <p class="file">.meno/memory</p>
+        <article class="card old"><h3>Keep todos in SQLite</h3><p>Two processes write at once, and a JSON file lost writes.</p><p class="says"></p></article>
+        <article class="card new" hidden><h3>Keep todos in Postgres</h3><p>Todos are shared between two laptops, which a local file can’t do.</p><p class="says"></p><div class="relate" role="group" aria-label="How Postgres relates to SQLite"><button type="button" data-relation="replaces" aria-pressed="false">It replaces SQLite</button><button type="button" data-relation="separate" aria-pressed="false">Both are true</button></div></article>
+        <div class="slot"><p></p><button type="button">Decide on Postgres</button></div>
+        <p class="asks">Another agent asks “why sqlite?” <b></b></p>
+      </div>
+      <svg class="wires" aria-hidden="true"><defs><pattern id="doubt" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#fbf8ef"/><rect width="4.5" height="9" fill="#ff5416"/></pattern></defs></svg>
+    </div>
+    <p class="now"><b></b> <span></span></p>
+    <p class="sr aloud" role="status"></p>
+    <div class="years" role="group" aria-label="Eighteen months, seen by both versions">
+      <div class="rail"><button type="button" class="pin" data-pin="change" role="slider" aria-label="When the code changes" hidden>Code changes</button><button type="button" class="pin" data-pin="decided" role="slider" aria-label="When Postgres is decided" hidden>Postgres</button></div>
+      <div class="row"><p><b>By age</b> <span>First version</span> <span class="chips" data-age></span></p><div class="bed"></div></div>
+      <div class="row"><p><b>By evidence</b> <span>Now</span> <span class="chips" data-proof></span></p><div class="bed"></div></div>
+      <div class="rail"><button type="button" class="pin day" data-pin="day" role="slider" aria-label="The day you’re looking at"></button></div>
+      <svg class="plot" aria-hidden="true"></svg>
+    </div>
+    <div class="under"><p class="fine">Age was a fifth of the first version’s ranking score, with a half-life of 180 days. The evidence check sees that code changed. It can’t tell whether the decision is now wrong, so it asks for a look.</p><button type="button" class="more again">Start over</button></div>
+  </div>
+</section>
 <section class="live" id="live" aria-labelledby="live-h">
   <div class="copy">
     <h2 id="live-h">Asweare is live.</h2>
@@ -183,14 +217,34 @@
   <p class="fine">Recorded on Android with made-up people.</p>
 </section>
 
-<section class="calls" aria-labelledby="calls-h">
-  <h2 id="calls-h">Calls I made</h2>
-  <dl>
-    <div><dt>I deleted the levels.</dt><dd>Asweare had XP, levels and titles. I took them out of the app, the API and the database before the pilot, because friends shouldn’t come with a score.</dd></div>
-    <div><dt>I hid the follower counts.</dt><dd>No public totals, no popularity ranking, no streaks to feel guilty about. The app is about people, so that’s what it shows.</dd></div>
-    <div><dt>I capped the AI bill before anyone used it.</dt><dd>All the AI in the app can spend $3 a day. After that the assistant rests until tomorrow, and the planner carries on without it.</dd></div>
-    <div><dt>I opened the door slowly.</dt><dd>The first pilot has room for around 50 people. I read every request myself, and every bug report comes to my console.</dd></div>
-  </dl>
+<section class="calls" id="calls" aria-labelledby="calls-h">
+  <h2 id="calls-h">Product decisions: undo one and see why I made it.</h2>
+  <div class="calls-in">
+    <ul class="undo">
+      <li><div><h3>I deleted the levels.</h3><button type="button" data-call="levels">Undo<span class="sr">: I deleted the levels</span></button></div><p>Asweare had XP, levels and titles. I took them out of the app, the API and the database before the pilot, because friends shouldn’t come with a score.</p></li>
+      <li><div><h3>I hid the follower counts.</h3><button type="button" data-call="counts">Undo<span class="sr">: I hid the follower counts</span></button></div><p>No public totals, no popularity ranking, no streaks to feel guilty about. The app is about people, so that’s what it shows.</p></li>
+      <li><div><h3>I capped the AI bill before anyone used it.</h3><button type="button" data-call="cap">Undo<span class="sr">: I capped the AI bill before anyone used it</span></button></div><p>All the AI in the app can spend $3 a day. After that the assistant rests until tomorrow, and the planner carries on without it.</p></li>
+      <li><div><h3>I opened the door slowly.</h3><button type="button" data-call="door">Undo<span class="sr">: I opened the door slowly</span></button></div><p>The first pilot has room for around 50 people. I read every request myself, and every bug report comes to my console.</p></li>
+    </ul>
+    <figure class="stage-box">
+      <div class="stage" hidden aria-hidden="true">
+        <canvas class="crowd"></canvas>
+        <div class="mock"><div class="mock-in">
+          <div class="mock-me"><b>Today</b><span class="mock-level">Level 3, The Finisher</span><span class="mock-xp"><s></s>3,450 of 9,000 XP</span></div>
+          <div class="mock-task"><u></u><p>Lab record<small>Done at 4:52 pm</small></p><em class="mock-xp">+50 XP</em></div>
+          <h4>Your people</h4>
+          <ol class="mock-people">
+            <li data-recent="1" data-rank="3" style="--c:#9fc6dd"><u>K</u><p>Kabir<small>Bunked the last lecture</small></p><i>37 followers</i></li>
+            <li data-recent="2" data-rank="1" style="--c:#f0a9b0"><u>R</u><p>Riya<small>Page 41. Marigolds</small></p><i>1,284 followers</i></li>
+            <li data-recent="3" data-rank="2" style="--c:#f0bf3c"><u>I</u><p>Ira<small>Made something</small></p><i>612 followers</i></li>
+          </ol>
+          <div class="mock-bill"><p>AI bill today<small class="stopped">Stopped until tomorrow</small><small class="running">Still going</small></p><strong data-bill>$3.00</strong></div>
+        </div><div class="tape"></div></div>
+        <div class="shelf"></div>
+      </div>
+      <figcaption><p class="stage-says" role="status">This is how it shipped.</p><p class="fine">The people and the numbers are made up. The points and the title are the ones I deleted.</p></figcaption>
+    </figure>
+  </div>
 </section>
 
 <section class="also" aria-labelledby="also-h">
@@ -210,9 +264,10 @@
     <p class="lead">I’m in my final year of computer science at Bennett University. I’m looking for a team with a hard problem and room to own it, as an intern or full time, in Delhi NCR.</p>
     <p>I build with AI agents. I decide the architecture and the trade-offs, everything they write gets tested, and what doesn’t hold up gets thrown out. Ask me about any floor.</p>
     <div class="links">
-      <a class="pill" data-link="email" data-email-text></a>
+      <a class="pill" data-link="email" data-email-text></a><button class="copier" type="button"><span>Copy</span><span aria-hidden="true">Copied</span></button><span class="sr" role="status" data-copied></span>
       <a data-link="linkedin">LinkedIn</a><a data-link="github">GitHub</a><a data-link="asweare">asweare.app</a><a data-link="resume" download>Resume</a>
     </div>
+    <p class="carry" hidden>You sent “<b></b>” through all eleven floors. <a>Now send it to me for real</a></p>
     <p class="credit">Photo of chai by Amit Sharma, Pexels</p>
   </div>
 </section>

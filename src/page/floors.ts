@@ -24,7 +24,7 @@ export const FLOORS_DOWN: Floor[] = [
 
 export const ROLES: Record<Role | 'all', { title: string; stack: string }> = {
   all: { title: 'Full-stack and AI engineer.', stack: '' },
-  ai: { title: 'AI engineer.', stack: 'Tool calling, structured output, guardrails, evals, provider failover. MCP, RAG and pgvector are in MENO, next door.' },
+  ai: { title: 'AI engineer.', stack: 'Tool calling, structured output, guardrails, evals, provider failover. MENO, next door, adds an MCP server. Its first version ran on pgvector and a knowledge graph.' },
   backend: { title: 'Backend engineer.', stack: 'TypeScript, Node.js, Python, PostgreSQL, SQS, WebSockets, OAuth, AES-256-GCM.' },
   mobile: { title: 'Mobile and frontend engineer.', stack: 'Flutter, Dart, Kotlin, React, TypeScript, GLSL. This page is TypeScript, Three.js and WebGL.' },
   cloud: { title: 'Cloud and DevOps engineer.', stack: 'AWS CDK, ECS, Fargate, RDS, SQS, CloudFront, CloudWatch, Docker, GitHub Actions.' },

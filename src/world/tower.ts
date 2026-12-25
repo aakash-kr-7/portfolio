@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Api, Cloud, Evals, Live, Meno, Queues, Rack, Ship, type Kit } from './floors';
+import { Fork, type ForkSound } from './fork';
 import { AT, back, clamp, CUP, io, Journey, pulse, R, RS, seg, Trip, type Pose } from './journey';
 import { ballMaterial, enamel, FLOORS, FLOOR_Y, FULL, glass, lamp, MAX_BALLS, printed, shared, solid, Y, type FloorName, type Maps } from './light';
 import { Chat, Phone, slab } from './phone';
@@ -9,7 +10,7 @@ import { rails, type PathFile, type Rails } from './rails';
 
 export type Mode = 'idle' | 'trip' | 'break' | 'meno';
 export type Attack = 'server' | 'flood' | 'photo' | 'ai' | 'steal' | 'leave';
-export type Sound = 'door' | 'press' | 'store' | 'bell' | 'whoosh' | 'pop' | 'refuse' | 'crunch' | 'off' | 'on' | 'hop';
+export type Sound = 'door' | 'press' | 'store' | 'bell' | 'whoosh' | 'pop' | 'refuse' | 'crunch' | 'off' | 'on' | 'hop' | ForkSound;
 /** A floor, or one of MENO's four, counted from the ground: m0 to m3. */
 export type Focus = Exclude<FloorName, 'meno'> | 'm0' | 'm1' | 'm2' | 'm3';
 /** What the page wants the machine to be doing. Everything here eases into place by itself. */
@@ -17,9 +18,9 @@ export interface Stage {
   mode: Mode; /** where the followed message should get to, in seconds of its trip */ want: number; focus: Focus | null;
   /** share of eval cases passing */ share: number; /** uploads: 1 they get in, 2 they're turned away */ flood: 0 | 1 | 2; dark: boolean;
   cloud: { up: number; load: number; gone: number }; repeats: boolean; slow: boolean; tools: boolean; /** which way V answers */ brain: 0 | 1 | 2;
-  /** brightness of each floor's lamps, against its usual */ glow: number[] | null;
+  /** brightness of each floor's lamps, against its usual */ glow: number[] | null; /** the decision in front of V: see fork.ts */ fork: boolean;
 }
-export const REST: Stage = { mode: 'idle', want: 0, focus: null, share: 0.83, flood: 0, dark: false, cloud: { up: 0, load: 0, gone: 0 }, repeats: false, slow: false, tools: false, brain: 0, glow: null };
+export const REST: Stage = { mode: 'idle', want: 0, focus: null, share: 0.83, flood: 0, dark: false, cloud: { up: 0, load: 0, gone: 0 }, repeats: false, slow: false, tools: false, brain: 0, glow: null, fork: false };
 interface Free { p: THREE.Vector3; v: THREE.Vector3; r: number; kind: number; life: number; spin: number }
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q0 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = new THREE.Vector3(), ZAX = new THREE.Vector3(0, 0, 1), YAX = new THREE.Vector3(0, 1, 0);
@@ -31,7 +32,7 @@ export class Tower {
   private yours = new Chat('you'); private theirs = new Chat('friend'); private path!: PathFile; private pose: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 }; private pose2: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 };
   private balls!: THREE.InstancedMesh; private aKind!: THREE.InstancedBufferAttribute; private n = 0; private near: THREE.Vector4[] = [];
   private shellA!: THREE.Mesh; private shellB!: THREE.Mesh; private capsule = new THREE.Group(); private band!: THREE.Mesh; private bandTex!: THREE.CanvasTexture; private bandKey = ''; private tiles: THREE.Mesh[] = []; private tags: THREE.Mesh[] = []; private drawer = new THREE.Group(); private V = new THREE.Group();
-  private api!: Api; private evals!: Evals; private queues!: Queues; private live!: Live; private cloud!: Cloud; private ship!: Ship; private meno!: Meno; private rack!: Rack;
+  private api!: Api; private evals!: Evals; private queues!: Queues; private live!: Live; private cloud!: Cloud; private ship!: Ship; private meno!: Meno; private rack!: Rack; fork!: Fork;
   private free: Free[] = []; private clock = 0; private speed = 1; private was = 0; private swing = 0; private swingV = 0; private hop = 0; private blink = 2; private pull = 0; private valves = [1, 0.3, 0.12]; private fuse = 1; private open = 0; private look = 0;
   private pocketKind = new Uint8Array(22).fill(1); private pocketSize = new Float32Array(22).fill(1); private lost = new Uint8Array(22); private shred = 0; private poured = 0; private queue: number[] = []; private rep = 0; private power: { t: number } | null = null;
   attacking: { a: Attack; t: number; said: number; n: number } | null = null;
@@ -83,6 +84,7 @@ export class Tower {
     ['Location', 'Time', 'Device'].forEach((s) => { const m = this.sign(s, s.length > 6 ? 0.56 : 0.44, 0.17, '#e2a24a', '#17181d'); this.tags.push(m); this.root.add(m); });
     const kit: Kit = { root: this.root, part: this.part, lamps: this.lamps, spots: this.path.spots, rails: this.rails, pivot: (id) => this.path.pivots[id], put: (...a) => this.put(...a), sign: (...a) => this.sign(...a) };
     this.api = new Api(kit); this.evals = new Evals(kit); this.queues = new Queues(kit); this.live = new Live(kit); this.cloud = new Cloud(kit); this.ship = new Ship(kit); this.meno = new Meno(kit); this.rack = new Rack(kit);
+    this.fork = new Fork(kit); this.root.add(this.fork.root); this.fork.onSound = (s, i) => this.onSound(s, i); this.fork.onClaim = () => { this.hop = 1; };
   }
   private sign(s: string, w: number, h: number, bg: string, ink: string): THREE.Mesh {
     const c = document.createElement('canvas'); c.height = 128; c.width = Math.round(128 * w / h); const g = c.getContext('2d')!; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, 128); } g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${bg ? 82 : 92}px "Mona Sans Variable", sans-serif`; const k = Math.min(1, (c.width - 24) / g.measureText(s).width); g.setTransform(k, 0, 0, k, c.width / 2, 66); g.fillText(s, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -127,7 +129,7 @@ export class Tower {
       const o = J.at(t, this.pose); if (!o.shown || (i >= IDLE && !trip && t > AT.exit)) continue; const o2 = J.at(t - 0.02, this.pose2), fast = v1.copy(o.p).sub(o2.p).divideScalar(0.02).multiplyScalar(trip ? clamp(Math.abs(tau - this.was) / Math.max(dt, 0.001), 0, 2.2) : 1);
       this.put(o.p, o.r, o.kind, o.spin, t > AT.down ? Math.exp(-(t - AT.down) * 1.6) : 0, true, fast.length() > 4 ? fast.clone() : null); if (i === 0) this.hero.copy(o.p); if ((t > AT.deck && t < AT.hole) || (t > AT.api && t < AT.apiEnd) || (t > AT.seal && t < AT.lip) || (t > AT.out && t < AT.exit)) rolling = 1;
     }
-    this.onRoll(trip ? Math.min(3, Math.abs(tau - this.was) / Math.max(dt, 0.001) * rolling * 1.6) : rolling * 1.2);
+    this.onRoll(S.fork ? this.fork.speed : trip ? Math.min(3, Math.abs(tau - this.was) / Math.max(dt, 0.001) * rolling * 1.6) : rolling * 1.2);
 
     // --- the lock
     for (let i = 0; i < 3; i++) { let k = 0; for (const t of times) k = Math.max(k, J.pin(i, t)); P[`pin${i}`].position.y = this.path.pivots[`pin${i}`][1] + k * 0.34; P[`pin${i}`].scale.y = 0.88 + i * 0.05; const u = this.lamps[`lamp_pin${i}`].uniforms; u.uOn.value = 0.12 + clamp(k) * 1.1; (u.uC.value as THREE.Color).set(k > 0.5 ? '#7dffb0' : '#ffb03a'); if (crossed(AT.pins[i] + 0.2)) this.onSound('door'); }
@@ -150,7 +152,7 @@ export class Tower {
     let brain: number = S.brain, fuse = 0.75; if (F === 'v') brain = Math.floor((this.clock / 2.6) % 3); if (A?.a === 'ai') brain = A.t < 3 ? 0 : A.t < 7 ? 1 : A.t < 13 ? 2 : 0; const want = [[1.15, 0.22, 0.1], [0, 1.15, 0.1], [0, 0, 1.2]][brain];
     for (let i = 0; i < 3; i++) { this.valves[i] += (want[i] - this.valves[i]) * Math.min(1, dt * (want[i] < this.valves[i] ? 9 : 3.4)); this.lamps[`lamp_valve${i}`].uniforms.uOn.value = Math.max(0, this.valves[i] * (0.94 + 0.06 * Math.sin(now * 21 + i * 9))); } this.fuse += (fuse - this.fuse) * Math.min(1, dt * 16); this.lamps.lamp_fuse.uniforms.uOn.value = this.fuse;
     const lift = this.rack.step(dt * this.speed, F === 'v' || S.tools ? 1 : 0); this.hop = Math.max(0, this.hop - dt * 2); const h = Math.sin(this.hop * Math.PI); this.V.position.y = Y.v + 0.36 + h * 0.4 + lift * 0.05 + Math.sin(now * 1.7) * 0.012; this.V.scale.set(1 + Math.sin(this.hop * 6.28) * 0.05, 1 - Math.sin(this.hop * 6.28) * 0.07, 1); this.V.rotation.z = Math.sin(now * 1.1) * 0.02 - lift * 0.05; this.blink -= dt; if (this.blink < -0.13) this.blink = 2 + Math.random() * 3; for (const n of ['v_eye0', 'v_eye1']) P[n].scale.y = this.blink < 0 ? 0.12 : 1; P.v_key.rotation.z = now * (want[2] > 1 ? 6 : 0.5);
-    this.evals.step(dt * this.speed, S.share, F === 'evals' ? 1.25 : 1);
+    this.fork.step(dt, S.fork); this.evals.step(dt * this.speed, S.fork ? this.fork.share : S.share, F === 'evals' ? 1.25 : 1);
 
     // --- the wheel
     let steps: number, stored: boolean; if (trip) { steps = io(seg(tau, AT.turn, AT.turned)); stored = tau >= AT.stored; } else { const x = (this.clock - AT.turn) / GAP + 40, f = (x - Math.floor(x)) * GAP; steps = Math.floor(x) + io(seg(f, 0, AT.turned - AT.turn)); stored = f > GAP - (AT.turn - AT.stored); }

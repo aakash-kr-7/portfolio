@@ -2,6 +2,8 @@
 
 Researched December 25, 2026, and built the same day as version 7. See [BUILD_STATUS.md](BUILD_STATUS.md) for what's there and what isn't. The scale claim changed from 100,000 users to "designed for 10,000", which the records support. Every Asweare fact was checked in the private repo; the file or record is named so it can be checked again.
 
+> **MENO was rebuilt on December 25, 2026** without pgvector, the graph, decay, FastAPI or Redis. Wherever this page counts on MENO for those, they're true only in the past tense.
+
 ## 1. What the evidence says
 
 Strong evidence first. Advice blogs were read but are marked as advice.
