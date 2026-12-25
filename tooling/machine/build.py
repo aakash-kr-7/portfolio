@@ -1,0 +1,641 @@
+"""The stack: Asweare as an eleven-floor tower of working machines, one floor for each part of the system, and MENO as a second one beside it.
+
+Models every part, bakes three light maps in colour (key light, sky, night lamps), renders what each floor looks like from
+the inside so steel and glass have something true to reflect, and writes the ball's path as data.
+Python 3.11, `pip install bpy==4.5.4 pillow numpy fonttools brotli skia-pathops`. An NVIDIA card helps a lot.
+
+    python build.py look full     # one path-traced picture, to judge the shapes: full, or a floor's name
+    python build.py export        # raw.glb + path.json
+    python build.py bake key 3072 200    # one light map: key, sky or lamp (same geometry, same UVs as export)
+    python build.py probe day     # reflections, day or night
+
+Blender is z-up with the viewer at -y. One unit is about ten centimetres. The ball's radius is 0.2, or 0.26 once it's sealed.
+"""
+import bpy, bmesh, math, json, os, sys, random
+from mathutils import Vector, Matrix, Euler
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, 'out'); os.makedirs(OUT, exist_ok=True)
+R, RS = .2, .26             # the ball, and the ball inside its steel shell
+SET, MOVERS = [], []        # painted parts that stand still, painted parts that move (both get baked light)
+STEEL, LABELS, OTHER, PROXY = [], [], [], []   # metal, lettering, glass and lamps, and stand-ins that only cast shadows
+mats = {}; ROOM = '#9fb9b4'
+PALETTE = {'cream': '#ece5d6', 'butter': '#f0bf3c', 'sky': '#9fc6dd', 'green': '#1c5244', 'pink': '#f0a9b0', 'wine': '#64142a', 'black': '#17181d', 'orange': '#ff5416', 'slate': '#33424a', 'mint': '#a9d0bb'}
+#            the floor each thing stands on, from the ground up
+Z = {'ship': .5, 'cloud': 4.2, 'live': 7.7, 'db': 11.7, 'queue': 17.1, 'evals': 21.3, 'v': 25.0, 'seal': 28.7, 'api': 32.7, 'door': 36.4, 'phone': 40.1}
+H = {'ship': 3.24, 'cloud': 3.04, 'live': 3.54, 'db': 4.94, 'queue': 3.74, 'evals': 3.24, 'v': 3.24, 'seal': 3.54, 'api': 3.24, 'door': 3.24}
+W, D, LANE = 7.4, 4.3, -.95  # the tower's width and depth, and how far forward the ball runs
+
+def lin(h):
+    h = h.lstrip('#'); return tuple((c/12.92 if c <= .04045 else ((c+.055)/1.055)**2.4) for c in (int(h[i:i+2], 16)/255 for i in (0, 2, 4)))
+
+def material(name, color, metal=0., rough=.5, emit=0., trans=0., coat=0.):
+    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF'].inputs; c = lin(color)
+    b['Base Color'].default_value = (*c, 1); b['Metallic'].default_value = metal; b['Roughness'].default_value = rough
+    b['Transmission Weight'].default_value = trans; b['Coat Weight'].default_value = coat
+    if emit: b['Emission Color'].default_value = (*c, 1); b['Emission Strength'].default_value = emit
+    mats[name] = m; return m
+
+def setup():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene; s.render.engine = 'CYCLES'
+    try:
+        p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
+        for d in p.devices: d.use = d.type == 'OPTIX'
+        s.cycles.device = 'GPU'
+    except Exception as e: print('no gpu', e)
+    s.cycles.use_denoising = True; s.cycles.max_bounces = 8; s.cycles.diffuse_bounces = 5
+    for n, c in PALETTE.items(): material(n, c, rough=.4, coat=.5)
+    material('room', ROOM, rough=.7); material('steel', '#d8dadf', metal=1, rough=.14); material('brass', '#e2a24a', metal=1, rough=.2); material('glass', '#ffffff', rough=.02, trans=1)
+    material('label', '#ffffff', rough=.6); material('screen', '#e9ecf2', rough=.2); material('lamp', '#ffb55a', emit=3)
+    return s
+
+def add(me_or_bm, name, mat, bucket, loc=(0, 0, 0), smooth=True):
+    if isinstance(me_or_bm, bmesh.types.BMesh):
+        me = bpy.data.meshes.new(name); bmesh.ops.recalc_face_normals(me_or_bm, faces=me_or_bm.faces); me_or_bm.to_mesh(me); me_or_bm.free()
+    else: me = me_or_bm
+    for p in me.polygons: p.use_smooth = smooth
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); o.location = loc
+    o.data.materials.append(mats[mat]); bucket.append(o); return o
+
+def finish(o, bevel=.07, seg=3, angle=35):
+    """Rounded edges, applied, with clean shading."""
+    if bevel:
+        b = o.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = seg; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(angle); b.harden_normals = False
+    w = o.modifiers.new('w', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60
+    bpy.context.view_layer.objects.active = o
+    for x in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=x.name)
+    return o
+
+def box(name, c, size, mat='cream', bucket=None, bevel=.07, rot=(0, 0, 0), seg=3):
+    """c is the middle of the bottom face."""
+    bucket = SET if bucket is None else bucket
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); w, d, h = size
+    bmesh.ops.scale(bm, vec=size, verts=bm.verts); bmesh.ops.translate(bm, vec=(0, 0, h/2), verts=bm.verts)
+    o = add(bm, name, mat, bucket, c); o.rotation_euler = rot; return finish(o, bevel, seg)
+
+def tower(name, c, size, joints=(), bevel=.07, plinth=.3):
+    """A column of stacked blocks on a coloured foot. joints: heights where one block meets the next."""
+    w, d, h = size; x, y, z = c; edges = [plinth, *joints, h]
+    if plinth: box(name+'_foot', (x, y, z), (w+.09, d+.09, plinth), 'pale', bevel=.045)
+    for i, (a, b) in enumerate(zip(edges, edges[1:])): box(f'{name}_{i}', (x, y, z+a), (w, d, b-a), bevel=bevel if b-a > .5 else .04)
+
+def screw(x, y, z, r=.05, turn=.6):
+    """A slotted screw head facing the viewer."""
+    a = cyl('screw', (x, y, z), r, .035, 'steel', [], .01, 'y', 20); cut(a, [raw_box((x, y-.018, z), (r*2.4, .02, .016))]); a.rotation_euler = (0, turn, 0); STEEL.append(a)
+
+def cyl(name, c, r, h, mat='cream', bucket=None, bevel=.05, axis='z', seg=64, r2=None):
+    bucket = SET if bucket is None else bucket
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h)
+    if axis == 'z': bmesh.ops.translate(bm, vec=(0, 0, h/2), verts=bm.verts)
+    if axis == 'y': bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.pi/2, 3, 'X'), verts=bm.verts)
+    if axis == 'x': bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.pi/2, 3, 'Y'), verts=bm.verts)
+    return finish(add(bm, name, mat, bucket, c), bevel)
+
+def cut(o, tools):
+    bpy.context.view_layer.update()
+    for t in tools:
+        m = o.modifiers.new('c', 'BOOLEAN'); m.object = t; m.operation = 'DIFFERENCE'; m.solver = 'EXACT'
+        bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
+        bpy.data.objects.remove(t, do_unlink=True)
+    return o
+
+def raw_box(c, size):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=size, verts=bm.verts)
+    return add(bm, 'cut', 'cream', [], c, False)
+def raw_cyl(c, r, h, axis='x', seg=64):
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=h)
+    if axis == 'y': bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.pi/2, 3, 'X'), verts=bm.verts)
+    if axis == 'x': bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.pi/2, 3, 'Y'), verts=bm.verts)
+    return add(bm, 'cut', 'cream', [], c, False)
+
+def prism(name, pts, depth, mat, bucket, loc, bevel=.05, seg=3):
+    """A flat outline in x/z, given depth along y (front at -depth/2)."""
+    bm = bmesh.new(); a = [bm.verts.new((x, -depth/2, z)) for x, z in pts]; b = [bm.verts.new((x, depth/2, z)) for x, z in pts]; n = len(pts)
+    bm.faces.new(a); bm.faces.new(list(reversed(b)))
+    for i in range(n): bm.faces.new((a[i], b[i], b[(i+1) % n], a[(i+1) % n]))
+    return finish(add(bm, name, mat, bucket, loc), bevel, seg)
+
+def rrect(w, h, r, seg=10):
+    pts = []
+    for cx, cy, a0 in ((w/2-r, h/2-r, 0), (-w/2+r, h/2-r, 90), (-w/2+r, -h/2+r, 180), (w/2-r, -h/2+r, 270)):
+        for i in range(seg+1):
+            a = math.radians(a0+90*i/seg); pts.append((cx+r*math.cos(a), cy+r*math.sin(a)))
+    return pts
+
+def smooth_path(pts, step=.08):
+    """Centripetal Catmull-Rom through the points, then even spacing."""
+    P = [Vector(p) for p in pts]; P = [P[0]*2-P[1]]+P+[P[-1]*2-P[-2]]; out = []
+    for i in range(1, len(P)-2):
+        p0, p1, p2, p3 = P[i-1:i+3]
+        t0 = 0; t1 = t0+max((p1-p0).length, 1e-4)**.5; t2 = t1+max((p2-p1).length, 1e-4)**.5; t3 = t2+max((p3-p2).length, 1e-4)**.5
+        for k in range(40):
+            t = t1+(t2-t1)*k/40
+            a1 = p0*((t1-t)/(t1-t0))+p1*((t-t0)/(t1-t0)); a2 = p1*((t2-t)/(t2-t1))+p2*((t-t1)/(t2-t1)); a3 = p2*((t3-t)/(t3-t2))+p3*((t-t2)/(t3-t2))
+            b1 = a1*((t2-t)/(t2-t0))+a2*((t-t0)/(t2-t0)); b2 = a2*((t3-t)/(t3-t1))+a3*((t-t1)/(t3-t1))
+            out.append(b1*((t2-t)/(t2-t1))+b2*((t-t1)/(t2-t1)))
+    out.append(P[-2]); even = [out[0]]; acc = 0
+    total = sum((b-a).length for a, b in zip(out, out[1:])); n = max(2, round(total/step)); want = total/n; run = 0; j = 1
+    for a, b in zip(out, out[1:]):
+        L = (b-a).length
+        while run+L >= want*j-1e-6 and j <= n:
+            even.append(a.lerp(b, (want*j-run)/L if L else 0)); j += 1
+        run += L
+    if len(even) < n+1: even.append(out[-1])
+    return even
+
+def tube(name, pts, r, mat, bucket, seg=8, caps=True):
+    bm = bmesh.new(); rings = []; up = Vector((0, 0, 1)); prev = None
+    for i, p in enumerate(pts):
+        t = (pts[min(i+1, len(pts)-1)]-pts[max(i-1, 0)]).normalized()
+        u = prev-t*prev.dot(t) if prev else t.cross(up if abs(t.z) < .95 else Vector((0, 1, 0)))
+        u.normalize(); prev = u; v = t.cross(u)
+        rings.append([bm.verts.new(p+(u*math.cos(a)+v*math.sin(a))*r) for a in (math.tau*k/seg for k in range(seg))])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(seg): bm.faces.new((a[k], a[(k+1) % seg], b[(k+1) % seg], b[k]))
+    if caps: bm.faces.new(rings[0]); bm.faces.new(list(reversed(rings[-1])))
+    return add(bm, name, mat, bucket)
+
+FONT = None
+def label(text, loc, size=.3, rot=(math.pi/2, 0, 0), align='CENTER', depth=.012, bucket=None, ink=False):
+    global FONT
+    if FONT is None: FONT = bpy.data.fonts.load(os.path.join(HERE, 'out', 'label.ttf'))
+    c = bpy.data.curves.new('t', 'FONT'); c.body = text; c.font = FONT; c.size = size; c.extrude = depth; c.align_x = align; c.align_y = 'CENTER'; c.resolution_u = 3
+    o = bpy.data.objects.new('label_'+text, c); bpy.context.collection.objects.link(o); o.location = loc; o.rotation_euler = rot
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.convert(target='MESH'); o = bpy.context.object
+    o.data.materials.clear(); o.data.materials.append(mats['black' if ink else 'label']); (LABELS if bucket is None else bucket).append(o); return o
+
+def origin(o, at):
+    d = Vector(at)-o.location; o.data.transform(Matrix.Translation(-d)); o.location = at
+
+def join(a, b, keep_mats=False):
+    """b's mesh becomes part of a (world positions)."""
+    bpy.context.view_layer.update(); bm = bmesh.new(); bm.from_mesh(a.data); n = len(a.data.materials)
+    me = b.data.copy(); me.transform(a.matrix_world.inverted()@b.matrix_world); idx = 0
+    if keep_mats or (b.data.materials and b.data.materials[0] != a.data.materials[0]):
+        m = b.data.materials[0]; names = [x.name for x in a.data.materials]
+        if m.name in names: idx = names.index(m.name)
+        else: a.data.materials.append(m); idx = n
+    k = len(bm.faces); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    for f in bm.faces[k:]: f.material_index = idx
+    bm.to_mesh(a.data); bm.free(); bpy.data.objects.remove(b, do_unlink=True)
+
+def ring(name, p, t, r, thick):
+    bm = bmesh.new(); u = t.cross(Vector((0, 0, 1)) if abs(t.z) < .9 else Vector((0, 1, 0))).normalized(); v = t.cross(u); N, M = 28, 6; g = []
+    for i in range(N):
+        a = math.tau*i/N; d = u*math.cos(a)+v*math.sin(a); g.append([bm.verts.new(p+d*(r+thick*math.cos(b))+t*(thick*1.6*math.sin(b))) for b in (math.tau*j/M for j in range(M))])
+    for i in range(N):
+        for j in range(M): bm.faces.new((g[i][j], g[(i+1) % N][j], g[(i+1) % N][(j+1) % M], g[i][(j+1) % M]))
+    add(bm, name, 'steel', STEEL)
+
+# ------------------------------------------------------------------------------------------------ pieces the floors are made of
+
+def plate(name, c, size, r, mat, bevel=.08, holes=(), hole_r=.36, seg=3):
+    """A slab with round corners seen from above. c is the middle of its top."""
+    w, d, h = size; bm = bmesh.new(); pts = rrect(w, d, r, 12); a = [bm.verts.new((x, y, 0)) for x, y in pts]; b = [bm.verts.new((x, y, -h)) for x, y in pts]; n = len(pts)
+    bm.faces.new(a); bm.faces.new(list(reversed(b)))
+    for i in range(n): bm.faces.new((a[i], a[(i+1) % n], b[(i+1) % n], b[i]))
+    o = add(bm, name, mat, SET, c); cut(o, [raw_cyl((x, y, c[2]-h/2), hole_r, h*3, 'z', 48) for x, y in holes]); return finish(o, bevel, seg, 40)
+
+def torus(name, c, r, t, mat, bucket=None, axis='z', N=48, M=10, squash=1.):
+    bm = bmesh.new(); g = [[bm.verts.new(((r+t*math.cos(b))*math.cos(a), (r+t*math.cos(b))*math.sin(a), t*math.sin(b)*squash)) for b in (math.tau*j/M for j in range(M))] for a in (math.tau*i/N for i in range(N))]
+    for i in range(N):
+        for j in range(M): bm.faces.new((g[i][j], g[(i+1) % N][j], g[(i+1) % N][(j+1) % M], g[i][(j+1) % M]))
+    if axis == 'y': bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.pi/2, 3, 'X'), verts=bm.verts)
+    if axis == 'x': bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.pi/2, 3, 'Y'), verts=bm.verts)
+    return add(bm, name, mat, STEEL if bucket is None else bucket, c)
+
+def lathe(name, c, prof, mat, bucket, N=64):
+    """A turned part: (radius, height) pairs from the bottom up."""
+    bm = bmesh.new(); g = [[bm.verts.new((r*math.cos(a), r*math.sin(a), h)) for r, h in prof] for a in (math.tau*i/N for i in range(N))]
+    for i in range(N):
+        for j in range(len(prof)-1): bm.faces.new((g[i][j], g[(i+1) % N][j], g[(i+1) % N][j+1], g[i][j+1]))
+    for k in (0, -1):
+        if prof[k][0] > 1e-3: bm.faces.new([g[i][k] for i in range(N)])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); o = add(bm, name, mat, bucket, c); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.shade_smooth_by_angle(angle=math.radians(42)); return o
+
+def gear(name, c, r, teeth, th, mat, bucket, hub=True, spokes=0, tooth=.13):
+    """A gear facing the viewer, its middle at c."""
+    pts = []
+    for k in range(teeth):
+        for f, rr in ((-.36, r-tooth), (-.2, r), (.2, r), (.36, r-tooth)):
+            a = math.tau*(k+f)/teeth; pts.append((rr*math.cos(a), rr*math.sin(a)))
+    o = prism(name, pts, th, mat, bucket, c, .012, 1); rim = r-tooth-.16
+    if spokes:
+        tools = []
+        for k in range(spokes): a = math.tau*(k+.5)/spokes; q = rim*.62; tools.append(raw_cyl((c[0]+q*math.cos(a), c[1], c[2]+q*math.sin(a)), rim*.27, th*3, 'y', 32))
+        cut(o, tools)
+    if hub: h = cyl('hub', c, r*.2, th*1.9, 'steel' if mat == 'brass' else 'cream', [], .015, 'y', 32); join(o, h, True)
+    return o
+
+def spring(name, x, y, z0, z1, r, turns=6, t=.022):
+    n = turns*16; return tube(name, [Vector((x+r*math.cos(math.tau*i/16), y+r*math.sin(math.tau*i/16), z0+(z1-z0)*i/n)) for i in range(n+1)], t, 'brass', OTHER, 6)
+
+def sphere(name, c, r, mat, bucket, N=32):
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=N, v_segments=N//2, radius=r); return add(bm, name, mat, bucket, c)
+
+def floor(key, slab, trim, wall, h, holes=(), ribs=0, col=None):
+    """The slab, the coloured plate under it, the back wall and the corner columns."""
+    z = Z[key]; plate(key, (0, 0, z), (W, D, .3), .55, slab, .07, holes); plate(key+'_trim', (0, 0, z-.3), (W-.36, D-.36, .15), .45, trim, .04, holes, .4)
+    for x, y in holes: torus(f'collar{key}{x}', (x, y, z+.0), .4, .055, 'brass')
+    if not h: return
+    box(key+'_wall', (0, 1.62, z), (W-1.5, .24, h), wall, bevel=.04)
+    for k in range(ribs): x = -(W-1.9)/2+(W-1.9)*(k+.5)/ribs; box(f'{key}_rib{k}', (x, 1.48, z+.12), ((W-1.9)/ribs*.55, .1, h-.24), wall, bevel=.035, seg=2)
+    for s in (-1, 1):
+        x = s*(W/2-.46); cyl(f'{key}_col{s}', (x, 1.42, z), .33, h, col or trim, bevel=.03)
+        for q in (.1, h-.1): torus(f'{key}_band{s}{q}', (x, 1.42, z+q), .345, .04, 'brass')
+        cyl(f'{key}_post{s}', (s*(W/2-.4), -1.72, z), .075, h, 'steel', STEEL, .0, seg=20); cyl(f'{key}_shoe{s}', (s*(W/2-.4), -1.72, z), .14, .09, 'brass', STEEL, .02, seg=28); cyl(f'{key}_cap{s}', (s*(W/2-.4), -1.72, z+h-.09), .14, .09, 'brass', STEEL, .02, seg=28)
+    box(f'lamp_{key}', (0, -1.5, z+h-.07), (W-2.2, .12, .06), 'lamp', OTHER, .02)
+
+def screw(x, y, z, r=.05, turn=.6):
+    a = cyl('screw', (x, y, z), r, .035, 'steel', [], .01, 'y', 18); cut(a, [raw_box((x, y-.018, z), (r*2.4, .02, .016))]); a.rotation_euler = (0, turn, 0); STEEL.append(a)
+
+RAILS = {}
+def rail(name, pts, r=R, posts=(), ties=True, lo=0., hi=1.):
+    """Two steel rods a ball can roll on. The points are where the ball's middle goes."""
+    P = smooth_path(pts); RAILS[name] = P; n = len(P); gauge, rr = .15, .045; drop = math.sqrt((r+rr)**2-gauge**2); up = Vector((0, 0, 1)); A, B = [], []
+    for i in range(int(lo*(n-1)), int(hi*(n-1))+1):
+        p = P[i]; t = (P[min(i+1, n-1)]-P[max(i-1, 0)]).normalized(); s = t.cross(up); s = s.normalized() if s.length > .05 else Vector((0, 1, 0)); d = s.cross(t).normalized()
+        A.append(p+s*gauge-d*drop); B.append(p-s*gauge-d*drop)
+    tube(name+'_l', A, rr, 'steel', STEEL, 12); tube(name+'_r', B, rr, 'steel', STEEL, 12)
+    for q in (A[0], B[0], A[-1], B[-1]): sphere('end', q, rr*1.35, 'brass', STEEL, 12)
+    if ties:
+        for j in range(5, len(A)-3, 8):
+            a, b = A[j], B[j]; m = (a+b)/2-Vector((0, 0, .09)); tube(f'{name}_t{j}', smooth_path([a, m+(a-b)*.22, m-(a-b)*.22, b], .04), .024, 'steel', STEEL, 6)
+    for f, foot in posts:
+        p = P[int(f*(n-1))]-Vector((0, 0, drop+.1)); tube(f'{name}_p{f}', [p, Vector((p.x, p.y, foot))], .045, 'steel', STEEL, 12); cyl(f'{name}_f{f}', (p.x, p.y, foot), .15, .07, 'brass', STEEL, .02, seg=28)
+    return P
+
+def v_body(x, y, z, s=2.1):
+    pts = [(-.33, .98), (.10, 1.02), (.23, .86), (.43, 1.0), (.41, .45), (.52, .27), (.5, .17), (.42, .14), (.36, .2), (.33, .12), (.25, .1), (.25, -.0), (.09, .0), (.09, .1), (-.10, .1), (-.10, .0), (-.26, .0), (-.26, .1), (-.35, .13), (-.38, .2), (-.45, .15), (-.52, .19), (-.52, .29), (-.40, .46)]
+    prism('v_body', [(a*s, b*s) for a, b in pts], .8, 'black', OTHER, (x, y, z), .12, 6)
+    prism('v_fold', [(a*s, b*s) for a, b in ((.12, .985), (.23, .865), (.405, .98), (.26, .66))], .03, 'orange', OTHER, (x, y-.41, z), .008, 2)
+    for i, dx in enumerate((-.13, .08)): prism(f'v_eye{i}', [(a, b) for a, b in rrect(.1*s, .24*s, .05*s, 8)], .05, 'label', OTHER, (x+dx*s, y-.4, z+.56*s), .012, 2)
+    for i in range(3): cyl(f'v_dot{i}', (x+(-.27+i*.06)*s, y-.41, z+.93*s), .034, .03, 'orange', OTHER, 0, 'y', 16)
+    k = cyl('v_key', (x+.55, y+.62, z+1.1), .05, .7, 'brass', OTHER, .005, 'y', 16)
+    for dz in (-.24, .24): r = torus('r', (x+.55, y+.98, z+1.1+dz), .2, .05, 'brass', [], 'y', 28, 10); join(k, r)
+
+# ------------------------------------------------------------------------------------------------ the tower, from the top down
+
+def dial(name, c, r, needle, face='cream'):
+    """A round gauge facing the viewer. The needle is its own part, so the page can move it."""
+    cyl(name, c, r, .12, face, axis='y', bevel=.02, seg=72); torus(name+'_rim', (c[0], c[1]-.05, c[2]), r, .05, 'brass', axis='y', N=64)
+    for k in range(9):
+        a = math.radians(210-30*k); q = r*.8; b = box(f'{name}_t{k}', (0, 0, 0), (.022 if k % 4 else .035, .012, r*.16), 'black', LABELS, 0); b.data.transform(Matrix.Translation((c[0]+q*math.cos(a), c[1]-.066, c[2]+q*math.sin(a)))@Matrix.Rotation(-(a-math.pi/2), 4, 'Y')@Matrix.Translation((0, 0, -r*.08)))
+    n = prism(needle, [(-.028, -r*.16), (.028, -r*.16), (.008, r*.7), (-.008, r*.7)], .03, 'wine', OTHER, (c[0], c[1]-.1, c[2]), .004, 1); join(n, cyl('nub', (c[0], c[1]-.12, c[2]), .06, .05, 'brass', [], .01, 'y', 24), True)
+
+def wire(name, pts, t=.022, mat='steel'):
+    """A bent rod a signal runs along. No ball rolls on it, but the page knows its shape."""
+    P = smooth_path(pts); RAILS[name] = P; tube(name+'_rod', P, t, mat, STEEL, 8); return P
+
+def handset(name, c, turn, s=1.):
+    o = prism(name, rrect(.56*s, 1.12*s, .09*s), .07, 'black', OTHER, c, .02, 2); o.rotation_euler = (0, 0, turn); return o
+
+SPOT = {}   # places the page needs to know about
+def build():
+    HL, HR = 2.75, -2.75
+    # --- the phones
+    z = Z['phone']; floor('phone', 'cream', 'butter', None, 0, [(HL, LANE)])
+    for tag, x, turn in (('a', -1.75, .16), ('b', 1.55, -.14)):
+        plate(f'foot_{tag}', (x, .45, z+.12), (2.5, 1.5, .12), .3, 'wine' if tag == 'a' else 'green', .04); st = box(f'stand_{tag}', (x, .45, z+.12), (1.5, .62, .2), 'cream', bevel=.05); st.rotation_euler = (0, 0, turn)
+        o = prism(f'proxy_{tag}', rrect(2.0, 4.3, .3), .22, 'black', PROXY, (x, .45, z+2.42), .05, 3); o.rotation_euler = (0, 0, turn)
+    rail('deck', [(-1.0, -1.12, z+.95), (-.3, -1.35, z+.82), (.7, -1.4, z+.72), (1.7, -1.25, z+.62), (2.3, -1.02, z+.55), (2.62, LANE, z+.5)], posts=((.08, z), (.62, z)))
+
+    # --- edge and authentication: a lock with three pins, open to the front so you can see it work
+    z = Z['door']; floor('door', 'cream', 'wine', 'butter', H['door'], [(HR, LANE)], 0, 'green')
+    pz = z+1.55; box('sill', (0, -.95, z), (4.5, .95, .62), 'green', bevel=.08); box('sill2', (0, -.78, z+.62), (4.2, .5, .34), 'cream', bevel=.05)
+    rail('door', [(HL, LANE, pz+.32), (2.2, LANE, pz+.2), (1.3, LANE, pz+.12), (0, LANE, pz), (-1.3, LANE, pz-.12), (-2.2, LANE, pz-.22), (HR+.12, LANE, pz-.34)], posts=((.13, z), (.88, z)))
+    bx = box('beam', (0, LANE, z+2.28), (4.4, .82, .62), 'green', bevel=.12, seg=4); cut(bx, [raw_cyl((x, LANE, z+2.6), .16, 2, 'z', 32) for x in (1.3, 0, -1.3)])
+    for x in (-1.75, 1.75): box(f'beam_leg{x}', (x, .3, z), (.5, .5, 2.9), 'wine', bevel=.08); box(f'beam_arm{x}', (x, -.2, z+2.35), (.5, 1.4, .48), 'wine', bevel=.08)
+    for i, x in enumerate((1.3, 0, -1.3)):
+        torus(f'pin_ring{i}', (x, LANE, z+2.28), .17, .04, 'brass')
+        p = cyl(f'pin{i}', (x, LANE, pz-.12*(1-i)*-1-.02), .105, 1.75, 'steel', OTHER, .03, 'z', 32); k = lathe('knob', (x, LANE, p.location.z+1.62), [(.0, 0), (.14, .0), (.2, .07), (.2, .16), (.12, .24), (0, .26)], 'orange', []); join(p, k, True)
+        cyl(f'lamp_pin{i}', (x, LANE-.43, z+2.47), .075, .07, 'lamp', OTHER, .02, 'y', 24); torus(f'pin_bez{i}', (x, LANE-.42, z+2.47), .1, .025, 'brass', axis='y')
+        label(('Signature', 'Expiry', 'Session')[i], (x, LANE-.414, z+2.71), .16)
+        cyl(f'pin_foot{i}', (x, -.78, z+.96), .19, .12, 'brass', STEEL, .03, seg=32)
+
+    # --- the API: a turntable stamps every request with its number, and a repeat goes back up with its first answer
+    z = Z['api']; floor('api', 'cream', 'sky', 'mint', H['api'], [(HR, LANE)], 0, 'wine'); cx, cy, tr, zt = .3, -.35, .95, z+1.45
+    cyl('table_foot', (cx, cy, z), .62, .16, 'wine', bevel=.05, seg=72); cyl('table_post', (cx, cy, z+.16), .3, 1.06, 'butter', bevel=.03); torus('table_ring', (cx, cy, z+1.18), .34, .05, 'brass')
+    tb = cyl('table', (cx, cy, zt-.2), tr+.38, .2, 'cream', MOVERS, .05, 'z', 128); cut(tb, [raw_cyl((cx+tr*math.cos(a), cy+tr*math.sin(a), zt), .2, .14, 'z', 32) for a in (0, math.pi/2, math.pi, math.pi*1.5)]); finish(tb, .01, 1, 50)
+    join(tb, cyl('cap', (cx, cy, zt), .3, .09, 'wine', [], .03, 'z', 48), True)
+    for k in range(24): a = math.tau*(k+.5)/24; join(tb, cyl('tick', (cx+(tr+.27)*math.cos(a), cy+(tr+.27)*math.sin(a), zt-.01), .028, .03, 'brass', [], 0, 'z', 10), True)
+    rail('ain', [(HR, LANE, z+2.42), (-2.3, LANE, z+2.27), (-1.8, -.85, z+2.1), (-1.25, -.52, z+1.84), (cx-tr-.16, cy-.02, zt+.24)], posts=((.36, z),))
+    rail('aout', [(cx+tr+.12, cy-.25, z+.98), (1.42, -.95, z+.9), (.9, -1.38, z+.82), (0, -1.46, z+.72), (-1.2, -1.3, z+.6), (-2.1, -1.05, z+.49), (HR+.1, LANE, z+.42)], posts=((.4, z), (.82, z)))
+    box('stamp_post', (cx, 1.2, z), (.46, .46, 3.1), 'green', bevel=.07); box('stamp_arm', (cx, -.2, z+2.66), (.46, 2.7, .4), 'green', bevel=.09); torus('stamp_ring', (cx, cy-tr, z+2.66), .16, .04, 'brass')
+    s = cyl('stamp', (cx, cy-tr, z+2.22), .1, .95, 'steel', OTHER, .01, 'z', 32); join(s, lathe('pad', (cx, cy-tr, z+2.22), [(0, 0), (.2, 0), (.24, .05), (.24, .14), (.12, .22), (0, .22)], 'wine', []), True)
+    tube('glass_ret', [Vector((2.3, .35, z+1.2+(H['api']-1.24)*q/12)) for q in range(13)], .3, 'glass', OTHER, 32, False); torus('ret_a', (2.3, .35, z+1.24), .31, .045, 'brass'); torus('ret_b', (2.3, .35, z+H['api']-.12), .31, .045, 'brass'); cyl('ret_foot', (2.3, .35, z), .4, 1.18, 'pink', bevel=.06)
+    label('Repeats', (2.3, -.062, z+.72), .14, ink=True); SPOT['table'] = (cx, cy, zt+.13, tr); SPOT['ret'] = (2.3, .35, z+1.5); SPOT['stampface'] = (cx, -1.562, z+2.86)
+
+    # --- the press that seals every message
+    z = Z['seal']; bz = z+1.62; floor('seal', 'cream', 'butter', 'sky', H['seal'], [(HL, LANE)], 0, 'pink')
+    rail('sin', [(HR, LANE, bz+.95), (-2.3, LANE, bz+.78), (-1.6, LANE, bz+.6), (-.95, LANE, bz+.46), (-.42, LANE, bz+.38)], posts=((.3, z),))
+    rail('sout', [(.36, LANE, bz+.36), (.95, LANE, bz+.26), (1.7, LANE, bz+.06), (2.3, LANE, bz-.12), (HL-.1, LANE, bz-.24)], r=RS, posts=((.55, z),))
+    lathe('anvil', (0, LANE, z), [(.95, 0), (.95, .16), (.62, .24), (.5, .5), (.5, .95), (.62, 1.18), (.66, 1.3), (.66, bz-z-.02), (.60, bz-z+.0), (.33, bz-z+.0), (.33, bz-z-.4), (.0, bz-z-.4)], 'wine', SET)
+    torus('anvil_ring', (0, LANE, bz-.12), .665, .035, 'brass'); torus('anvil_ring2', (0, LANE, z+.62), .51, .035, 'brass')
+    for x in (-1.05, 1.05): cyl(f'press_col{x}', (x, .1, z), .2, 3.3, 'steel', STEEL, .02, seg=32); cyl(f'press_nut{x}', (x, .1, z+2.0), .32, .14, 'brass', STEEL, .03, seg=6); cyl(f'press_shoe{x}', (x, .1, z), .34, .18, 'wine', bevel=.04)
+    box('press_head', (0, -.5, z+2.42), (2.7, 2.2, .98), 'wine', bevel=.16, seg=5); label('AES-256', (-.55, -1.607, z+2.92), .3)
+    torus('ram_ring', (0, LANE, z+2.42), .3, .06, 'brass')
+    ram = cyl('ram', (0, LANE, bz+.3), .19, 1.3, 'steel', OTHER, .01, 'z', 40)   # origin: where it touches the shell
+    cup = lathe('cup', (0, LANE, bz+.3), [(.0, -.24), (.2, -.24)]+[(.2+.12*math.sin(a), -.12-.12*math.cos(a)) for a in (math.pi/2*i/8 for i in range(1, 9))]+[(.32, .04)]+[(.2+.12*math.cos(a), .04+.16*math.sin(a)) for a in (math.pi/2*i/8 for i in range(1, 9))]+[(.0, .2)], 'brass', []); join(ram, cup, True)
+    gear('gear0', (.72, -1.7, z+2.92), .34, 14, .12, 'brass', OTHER); gear('gear1', (1.19, -1.7, z+2.62), .24, 9, .12, 'steel', OTHER)
+    for r in range(3):       # a key for every person
+        for c in range(6):
+            x, kz = -2.55+c*.28 if c < 3 else 1.7+(c-3)*.32, z+2.7-r*.66; torus(f'key{r}{c}', (x, 1.42, kz), .075, .024, 'brass', axis='y', N=20, M=8); cyl(f'key_s{r}{c}', (x, 1.42, kz-.36), .022, .3, 'brass', STEEL, 0, seg=10)
+            for q in (0, .07): box(f'key_t{r}{c}{q}', (x+.045, 1.42, kz-.35+q+.01*((r*c) % 3)), (.08, .03, .035), 'brass', STEEL, 0)
+            cyl(f'peg{r}{c}', (x, 1.45, kz+.06), .02, .16, 'steel', STEEL, 0, 'y', 10)
+
+    # --- the agent: V, its tools on a rack, two models, a scripted fallback and the budget fuse
+    z = Z['v']; floor('v', 'cream', 'sky', 'pink', H['v'], [(HL, LANE)], 0, 'wine')
+    cyl('stage0', (-1.95, -.6, z), 1.15, .22, 'wine', bevel=.05, seg=96); cyl('stage1', (-1.95, -.6, z+.22), .95, .14, 'butter', bevel=.04, seg=96); v_body(-1.95, -.55, z+.36)
+    box('bench', (1.0, -.1, z), (2.6, 1.1, .92), 'black', bevel=.09)
+    for i, x in enumerate((.15, 1.0, 1.85)):
+        lathe(f'valve_base{i}', (x, -.15, z+.92), [(.36, 0), (.38, .05), (.38, .16), (.31, .22), (.0, .22)], 'cream', SET); torus(f'valve_ring{i}', (x, -.15, z+1.1), .33, .035, 'brass')
+        lathe(f'glass_valve{i}', (x, -.15, z+1.12), [(.27, 0), (.31, .12), (.33, .5), (.31, .95), (.2, 1.18), (.07, 1.27), (.05, 1.36), (.0, 1.38)], 'glass', OTHER, 40)
+        cyl(f'plate{i}', (x, -.15, z+1.28), .17, .62, 'steel', STEEL, .01, seg=20); cyl(f'mica{i}', (x, -.15, z+1.94), .24, .025, 'cream', bevel=0, seg=32)
+        tube(f'lamp_valve{i}', [Vector((x+.225*math.cos(a/7*math.tau), -.15+.225*math.sin(a/7*math.tau), z+1.32+a*.0125)) for a in range(43)], .022, 'lamp', OTHER, 6)
+        label(('Model A', 'Model B', 'Scripted')[i], (x, -.655, z+.76), .15)
+    box('fuse_base', (1.0, -1.35, z), (2.3, .55, .22), 'cream', bevel=.05); label('$3 a day', (1.0, -1.63, z+.1), .12, ink=True)
+    for x in (.2, 1.8): cyl(f'fuse_cap{x}', (x, -1.35, z+.44), .19, .34, 'brass', STEEL, .03, 'x', 32); box(f'fuse_clip{x}', (x, -1.35, z+.2), (.12, .34, .14), 'brass', STEEL, .02)
+    cyl('glass_fuse', (1.0, -1.35, z+.44), .155, 1.4, 'glass', OTHER, .0, 'x', 32); tube('lamp_fuse', smooth_path([(.32, -1.35, z+.44), (.6, -1.35, z+.5), (.8, -1.35, z+.4), (1.0, -1.35, z+.5), (1.2, -1.35, z+.4), (1.4, -1.35, z+.5), (1.68, -1.35, z+.44)], .04), .018, 'lamp', OTHER, 8)
+    for i, x in enumerate((.15, 1.0, 1.85)): tube(f'cable{i}', smooth_path([(-1.95, .3, z+.3), (-1.3+i*.2, .8, z+.12+i*.05), (-.3+i*.3, .85, z+.14+i*.05), (x, .6, z+.2), (x, .42, z+.8)], .06), .05, 'steel', STEEL, 10)
+    tube('rack', [Vector((-2.9, 1.3, z+2.86)), Vector((-.35, 1.3, z+2.86))], .04, 'steel', STEEL, 10)   # the tools it may pick up
+    for i, x in enumerate((-2.72, -2.2, -1.68, -1.16, -.64)):
+        t = cyl(f'tool{i}', (x, 1.25, z+2.8), .03, .5, 'steel', OTHER, 0, 'z', 12); t.data.transform(Matrix.Translation((0, 0, -.5))); hd = (('box', 'pink'), ('ring', 'brass'), ('box', 'sky'), ('ball', 'butter'), ('box', 'orange'))[i]; at = (x, 1.25, z+2.2)
+        h = box('h', (at[0], at[1], at[2]-.1), (.3, .12, .2), hd[1], [], .03) if hd[0] == 'box' else torus('h', at, .12, .04, hd[1], [], 'y', 24, 8) if hd[0] == 'ring' else sphere('h', at, .13, hd[1], [], 20); join(t, h, True)
+
+    # --- evals: test cards run past a lens, a gauge scores each one, and a false claim drops into the tray
+    z = Z['evals']; floor('evals', 'cream', 'green', 'butter', H['evals'], [(HL, LANE)], 0, 'sky')
+    box('ebelt', (-.55, -.6, z+.5), (5.1, .62, .16), 'black', bevel=.07); box('ebelt_base', (-.55, -.6, z), (4.7, .44, .5), 'pink', bevel=.06)
+    for k in range(11): cyl(f'eroll{k}', (-2.95+k*.48, -.6, z+.58), .06, .66, 'steel', STEEL, .01, 'y', 16)
+    lx = -1.15; torus('lens_rim', (lx, -1.42, z+1.32), .62, .07, 'brass', axis='y', N=72, M=14); o = cyl('glass_lens', (lx, -1.42, z+1.32), .58, .06, 'glass', OTHER, .02, 'y', 64)
+    cyl('lens_foot', (lx, -1.42, z), .34, .12, 'wine', bevel=.04); cyl('lens_stem', (lx, -1.42, z+.12), .05, .56, 'brass', STEEL, 0, seg=20)
+    dial('dial', (.85, 1.36, z+1.95), .86, 'needle'); label('Score', (.85, 1.29, z+1.55), .17, ink=True)
+    tr = box('badtray', (.75, -1.62, z), (1.5, .8, .42), 'wine', bevel=.06); cut(tr, [raw_box((.75, -1.62, z+.4), (1.3, .6, .56))]); label('False claims', (.75, -2.024, z+.22), .15)
+    box('goodrack', (2.0, -.15, z), (.72, .9, .34), 'green', bevel=.06); cyl('lamp_eval', (lx, -1.0, z+2.55), .1, .1, 'lamp', OTHER, .02, 'z', 24); tube('lamp_arm', smooth_path([(lx, 1.45, z+2.9), (lx, .4, z+2.98), (lx, -.7, z+2.9), (lx, -1.0, z+2.66)], .06), .035, 'steel', STEEL, 10)
+    SPOT['lens'] = (lx, -1.42, z+1.32); SPOT['belt'] = (-.6, z+.66)
+
+    # --- queues and workers: three queues, a sandboxed worker for photos, and a tray for what can't be delivered
+    z = Z['queue']; floor('queue', 'cream', 'pink', 'green', H['queue'], [(HL, LANE)], 9, 'butter')
+    box('belt', (-1.2, -.75, z+.42), (4.3, .7, .16), 'black', bevel=.07); box('belt_base', (-1.2, -.75, z), (3.9, .5, .42), 'butter', bevel=.06)
+    for k in range(9): cyl(f'roll{k}', (-3.2+k*.5, -.75, z+.5), .06, .74, 'steel', STEEL, .01, 'y', 16)
+    cx = -1.1
+    for x in (cx-.98, cx+.98):
+        for y in (-1.5, .1): cyl(f'room{x}{y}', (x, y, z), .07, 2.56, 'brass', STEEL, .01, seg=20)
+    plate('room_top', (cx, -.7, z+2.72), (2.3, 1.9, .2), .22, 'butter', .05); plate('room_base', (cx, -.7, z+.1), (2.3, 1.9, .1), .22, 'butter', .03)
+    box('glass_room', (cx, -.7, z+.12), (1.86, 1.52, 2.38), 'glass', OTHER, .03); label('Sandboxed worker', (cx, -1.655, z+2.62), .12, ink=True)
+    box('lamp_scan', (cx, -.98, z+.66), (.05, .05, 1.7), 'lamp', OTHER, .012); tube('scan_bar', [Vector((cx-.9, -.98, z+2.42)), Vector((cx+.9, -.98, z+2.42))], .03, 'steel', STEEL, 10)
+    for i, (x, h) in enumerate(((.82, .34), (1.62, .72), (2.16, 1.05))): box(f'step{i}', (x, .35, z), ((.98, .6, .42)[i], .7, h), ('pink', 'butter', 'cream')[i], bevel=.05)
+    box('tray', (-1.1, -1.82, z), (1.1, .46, .16), 'wine', bevel=.04); SPOT['queues'] = []
+    for i, x in enumerate((.55, 1.25, 1.95)):   # what's waiting, first in at the bottom
+        tube(f'glass_q{i}', [Vector((x, .95, z+1.72+1.72*q/10)) for q in range(11)], .25, 'glass', OTHER, 32, False); torus(f'q_a{i}', (x, .95, z+1.74), .26, .045, 'brass'); torus(f'q_b{i}', (x, .95, z+3.42), .26, .045, 'brass'); cyl(f'q_cap{i}', (x, .95, z+1.6), .22, .1, 'wine', bevel=.02, seg=32); SPOT['queues'].append((x, .95, z+1.98))
+    dl = box('dead', (1.35, -1.62, z), (1.5, .8, .46), 'wine', bevel=.06); cut(dl, [raw_box((1.35, -1.62, z+.42), (1.3, .6, .56))]); label('Dead letters', (1.35, -2.024, z+.24), .15); SPOT['dead'] = (1.35, -1.62, z+.3)
+
+    # --- the database: a wheel of numbered pockets, with a gate that checks whose row it is
+    z = Z['db']; floor('db', 'cream', 'green', 'wine', H['db'], [], 0, 'sky'); wx, wy, wz = -.7, -.35, z+2.5; rr = 2.02
+    box('cradle_back', (wx, .75, z), (2.6, .7, 2.3), 'sky', bevel=.1); cyl('axle', (wx, .3, wz), .5, .9, 'butter', axis='y', bevel=.05)
+    cr = box('cradle', (wx, -.35, z), (4.7, 1.2, 1.15), 'sky', bevel=.12, seg=4); cut(cr, [raw_cyl((wx, -.35, wz), rr+.14, 3, 'y', 128)])
+    gear('wheel', (wx, wy+.14, wz), rr+.08, 60, .2, 'brass', OTHER, False, 0, .11)
+    disc = cyl('disc', (wx, wy-.1, wz), rr-.06, .42, 'cream', MOVERS, .05, 'y', 128); holes = []
+    for rad, count, off in ((1.62, 14, math.pi/2), (.98, 8, math.pi/2+.2)):
+        for k in range(count): a = off-math.tau*k/count; holes.append((rad*math.cos(a), rad*math.sin(a)))
+    tools = [raw_cyl((wx+x, wy-.31, wz+y), .3, .5, 'y', 32) for x, y in holes]
+    for t in tools[1:]: join(tools[0], t)
+    cut(disc, tools[:1]); finish(disc, .018, 1, 50); join(disc, cyl('hub', (wx, wy-.36, wz), .36, .16, 'butter', [], .04, 'y', 48), True); join(disc, cyl('hub2', (wx, wy-.46, wz), .14, .1, 'wine', [], .02, 'y', 32), True)
+    RAILS['_holes'] = holes; RAILS['_wheel'] = (wx, wy-.36, wz)
+    gear('pinion', (wx+rr+.36, wy+.14, wz-1.0), .52, 13, .2, 'steel', OTHER, True, 0, .11); box('pinion_post', (wx+rr+.36, .35, z), (.5, .5, 2.0), 'butter', bevel=.07)
+    a0 = holes[1]; rail('din', [(HL+.05, LANE, z+4.95), (2.45, LANE, z+4.72), (1.9, LANE, z+4.52), (1.2, LANE-.02, z+4.4), (wx+a0[0]+.55, LANE-.03, wz+a0[1]+.36)], r=RS, posts=())
+    tube('din_hang', [Vector((1.75, LANE, z+4.94)), Vector((1.75, LANE, z+4.62))], .045, 'steel', STEEL, 12)
+    box('rls_post', (1.62, -.2, z+3.2), (.22, .22, 1.1), 'butter', bevel=.04); tube('rls_hang', [Vector((1.62, -.2, z+4.2)), Vector((1.62, -.2, z+4.94))], .05, 'steel', STEEL, 12)
+    g = box('rls', (1.62, -.2, z+4.12), (.09, 1.05, .16), 'pink', OTHER, .03); g.data.transform(Matrix.Translation((0, -.52, 0))); join(g, cyl('rk', (1.62, -.2, z+4.2), .13, .3, 'brass', [], .02, 'x', 24), True)
+    sh = box('shred', (2.45, -1.15, z), (1.3, 1.0, .85), 'black', bevel=.1); cut(sh, [raw_box((2.45, -1.15, z+.8), (.9, .6, .6))]); label('Erased', (2.45, -1.654, z+.36), .19)
+    for i, dy in enumerate((-.17, .17)):
+        r = cyl(f'shred{i}', (2.45, -1.15+dy, z+.68), .15, .86, 'steel', OTHER, .02, 'x', 20)
+        for k in range(7): b = box('t', (0, 0, 0), (.05, .06, .07), 'steel', [], 0); b.data.transform(Matrix.Translation((2.09+k*.12, -1.15+dy, z+.68))@Matrix.Rotation(k*1.1, 4, 'X')@Matrix.Translation((0, 0, .13))); join(r, b)
+    label('PostgreSQL', (wx, -.955, z+.42), .3, ink=True)
+
+    # --- real time: Postgres calls out, the bell rings, and every open connection hears it
+    y0 = Z['live']; z = y0; floor('live', 'cream', 'butter', 'sky', H['live'], [], 0, 'pink'); hub = Vector((0, -.35, z+3.2))
+    wire('notify', [(1.55, .15, Z['db']+1.2), (1.72, .45, Z['db']+.5), (1.72, .5, Z['db']-.6), (1.5, .3, z+3.36), (.8, -.1, z+3.3), tuple(hub)], .035, 'brass'); torus('hub', hub, .2, .05, 'brass'); sphere('hub_ball', hub, .14, 'steel', STEEL, 24)
+    lathe('bell', (0, -.95, z+2.24), [(.5, 0), (.52, .03), (.5, .08), (.38, .26), (.32, .5), (.27, .68), (.12, .78), (.05, .8), (.05, .9), (0, .9)], 'brass', OTHER); sphere('clapper', (0, -.95, z+2.22), .1, 'steel', OTHER, 16); tube('bell_hang', [Vector((0, -.95, z+3.12)), Vector((0, -.95, z+3.5))], .06, 'steel', STEEL, 12)
+    SPOT['sockets'] = []
+    for i in range(7):
+        x = -2.7+i*.9; k = abs(x)/2.7; y = .85-1.35*k*k; zc = z+1.52-.28*k; turn = x*.13
+        cyl(f'spost{i}', (x, y+.05, z), .05, zc-z-.5, 'steel', STEEL, 0, seg=16); cyl(f'sfoot{i}', (x, y+.05, z), .26, .12, ('wine', 'green')[i % 2], bevel=.03, seg=40); handset(f'sock{i}', (x, y, zc), turn)
+        wire(f'w{i}', [tuple(hub), (x*.35, -.35+(y+.35)*.3, z+3.24-.1*k), (x*.8, y*.8-.05, z+2.9-.3*k), (x, y+.02, zc+.6)], .018); cyl(f'lamp_sock{i}', (x, y+.02, zc+.6), .05, .06, 'lamp', OTHER, .01, 'z', 16); SPOT['sockets'].append((x, y, zc, turn))
+
+    # --- cloud: one host in a drawer, all of it written as code
+    z = Z['cloud']; plate('cloud', (0, 0, z), (W, D, .3), .55, 'cream', .07); plate('cloud_trim', (0, 0, z-.3), (W-.36, D-.36, .15), .45, 'wine', .04)
+    bz = z; sb = box('case', (0, 0, bz), (W-.3, D-.3, H['cloud']), 'slate', bevel=.2, seg=5); cut(sb, [raw_box((-.35, -1.4, bz+.9), (5.0, 3.2, 1.0))])
+    dr = box('drawer', (-.35, -2.75, bz+.44), (4.86, 3.1, .16), 'cream', MOVERS, .04)
+    for q in (box('d', (-.35, -4.24, bz+.42), (5.06, .16, .86), 'butter', [], .06), *(box('d', (x, -2.75, bz+.44), (.12, 3.0, .5), 'cream', [], .03) for x in (-2.72, 2.02)), box('d', (-.35, -2.7, bz+.6), (4.3, 2.6, .08), 'green', [], .02)): join(dr, q, True)
+    MOD = [('api', -1.55, -2.15, 1.3, 1.1, .5, 'sky'), ('caddy', -1.55, -3.42, 1.3, .9, .36, 'pink'), ('outbox', .0, -1.95, .9, .75, .34, 'butter'), ('reminders', 1.1, -1.95, .9, .75, .34, 'butter'), ('photos', .0, -3.55, .9, .75, .34, 'butter'), ('checks', 1.1, -3.55, .9, .75, .34, 'butter')]
+    for n, x, y, w_, d_, h_, m in MOD: join(dr, box('m', (x, y, bz+.68), (w_, d_, h_), m, [], .06), True)
+    join(dr, box('m', (.55, -2.75, bz+.68), (1.9, .5, .14), 'black', [], .03), True)
+    kn = cyl('handle', (-.35, -4.5, bz+.72), .07, 1.3, 'brass', OTHER, .02, 'x', 20)
+    for x in (-.85, .15): join(kn, cyl('q', (x, -4.4, bz+.72), .05, .24, 'brass', [], 0, 'y', 14))
+    for n, x, y, w_, d_, h_, m in MOD: label(n, (x, y, bz+.68+h_+.004), .17 if len(n) > 7 else .2, (0, 0, 0), bucket=OTHER, depth=.006, ink=True).name = f'dl_{n}'
+    label('Graviton', (.55, -2.75, bz+.825), .17, (0, 0, 0), bucket=OTHER, depth=.006).name = 'dl_chip'
+    label('Production', (-.35, -4.326, bz+1.05), .19, bucket=OTHER, ink=True).name = 'dl_front'
+    cyl('lamp_server', (2.75, -2.05, bz+2.1), .1, .08, 'lamp', OTHER, .02, 'y', 24); torus('server_bez', (2.75, -2.03, bz+2.1), .13, .03, 'brass', axis='y')
+    for k in range(6): box(f'vent{k}', (2.45+k*.12, -2.02, bz+.6), (.055, .06, .9), 'black', bevel=.0)
+    for k in range(18): box(f'grille{k}', (-2.6+k*.265, -2.02, bz+1.95), (.09, .06, .7), 'black', bevel=0)
+    for x in (-3.3, 3.3):
+        for zz in (.35, 2.7): screw(x, -2.01, bz+zz, .07, x*zz)
+
+    # --- the ground floor: a release gate, three gauges and their alarms
+    z = Z['ship']; plate('base', (0, 0, z-.3), (W+.6, D+.6, .2), .6, 'wine', .07); floor('ship', 'cream', 'butter', 'green', H['ship'], [], 0, 'butter')
+    box('sbelt', (0, -.95, z+.42), (6.1, .84, .16), 'black', bevel=.07); box('sbelt_base', (0, -.95, z), (5.7, .6, .42), 'sky', bevel=.06)
+    for k in range(13): cyl(f'sroll{k}', (-2.9+k*.483, -.95, z+.5), .06, .88, 'steel', STEEL, .01, 'y', 16)
+    for y in (-1.56, -.34): box(f'gate_post{y}', (.6, y, z), (.3, .18, 2.45), 'wine', bevel=.05)
+    box('gate_head', (.6, -.95, z+2.4), (.5, 1.6, .3), 'wine', bevel=.08); box('gate_sign', (.6, -1.72, z+2.34), (1.9, .12, .44), 'cream', bevel=.05); label('Release gate', (.6, -1.788, z+2.56), .2, ink=True)
+    bl = box('blade', (.6, -.95, z+.62), (.1, 1.0, 1.2), 'butter', OTHER, .03)
+    for k in range(3): join(bl, box('st', (.6, -.95, z+.78+k*.36), (.112, 1.004, .15), 'black', [], 0), True)
+    cyl('lamp_gate', (.6, -1.72, z+2.8), .1, .12, 'lamp', OTHER, .02, 'z', 24)
+    for i, (x, n) in enumerate(((-2.3, 'Memory'), (-1.25, 'Connections'), (-.2, 'Queue age'))): dial(f'g{i}', (x, 1.36, z+1.85), .46, f'gn{i}'); label(n, (x, 1.29, z+1.64), .1, ink=True); cyl(f'lamp_alarm{i}', (x, 1.4, z+2.62), .11, .14, 'lamp', OTHER, .03, 'y', 24); torus(f'alarm_bez{i}', (x, 1.38, z+2.62), .14, .03, 'brass', axis='y')
+
+    # --- the clear tubes: down past the floors a message doesn't need, and back up to a friend
+    for i, (a, b) in enumerate(((Z['queue']+.02, Z['evals']-.47), (Z['evals']+.02, Z['v']-.47), (Z['v']+.02, Z['seal']-.47))):
+        tube(f'glass_drop{i}', [Vector((HL, LANE, a+(b-a)*q/12)) for q in range(13)], .36, 'glass', OTHER, 32, False)
+        for q in (a+.12, b-.12): torus(f'drop_ring{i}{q}', (HL, LANE, q), .37, .045, 'brass')
+    ux, uy, zt = W/2+.62, -.55, Z['phone']; lo = Z['live']
+    push = smooth_path([(ux, uy, lo+.55)]+[(ux, uy, lo+.55+(zt+3.2-lo-.55)*q/6) for q in range(1, 7)]+[(ux-.25, uy+.15, zt+4.6), (ux-1.1, .2, zt+5.45), (ux-2.1, .42, zt+5.35), (ux-2.62, .45, zt+4.95)], .12)
+    RAILS['push'] = push; tube('glass_push', push, .33, 'glass', OTHER, 28, False)
+    lathe('launcher', (ux, uy, lo-.55), [(.42, 0), (.5, .08), (.5, .8), (.42, .9), (.42, 1.06), (.36, 1.1), (.0, 1.1)], 'wine', SET); box('launch_arm', (W/2+.1, uy, lo-.36), (1.1, .5, .26), 'wine', bevel=.05); torus('launch_ring', (ux, uy, lo+.5), .43, .05, 'brass')
+    for k in ('db', 'queue', 'evals', 'v', 'seal', 'api', 'door', 'phone'): torus(f'clip{k}', (ux, uy, Z[k]-.15), .36, .05, 'brass'); box(f'arm{k}', (W/2+.12, uy, Z[k]-.22), (.5, .22, .14), 'brass', STEEL, .02)
+    for i in range(int(len(push)*.915), len(push), 7): t = (push[min(i+1, len(push)-1)]-push[i-1]).normalized(); ring(f'tring{i}', push[i], t, .34, .035)
+    for k, t in (('phone', 'Mobile client'), ('door', 'Edge and auth'), ('api', 'API'), ('seal', 'Encryption'), ('v', 'LLM agent'), ('evals', 'LLM evals'), ('queue', 'Queues and workers'), ('db', 'Data layer'), ('live', 'Real-time'), ('cloud', 'Cloud and IaC'), ('ship', 'CI/CD and monitoring')): label(t, (-W/2+.55, -D/2-.004, Z[k]-.15), .19, align='LEFT', ink=True)
+    meno()
+
+MX, MP, MW, MD = 13.0, 2.8, 4.8, 3.4   # MENO's own tower: where it stands, how far apart its floors are, how big they are
+def meno():
+    """The second tower. A question comes in at the top and leaves the bottom as the few things worth remembering."""
+    zs = [.5+MP*i for i in range(5)]; plate('mbase', (MX, 0, .2), (MW+.5, MD+.5, .2), .5, 'green', .06)
+    for i, (trim, wall, col, t) in enumerate((('wine', 'pink', 'butter', 'Decay ranking'), ('butter', 'wine', 'sky', 'Knowledge graph'), ('pink', 'green', 'wine', 'pgvector retrieval'), ('sky', 'butter', 'green', 'MCP server'), ('green', None, None, 'Memory for AI tools'))):
+        z = zs[i]; plate(f'm{i}', (MX, 0, z), (MW, MD, .28), .5, 'cream', .06); plate(f'm{i}t', (MX, 0, z-.28), (MW-.32, MD-.32, .13), .4, trim, .04); label(t, (MX-MW/2+.45, -MD/2-.004, z-.14), .17, align='LEFT', ink=True)
+        if not wall: continue
+        h = MP-.41; box(f'm{i}w', (MX, 1.22, z), (MW-1.3, .2, h), wall, bevel=.04)
+        for s in (-1, 1):
+            x = MX+s*(MW/2-.42); cyl(f'm{i}c{s}', (x, 1.02, z), .25, h, col, bevel=.03); cyl(f'm{i}p{s}', (MX+s*(MW/2-.34), -1.34, z), .06, h, 'steel', STEEL, 0, seg=18); cyl(f'm{i}s{s}', (MX+s*(MW/2-.34), -1.34, z), .12, .08, 'brass', STEEL, .02, seg=24)
+        box(f'lamp_m{i}', (MX, -1.15, z+h-.06), (MW-1.8, .1, .05), 'lamp', OTHER, .02)
+    z = zs[3]; box('panel', (MX, .3, z), (3.2, .5, 2.05), 'wine', bevel=.1); SPOT['mcp'] = []     # nine tools, nine sockets
+    for k in range(9): x, y = MX-1.0+(k % 3)*1.0, z+1.62-(k//3)*.6; torus(f'mcp{k}', (x, .03, y), .15, .04, 'brass', axis='y', N=32); cyl(f'mcp_in{k}', (x, .04, y), .12, .05, 'black', bevel=0, axis='y', seg=28); cyl(f'lamp_mcp{k}', (x+.27, .03, y), .04, .05, 'lamp', OTHER, .01, 'y', 14); SPOT['mcp'].append((x, -.05, y))
+    z = zs[2]; box('field', (MX, -.1, z), (3.7, 2.2, .34), 'cream', bevel=.07); rnd = random.Random(11); SPOT['vec'] = []      # every memory is a point; close ones mean the same thing
+    for r in range(5):
+        for c in range(9):
+            x, y = MX-1.56+c*.39+rnd.uniform(-.09, .09), -.98+r*.43+rnd.uniform(-.09, .09); h = .35+.75*math.exp(-((x-MX-.55)**2+(y+.1)**2)/.8)+rnd.uniform(0, .22); cyl(f'vp{r}{c}', (x, y, z+.34), .022, h, 'steel', STEEL, 0, seg=10); SPOT['vec'].append((x, y, z+.34+h))
+    torus('probe', (MX+.55, -.1, z+1.72), .62, .035, 'brass', OTHER, 'z', 56, 10)
+    z = zs[1]; N = [(-1.4, -.5, .7), (-.8, .2, 1.5), (-.35, -.6, 1.0), (.15, .3, .55), (.3, -.5, 1.75), (.85, .1, 1.15), (1.35, -.6, .75), (1.5, .3, 1.75), (-1.5, .4, 1.9)]; E_ = [(0, 1), (1, 2), (2, 3), (2, 4), (4, 5), (5, 3), (5, 6), (5, 7), (1, 8), (4, 7)]
+    for a, b in E_: tube(f'edge{a}{b}', [Vector((MX+N[a][0], N[a][1], z+N[a][2])), Vector((MX+N[b][0], N[b][1], z+N[b][2]))], .028, 'steel', STEEL, 10)
+    for k in (0, 3, 6): cyl(f'nfoot{k}', (MX+N[k][0], N[k][1], z), .03, N[k][2], 'brass', STEEL, 0, seg=12); cyl(f'nbase{k}', (MX+N[k][0], N[k][1], z), .2, .1, 'butter', bevel=.03, seg=32)
+    SPOT['nodes'] = [(MX+a, b, z+c) for a, b, c in N]; SPOT['edges'] = E_
+    z = zs[0]; SPOT['ranks'] = []                                                       # what's old and small slides off the end
+    for k in range(5): x = MX-1.5+k*.75; h = 1.5-k*.28; box(f'rank{k}', (x, -.2, z), (.62, 1.1, h), ('orange' if False else 'butter', 'sky', 'cream', 'cream', 'cream')[k], bevel=.06); SPOT['ranks'].append((x, -.2, z+h))
+    zb = zs[4]; x0, x1 = W/2-.05, MX-MW/2+.05; plate('bridge', ((x0+x1)/2, 1.05, zb), (x1-x0, 1.1, .2), .06, 'cream', .04)
+    for y in (.56, 1.54):
+        for zz in (.32, .6): tube(f'br{y}{zz}', [Vector((x0, y, zb+zz)), Vector((x1, y, zb+zz))], .03, 'steel' if zz < .5 else 'brass', STEEL, 10)
+        for k in range(8): cyl(f'bp{y}{k}', (x0+.2+(x1-x0-.4)*k/7, y, zb), .03, .62, 'steel', STEEL, 0, seg=12)
+    tube('truss', smooth_path([(x0+.25, 1.05, zb-.2), (x0+1.7, 1.05, zb-.72), ((x0+x1)/2, 1.05, zb-.92), (x1-1.7, 1.05, zb-.72), (x1-.25, 1.05, zb-.2)], .1), .06, 'brass', STEEL, 14)
+    for k in (-1, 0, 1): tube(f'strut{k}', [Vector(((x0+x1)/2+k*1.45, 1.05, zb-.2)), Vector(((x0+x1)/2+k*1.45, 1.05, zb-(.92 if not k else .76)))], .045, 'steel', STEEL, 10)
+    label('MENO', (MX, -.2, zb+.62), 1.5, depth=.12, bucket=OTHER).name = 'lamp_sign'
+
+
+def cove():
+    """The seamless studio backdrop. The floor under the tower gets most of its light map."""
+    bm = bmesh.new(); prof = [(-30+1.6*i, 0) for i in range(24)]+[(8+9*math.sin(a), 9-9*math.cos(a)) for a in (math.pi/2*i/20 for i in range(1, 21))]+[(17, 9+3*i) for i in range(1, 14)]+[(17, 60), (17, 110)]
+    xs = [-110]+[-48+96*i/60 for i in range(61)]+[110]; g = [[bm.verts.new((x, y, z)) for y, z in prof] for x in xs]; uvs = {}; L = [0]
+    for (a, b), (c, d) in zip(prof, prof[1:]): L.append(L[-1]+math.hypot(c-a, d-b))
+    U = lambda x: .5+.495*math.tanh(max(-48, min(48, x))/20)/math.tanh(48/20); m = 27; Wv = lambda l: .5+.495*math.tanh((l-m)/26)/math.tanh(60/26)
+    for i, col in enumerate(g):
+        for j, v in enumerate(col): uvs[v] = (U(xs[i]), max(.002, min(.998, Wv(min(L[j], m+60)))))
+    layer = bm.loops.layers.uv.new('UVMap')
+    for a, b in zip(g, g[1:]):
+        for i in range(len(prof)-1):
+            f = bm.faces.new((a[i], b[i], b[i+1], a[i+1]))
+            for l in f.loops: l[layer].uv = uvs[l.vert]
+    me = bpy.data.meshes.new('COVE'); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    o = bpy.data.objects.new('COVE', me); bpy.context.collection.objects.link(o); me.materials.append(mats['room']); OTHER.append(o); return o
+
+# ------------------------------------------------------------------------------------------------ light
+
+FLOORS = list(H.items())
+def lights(which):
+    for o in [o for o in bpy.data.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o, do_unlink=True)
+    w = bpy.context.scene.world or bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (1, 1, 1, 1)
+    bg.inputs[1].default_value = {'key': 0, 'sky': 1, 'lamp': 0, 'look': .42}[which]
+    def area(loc, to, size, power, col=(1, 1, 1), sy=None):
+        l = bpy.data.lights.new('a', 'AREA'); l.energy = power; l.size = size; l.color = col; o = bpy.data.objects.new('a', l); bpy.context.collection.objects.link(o); o.location = loc
+        if sy: l.shape = 'RECTANGLE'; l.size_y = sy
+        o.rotation_euler = (Vector(to)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return o
+    # the key stands low enough to reach the back wall under every ceiling, and tall enough to treat all the floors alike
+    if which in ('key', 'look'): area((-19, -30, 34), (0, 0, 22), 5, 100000 if which == 'key' else 43000, sy=26)
+    if which == 'lamp':
+        for k, h in FLOORS:
+            if k == 'cloud': area((0, -3.6, Z[k]+3.4), (-.3, -2.8, Z[k]), 3.6, 60, sy=.6)
+            else: area((0, -1.45, Z[k]+h-.12), (0, .1, Z[k]), W-2.2, 95 if k != 'db' else 150, sy=.25)
+        for i in range(4): area((MX, -1.1, .5+MP*(i+1)-.55), (MX, .1, .5+MP*i), MW-1.8, 52, sy=.2)
+        area((-1.7, -2.4, Z['phone']+3), (-1.7, .4, Z['phone']+1), 1.6, 45); area((1.6, -2.4, Z['phone']+3), (1.6, .4, Z['phone']+1), 1.6, 45)
+
+def unwrap():
+    obs = SET+MOVERS
+    for o in obs:
+        while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
+        o.data.uv_layers.new(name='UVMap')
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs: o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=.0, area_weight=.4, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0014, rotate=True, shape_method='AABB')
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+def merge(bucket, name):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in bucket: o.select_set(True)
+    bpy.context.view_layer.objects.active = bucket[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = name; o.data.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); return o
+
+CODE = {n: i for i, n in enumerate([*PALETTE, 'room', 'steel', 'brass', 'label', 'lamp', 'glass', 'screen'])}
+def tones(o):
+    """Which paint each face wears, kept as a number in the vertex colour."""
+    a = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
+    for p in o.data.polygons:
+        c = (CODE[o.data.materials[p.material_index].name]+.5)/32
+        for i in p.loop_indices: a.data[i].color = (c, c, c, 1)
+    for p in o.data.polygons: p.material_index = 0
+    while len(o.data.materials) > 1: o.data.materials.pop()
+
+def camera(name, x=1600, y=1000):
+    s = bpy.context.scene; d = bpy.data.cameras.new('c'); k = bpy.data.objects.new('c', d); bpy.context.collection.objects.link(k); s.camera = k
+    if name == 'full': pos, to, f = (-20, -92, 34), (4.5, 0, 22), 62
+    elif name == 'meno': pos, to, f = (6, -21, 11), (MX-.3, 0, 6.6), 44
+    elif name.startswith('m') and name[1:].isdigit(): h = .5+MP*int(name[1:]); pos, to, f = (MX-2.6, -9, h+2.4), (MX, 0, h+1.1), 42
+    elif name == 'hero': pos, to, f = (-11, -22, 43), (0, 0, 39), 48
+    elif name == 'top': pos, to, f = (-2, -7, 45.6), (2.2, -.8, 40.1), 60
+    elif name == 'wheel': pos, to, f = (-2.5, -8, 15.7), (-.7, -.4, 14.2), 50
+    elif name == 'drawer': pos, to, f = (-3, -12, 10.7), (-.2, -2.6, 5.3), 50
+    else: h = Z[name]; pos, to, f = (-3.6, -13, h+3.4), (0, 0, h+1.75), 42
+    k.location = pos; k.rotation_euler = (Vector(to)-Vector(pos)).to_track_quat('-Z', 'Y').to_euler(); d.lens = f
+    s.render.resolution_x, s.render.resolution_y = x, y; s.view_settings.view_transform = 'Standard'
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else 'look'; s = setup()
+    if not os.path.exists(os.path.join(OUT, 'label.ttf')):
+        from fontTools.ttLib import TTFont; from fontTools.varLib.instancer import instantiateVariableFont, OverlapMode
+        f = TTFont(os.path.join(HERE, '../../node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2')); ax = {a.axisTag: a.defaultValue for a in f['fvar'].axes}; ax.update(wght=680, wdth=100)
+        f = instantiateVariableFont(f, ax, overlap=OverlapMode.REMOVE); f.flavor = None; f.save(os.path.join(OUT, 'label.ttf'))
+    build(); c = cove()
+    if mode == 'look':
+        lights('look'); s.cycles.samples = 20; s.render.use_persistent_data = True
+        for name, i in (('deck', .5), ('door', .3), ('ain', .5), ('aout', .6), ('sout', .5), ('din', .4)):
+            P = RAILS[name]; sphere('ball', P[int(i*(len(P)-1))], R, 'orange', OTHER)
+        for v in sys.argv[2:] or ['full']:
+            camera(v, *((900, 1500) if v == 'full' else (1600, 1000))); s.render.filepath = os.path.join(OUT, f'look_{v}.png'); bpy.ops.render.render(write_still=True)
+        print('tris', sum(len(p.vertices)-2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons)); return
+    if mode == 'probe':
+        night = sys.argv[2] == 'night'; lights('lamp' if night else 'look'); s.cycles.samples = 128; s.render.film_transparent = True; c.is_holdout = True; s.view_settings.view_transform = 'Raw'
+        s.render.resolution_x, s.render.resolution_y = 512, 256; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_mode = 'RGBA'
+        d = bpy.data.cameras.new('p'); k = bpy.data.objects.new('p', d); bpy.context.collection.objects.link(k); s.camera = k; d.type = 'PANO'; d.panorama_type = 'EQUIRECTANGULAR'; k.rotation_euler = (math.pi/2, 0, 0)
+        for g in OTHER:
+            if g.name.startswith('glass'): g.hide_render = True
+        for i, (n, h, y) in enumerate((('ship', 1.6, -1.6), ('cloud', 1.6, -3.4), ('live', 1.7, -1.6), ('db', 2.6, -1.5), ('queue', 1.8, -1.2), ('evals', 1.6, -1.2), ('v', 1.5, -1.0), ('seal', 1.9, -1.1), ('api', 1.9, -1.2), ('door', 1.6, -1.1), ('phone', 1.4, -1.3), ('meno', 1.2, -.9))):
+            hide = [bpy.data.objects[q] for q in {'seal': ['ram'], 'door': ['pin1'], 'live': ['bell', 'clapper'], 'api': ['stamp']}.get(n, [])]
+            for q in hide: q.hide_render = True
+            k.location = (MX, y, .5+MP+h) if n == 'meno' else (0, y, Z[n]+h); s.render.filepath = os.path.join(OUT, f'probe_{sys.argv[2]}_{i}.exr'); bpy.ops.render.render(write_still=True)
+            for q in hide: q.hide_render = False
+        return
+    unwrap(); st = merge(SET, 'SET'); steel = merge(STEEL, 'STEEL'); lab = merge(LABELS, 'LABELS')
+    if mode == 'export':
+        for o in [st, steel, lab, *MOVERS, *(o for o in OTHER if len(o.data.materials) > 1 or o.data.materials[0].name in ('steel', 'brass') or o.name.startswith('dl_'))]: tones(o)
+        for o in [st, *MOVERS]: o.data.materials[0] = mats['cream']
+        flip = lambda p: (p[0], p[2], -p[1]); data = {}
+        for n, P in RAILS.items():
+            if n[0] == '_': continue
+            data[n] = {'p': [round(v, 3) for p in P for v in flip(p)]}
+        data['holes'] = [[round(x, 3), round(z, 3)] for x, z in RAILS['_holes']]; data['wheel'] = [round(v, 3) for v in flip(RAILS['_wheel'])]; data['z'] = Z
+        fix = lambda v: [round(v[0], 3), round(v[2], 3), round(-v[1], 3), *[round(q, 3) for q in v[3:]]]
+        data['spots'] = {**{k: fix(v) for k, v in SPOT.items() if k in ('table', 'ret', 'stampface', 'lens', 'dead')}, 'belt': SPOT['belt'], **{k: [fix(v) for v in SPOT[k]] for k in ('queues', 'sockets', 'mcp', 'vec', 'nodes', 'ranks')}, 'edges': SPOT['edges']}
+        data['pivots'] = {o.name: [round(v, 3) for v in flip(o.location)] for o in MOVERS+OTHER if o.name != 'COVE'}
+        json.dump(data, open(os.path.join(OUT, 'path.json'), 'w'), separators=(',', ':'))
+        for o in (steel, lab):
+            while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
+        for o in PROXY: bpy.data.objects.remove(o, do_unlink=True)
+        bpy.ops.object.select_all(action='SELECT')
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'raw.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_materials='EXPORT', export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False, export_cameras=False, export_lights=False)
+        print('exported', sum(len(p.vertices)-2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons), 'tris'); return
+    if mode == 'bake':
+        import numpy as np
+        which = sys.argv[2]; size = int(sys.argv[3]); spp = int(sys.argv[4])
+        s.render.bake.use_pass_direct = True; s.render.bake.use_pass_indirect = True; s.render.bake.use_pass_color = False; s.cycles.samples = spp; s.render.bake.margin = 6; s.render.bake.margin_type = 'EXTEND'
+        for m in (*PALETTE, 'room'): b = mats[m].node_tree.nodes['Principled BSDF'].inputs; b['Coat Weight'].default_value = 0; b['Roughness'].default_value = 1; b['Specular IOR Level'].default_value = 0
+        mats['lamp'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
+        for g in OTHER: g.hide_render = g.name.startswith('glass') or g.name == 'lamp_scan'
+        lights(which)
+        for tag, obs, dim in (('set', [st]+MOVERS, size), ('cove', [c], 1024)):
+            img = bpy.data.images.new(f'{tag}_{which}', dim, dim, float_buffer=True, is_data=True)
+            for m in {m for o in obs for m in o.data.materials}: nt = m.node_tree; n = nt.nodes.new('ShaderNodeTexImage'); n.image = img; nt.nodes.active = n
+            bpy.ops.object.select_all(action='DESELECT')
+            for o in obs: o.select_set(True)
+            bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.bake(type='DIFFUSE')
+            a = np.empty(dim*dim*4, dtype=np.float32); img.pixels.foreach_get(a); a = a.reshape(dim, dim, 4)[::-1, :, :3]; np.save(os.path.join(OUT, f'{tag}_{which}.npy'), a.astype(np.float16)); print('baked', tag, which, float(a.max()), float(np.percentile(a, 99)))
+main()
