@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aakash Kumar | Full-stack engineer · Asweare and MENO</title>
-<meta name="description" content="Aakash Kumar, full-stack engineer. I designed and shipped Asweare on Android, run it on AWS and built MENO to share project decisions across coding agents.">
-<meta property="og:title" content="Aakash Kumar · Building Asweare from the interface to AWS">
-<meta property="og:description" content="How I built a Flutter design system, tested an AI planner, tuned PostgreSQL and brought my AWS estimate down from $158 to $40 a month.">
+<meta name="description" content="Aakash Kumar, full-stack engineer. I designed and shipped Asweare on Android, I run it on AWS, and I built MENO so my coding agents stop forgetting what we decided.">
+<meta property="og:title" content="Aakash Kumar · I built Asweare, all the way from the front end to AWS">
+<meta property="og:description" content="Liquid glass in Flutter, an AI planner I actually test, a PostgreSQL database I tuned, and an AWS estimate I took from $158 to $40 a month.">
 <meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/og.jpg">
 <meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/">
 <meta property="og:type" content="website">
@@ -41,10 +41,10 @@
 
 <section class="hero" id="top" data-ch="top">
   <div class="hero-in">
-    <h1>I designed, built and shipped Asweare.</h1>
-    <p class="role">I’m Aakash, a <span data-role-title>full-stack engineer</span>. I wanted a social app for the people I actually know, with a private planner built in. I figured the best way to learn the whole stack was to build something I’d use every day. I shipped it on Android and run the backend on AWS.</p>
+    <h1>I built Asweare, all the way from the front end to AWS.</h1>
+    <p class="role">I’m Aakash, a <span data-role-title>full-stack engineer</span>. I wanted a social app for the people I actually know, with a private planner built in, so I designed one and built it. I figured the best way to learn the whole stack was to make something I’d use every day. It’s out on Android, and I run the backend on AWS.</p>
     <form class="send" autocomplete="off">
-      <label for="msg">Trace a message in your browser</label>
+      <label for="msg">Send a message and watch where it goes</label>
       <div><input id="msg" name="msg" maxlength="80" placeholder="Chai at 6?" enterkeyhint="send"><button class="pill" type="submit">Start</button></div>
     </form>
     <p class="seek">Open to internships and full-time roles in Delhi NCR.</p>
@@ -66,8 +66,8 @@
 <section class="map" id="tower" data-ch="tower" aria-labelledby="map-h">
   <div class="map-in">
     <div class="map-words">
-      <h2 id="map-h">One app, eleven parts.</h2>
-      <p>I knew Flutter going in. Building Asweare taught me TypeScript, PostgreSQL and AWS. Pick a part to see a decision I made, what it cost and how I tested it.</p>
+      <h2 id="map-h">This is the whole app, all eleven parts.</h2>
+      <p>I knew Flutter going in. TypeScript, PostgreSQL and AWS I learned while building this. Open any part and you’ll see a decision I made, what it cost me and how I tested it.</p>
       <div class="lens" role="group" aria-label="Show the parts for a role"><span>Show me</span>
         <button type="button" data-role="all" aria-pressed="true">Everything</button><button type="button" data-role="mobile" aria-pressed="false">Mobile &amp; UI</button><button type="button" data-role="backend" aria-pressed="false">Backend</button><button type="button" data-role="ai" aria-pressed="false">AI</button><button type="button" data-role="cloud" aria-pressed="false">Cloud</button>
       </div>
@@ -79,21 +79,21 @@
 
 <section class="act" id="front" data-ch="front" aria-labelledby="front-h">
   <div class="panel">
-    <h2 id="front-h">I wanted every tap to feel right.</h2>
-    <p class="lead">I spent an absurd amount of time on the tab bar. I wanted the glass to stretch under your finger, so I gave each edge its own spring. The front moves first. The back catches up.</p>
-    <p>At 60 frames a second I have about 16 milliseconds to draw a frame. I skip the lens when it’s still. On slower phones I keep the motion and drop the refraction.</p>
-    <p>The app grew to 25 feature areas. I used Riverpod to share state between screens and SQLite to keep work on the phone. A reaction you leave offline stays hollow until it syncs. You can see what’s pending without reading a status message.</p>
-    <p class="hint">Drag the glass to try the motion. I used liquid_glass_easy for the lens.</p>
+    <h2 id="front-h">I went a bit crazy on the liquid glass.</h2>
+    <p class="lead">I spent an absurd amount of time on one tab bar. I wanted the glass to actually stretch under your finger, so each edge gets its own spring. The front moves first and the back catches up.</p>
+    <p>At 60 frames a second I get about 16 milliseconds to draw each frame. So when the glass is still, I don’t draw the lens at all. Slower phones keep the motion and just lose the refraction.</p>
+    <p>And that’s one tab bar. The app has 25 feature areas. Riverpod shares state between the screens and SQLite keeps your work on the phone. React to something offline and it stays hollow until it syncs, so you can see what’s pending at a glance.</p>
+    <p class="hint">Go on, drag the glass. The lens is from liquid_glass_easy.</p>
     <div class="foot"><button class="more" type="button" data-open="phone">How it works</button><p class="tech">Flutter, Dart, Kotlin, Riverpod, SQLite, GLSL</p></div>
   </div>
 </section>
 
 <section class="act right" id="api" data-ch="api" aria-labelledby="api-h">
   <div class="panel">
-    <h2 id="api-h">One tap. Three requests. One message.</h2>
-    <p class="lead">Say the server saves “Chai at 6?” and your connection drops before you get the reply. Did it go through?</p>
-    <p>Your phone can’t tell, so it tries again with the same ID. I use that ID to find the original message. Tap Send twice yourself and I get two IDs, even if the words are identical.</p>
-    <p>I tested the same idea with V, my planner assistant. Ten simulated users sent each request three times. Thirty requests reached the API. Only ten reached the test model.</p>
+    <h2 id="api-h">Bad signal shouldn’t send your message twice.</h2>
+    <p class="lead">Say the server saves “Chai at 6?” and your connection drops before you hear back. Did it go through? Your phone has no idea.</p>
+    <p>So it tries again with the same ID, and I use that ID to find the original message. If you tap Send twice yourself, that’s two IDs and two messages, even if the words are the same.</p>
+    <p>I tested the same idea on V, my planner assistant. Ten simulated users sent every request three times. All thirty reached the API and only ten reached the test model.</p>
     <div class="play"><button type="button" class="pill" data-again>Retry the request</button><p role="status"><b data-sends>1 request</b> <span>1 message saved</span></p></div>
     <div class="foot"><button class="more" type="button" data-open="api">How it works</button><p class="tech">TypeScript, Node.js, Fastify, REST, JSON Schema</p></div>
   </div>
@@ -101,21 +101,21 @@
 
 <section class="act" id="agent" data-ch="agent" aria-labelledby="agent-h">
   <div class="panel">
-    <h2 id="agent-h">V said “Done.” Where was my reminder?</h2>
-    <p class="lead">“Remind me in ten minutes.” V sounded convincing. Then I read the reminders back through the API. Only 4 of 18 short-term reminder cases passed.</p>
-    <p>I required a planner call for clear requests and added one retry for unsupported claims. That got me to 15. The case that stuck with me? I asked for two reminders. V created one and claimed both.</p>
+    <h2 id="agent-h">V told me it was done. It wasn’t.</h2>
+    <p class="lead">V is the AI in the app. I’d say “remind me in ten minutes” and it would sound so sure. Then I read the reminders back through the API, and only 4 of 18 short-term cases had actually passed.</p>
+    <p>So I stopped taking its word for it. A clear request has to go through the planner, and if V claims something it didn’t do, it gets one retry. That got me to 15. The one that stuck with me is when I asked for two reminders, and V made one and claimed both.</p>
     <div class="play"><div class="switch" role="group" aria-label="Reminder test results before and after the fix"><button type="button" data-way="a" aria-pressed="false">Before</button><button type="button" data-way="b" aria-pressed="true">After the fix</button></div><p role="status"><b data-saved>15 of 18</b> <span>reminder cases passed</span></p></div>
-    <p class="fine">Nov 24, 2026 · 18 short-term reminders. I reran failures and kept earlier passes. The full suite now has 368 requests.</p>
+    <p class="fine">Nov 24, 2026 · 18 short-term reminders. I reran the failures and kept the earlier passes. The full suite is at 368 requests now.</p>
     <div class="foot"><button class="more" type="button" data-open="v">How the agent works</button><button class="more" type="button" data-open="evals">How I test it</button><p class="tech">Gemini, TypeScript, planner tools</p></div>
   </div>
 </section>
 
 <section class="act right long" id="data" data-ch="data" aria-labelledby="data-h">
   <div class="panel">
-    <h2 id="data-h">Who gets to read your messages?</h2>
-    <p class="lead">Signing in proves who you are. It says nothing about whether you belong in this conversation.</p>
-    <p>I wrote access rules in PostgreSQL so a missed filter in my API doesn’t have to expose a private message. The catch was speed. The same permission checks ran over and over.</p>
-    <p class="hint">I changed 14 functions so PostgreSQL could reuse the work of planning each query. With 100 simulated users, the time to finish 95% of requests fell from 3.2 to 2.6 seconds. On a larger test database it took 0.22 seconds.</p>
+    <h2 id="data-h">Signing in doesn’t mean you can read everything.</h2>
+    <p class="lead">It tells me who you are. It doesn’t tell me you belong in this conversation.</p>
+    <p>So I wrote the access rules into PostgreSQL itself. If I miss a filter in my API, that doesn’t have to expose somebody’s private message. The catch was speed, because the same permission checks kept running over and over.</p>
+    <p class="hint">So I changed 14 functions to let PostgreSQL reuse the work of planning each query. With 100 simulated users, the time to finish 95% of requests went from 3.2 seconds to 2.6. On a larger test database it was 0.22.</p>
     <ul class="groups" aria-label="Tables by group"></ul>
     <dl class="nums"><div><dt>foreign keys</dt><dd>230</dd></div><div><dt>functions</dt><dd>762</dd></div><div><dt>indexes</dt><dd>384</dd></div><div><dt>migrations</dt><dd>213</dd></div></dl>
     <div class="foot"><button class="more" type="button" data-open="db">How it works</button><p class="tech">PostgreSQL 17, PL/pgSQL, row-level security, query tuning</p></div>
@@ -124,10 +124,10 @@
 
 <section class="act" id="live" data-ch="live" aria-labelledby="live-h">
   <div class="panel">
-    <h2 id="live-h">What if your phone falls behind?</h2>
-    <p class="lead">I use WebSockets to tell open apps that something changed. If the app is closed, I send a push through Firebase. Neither carries the message text.</p>
-    <p>Your phone fetches the message separately. If updates pile up faster than one phone can read them, I close just that connection. It catches up when it reconnects.</p>
-    <p>That extra request matters. If someone blocks you between the alert and the fetch, the server can check again before returning the text.</p>
+    <h2 id="live-h">One slow phone shouldn’t hold up the rest.</h2>
+    <p class="lead">When something changes, open apps hear about it over WebSockets. If the app is closed, I send a push through Firebase. Neither one carries the message text.</p>
+    <p>Your phone fetches the message separately. If updates pile up faster than one phone can read them, I close that one connection and it catches up when it’s back. Nobody else waits for it.</p>
+    <p>And that extra request is worth it. If someone blocks you between the alert and the fetch, the server can check again before it hands over the text.</p>
     <div class="play"><button type="button" class="pill" data-ring>Notify phones</button><p><b>64 KiB</b> <span>outgoing buffer limit per phone</span></p></div>
     <p class="fine">I also cap each connection at 32 pending jobs.</p>
     <div class="foot"><button class="more" type="button" data-open="live">How it works</button><p class="tech">WebSockets, LISTEN/NOTIFY, Firebase Cloud Messaging</p></div>
@@ -136,9 +136,9 @@
 
 <section class="act right" id="tests" data-ch="tests" aria-labelledby="tests-h">
   <div class="panel">
-    <h2 id="tests-h">What happens after the tests pass?</h2>
-    <p class="lead">The account deletion job worked every time I ran it by hand. Then I checked what would start it in production. Nothing. I scheduled it and added an alert if it went quiet.</p>
-    <p>For 1.0.1, I wrote two tests that reproduced taps landing on the wrong reaction. I fixed the interaction, watched both pass and installed the signed update over the previous build. The suite had 1,495 app tests and 137 design system tests.</p>
+    <h2 id="tests-h">The tests passed. That wasn’t enough.</h2>
+    <p class="lead">The account deletion job worked every time I ran it by hand. Then I checked what would actually start it in production. Nothing would. So I scheduled it, and added an alert for if it ever goes quiet.</p>
+    <p>Before 1.0.1, taps were landing on the wrong reaction. I wrote two tests that reproduced it, fixed it, watched both pass and installed the signed update over the old build. The suite was at 1,495 app tests and 137 design system tests.</p>
     <div class="play"><button type="button" class="pill" data-spoil>Try a broken build</button><p role="status" data-spoil-say><span>Release checks passing.</span></p></div>
     <div class="foot"><button class="more" type="button" data-open="ship">How it works</button><p class="tech">GitHub Actions, Docker, CloudWatch</p></div>
   </div>
@@ -146,7 +146,7 @@
 
 <section class="break" id="security" data-ch="security" aria-labelledby="break-h">
   <div class="break-in">
-    <div class="break-head"><h2 id="break-h">Where does it break? <span class="moving">Try it.</span></h2><p>I’m a Certified Ethical Hacker. I used that training to test my own API and managed to take it down with 70 photos. Try the simulations below.</p></div>
+    <div class="break-head"><h2 id="break-h">Where does it break? <span class="moving">Try it.</span></h2><p>I’m a Certified Ethical Hacker, so I went after my own API. 70 photos took it down. I fixed that. Pick one of these simulations and see what happens.</p></div>
     <div class="attacks" role="group" aria-label="Simulated failures">
       <button type="button" data-attack="flood">Flood it with uploads</button>
       <button type="button" data-attack="steal">Copy the database</button>
@@ -157,24 +157,24 @@
     </div>
     <p class="say" role="status" aria-live="polite"></p>
     <div class="why">
-      <div data-why="flood"><h3>70 uploads took down my API</h3><p>I didn’t even need an account. The API buffered the photos before checking who sent them. It hit its 896 MiB memory limit and stopped.</p><p>I moved sign-in checks ahead of reading the files. In the next test, 200 simultaneous anonymous uploads left the API at 97 MiB.</p></div>
-      <div data-why="steal"><h3>Can you read a copied message?</h3><p>This page encrypts your example locally with AES-256-GCM and ties it to a row ID. Asweare encrypts stored messages on the server. The server can read them, so this isn’t end-to-end encryption. <span class="moving">Try changing the row.</span></p>
+      <div data-why="flood"><h3>70 uploads took down my API</h3><p>And I didn’t even need an account. The API was loading the photos into memory before checking who sent them, so it hit its 896 MiB limit and stopped.</p><p>So now it checks who you are before it reads the file. In the next test I sent 200 anonymous uploads at once and the API sat at 97 MiB.</p></div>
+      <div data-why="steal"><h3>What if someone copies the database?</h3><p>The messages in it are encrypted. This page does the same to yours, right here in your browser, with AES-256-GCM tied to a row ID. In Asweare it happens on the server, and the server can read them, so I’m not going to call it end-to-end encryption. <span class="moving">Try changing the row.</span></p>
         <p class="cipher" data-loot></p>
         <div class="tries"><button type="button" data-try="bit">Change one bit</button><button type="button" data-try="row">Change the row ID</button><button type="button" data-try="ok">Open the original</button></div>
         <p class="result" role="status"></p></div>
-      <div data-why="photo"><h3>I open photos in a separate process</h3><p>The worker gets a memory limit and 30 seconds. It builds a fresh image from the pixels so the original location tags stay out. A bad file can tie up that worker without tying up the API.</p></div>
-      <div data-why="server"><h3>How long can a request wait?</h3><p>I run one app server. While the API restarts, the proxy in front can wait up to 30 seconds for it to come back. A longer outage can still fail the request.</p></div>
-      <div data-why="ai"><h3>Your reminders still work</h3><p>V tries a second model if the first fails. Lose both and you can still use the planner directly. A reminder you’ve already set doesn’t need a model to fire.</p></div>
-      <div data-why="leave"><h3>How do I know deletion ran?</h3><p>A job that never starts can’t send me an error. I schedule it and watch for its last check-in. If that goes missing, I know to investigate.</p></div>
+      <div data-why="photo"><h3>I don’t open photos inside the API</h3><p>A separate worker does it, with a memory limit and 30 seconds. It builds a fresh image from the pixels, so the original location tags stay out. A bad file can tie up that worker, but it can’t tie up the API.</p></div>
+      <div data-why="server"><h3>A quick restart doesn’t have to be an error</h3><p>I run one app server. While the API restarts, the proxy in front can wait up to 30 seconds for it to come back. If it’s gone longer than that, the request can still fail.</p></div>
+      <div data-why="ai"><h3>Your reminders don’t need the AI</h3><p>If the first model fails, V tries a second one. Lose both and you can still use the planner yourself. A reminder you’ve already set goes off without any model.</p></div>
+      <div data-why="leave"><h3>How do I know deletion actually ran?</h3><p>A job that never starts can’t send me an error. So I put it on a schedule and watch for its last check-in. If that goes missing, I go and look.</p></div>
     </div>
   </div>
 </section>
 
 <section class="act long" id="aws" data-ch="aws" aria-labelledby="aws-h">
   <div class="panel">
-    <h2 id="aws-h">I cut my AWS estimate from $158 to $40 a month.</h2>
-    <p class="lead">First I learned to scale up. I defined the infrastructure in TypeScript with AWS CDK and ran two to four copies of the API behind a load balancer for nine days.</p>
-    <p>Then I looked at what I was actually launching. For a 50-person pilot, I could run the app on one ARM server and keep PostgreSQL separate. The trade-off is a short pause during releases.</p>
+    <h2 id="aws-h">I learned AWS, then cut my estimate from $158 to $40 a month.</h2>
+    <p class="lead">First I built it to scale. I wrote the infrastructure in TypeScript with AWS CDK and ran two to four copies of the API behind a load balancer for nine days. I worked really hard on that setup.</p>
+    <p>Then I looked at what I was actually launching, which was a 50-person pilot. One ARM server can run that, with PostgreSQL kept separate. What I give up is a short pause during releases.</p>
     <div class="switch" role="group" aria-label="Compare monthly AWS estimates"><button type="button" data-aws="0" aria-pressed="true">Original setup</button><button type="button" data-aws="1" aria-pressed="false">Pilot setup</button></div>
     <div class="receipt">
       <table><caption class="sr">Estimated cost a month</caption><tbody>
@@ -184,7 +184,7 @@
         <tr data-was="16" data-now="0"><th scope="row">Network gateways</th><td>$16</td></tr>
       </tbody><tfoot><tr data-was="158" data-now="40"><th scope="row">Est. per month</th><td>$158</td></tr></tfoot></table>
     </div>
-    <p class="fine">Mumbai list prices before credits and tax. These are estimates for a full month.</p>
+    <p class="fine">Monthly estimates from Mumbai list prices, before credits and tax.</p>
     <div class="foot"><button class="more" type="button" data-open="cloud">How it works</button><p class="tech">AWS CDK, ECS, Fargate, EC2, RDS, SQS, CloudFront</p></div>
   </div>
 </section>
@@ -192,9 +192,9 @@
 <div class="took" id="app">
 <section class="live" aria-labelledby="app-h">
   <div class="copy">
-    <h2 id="app-h">The app I wanted on my phone</h2>
-    <div><p class="lead">“Chai at 6?” goes to a friend. “Remind me to leave at 5:30” stays between me and V. That was the idea behind Asweare. Your day and the people in it, with you deciding what to share.</p>
-    <p>Asweare is in a small Android pilot. Download the app and request access. I review each request myself.</p>
+    <h2 id="app-h">This is the app I wanted on my phone</h2>
+    <div><p class="lead">“Chai at 6?” goes to a friend. “Remind me to leave at 5:30” stays between me and V. That’s Asweare. It’s your day and the people in it, and you decide what to share.</p>
+    <p>It’s in a small Android pilot right now. Download it and request access. I go through every request myself.</p>
     <div class="links"><a class="pill" data-link="apk">Get the Android app</a><a data-link="asweare">asweare.app</a></div></div>
   </div>
   <div class="phones">
@@ -204,22 +204,22 @@
     <figure><video src="media/app/letters.mp4" poster="media/app/letters.webp" muted playsinline loop preload="none"></video><figcaption>Messages</figcaption></figure>
     <figure><video src="media/app/notified.mp4" poster="media/app/notified.webp" muted playsinline loop preload="none"></video><figcaption>Reminders and the widget</figcaption></figure>
   </div>
-  <p class="fine">I recorded these screens on Android using sample accounts.</p>
+  <p class="fine">I recorded these on Android with sample accounts.</p>
 </section>
 
 <section class="console" aria-labelledby="console-h">
   <img src="media/console.webp" width="1600" height="1033" loading="lazy" alt="The admin console: daily activity, health checks, moderation and AI spending, filled with sample data.">
-  <div><h2 id="console-h">What I check after a release</h2><p>I built a second interface for the person on call. That’s me too. In this React console I can spot a failing service, check what V spent today and review a report. Each moderation decision leaves a record.</p><p class="fine">Shown with sample data.</p></div>
+  <div><h2 id="console-h">And this is how I keep an eye on it</h2><p>I built an admin console in React for the person on call, which is also me. I can see if a service is failing, what V spent today and which reports need a look. Every moderation decision leaves a record.</p><p class="fine">Shown with sample data.</p></div>
 </section>
 
 <section class="calls" id="calls" aria-labelledby="calls-h">
   <h2 id="calls-h">Four calls I made for the pilot</h2>
   <div class="calls-in">
     <ul class="undo">
-      <li><div><h3>I cut the points.</h3><button type="button" data-call="levels">Undo<span class="sr"> removing points</span></button></div><p>Finishing a lab record used to earn you 50 points. Why was I grading someone’s day? I removed points, levels and titles from the app, API and database.</p></li>
-      <li><div><h3>I hid follower counts.</h3><button type="button" data-call="counts">Undo<span class="sr"> hiding follower counts</span></button></div><p>If Kabir just posted, I want to see what he’s up to. How many people follow him shouldn’t decide where he shows up.</p></li>
-      <li><div><h3>I gave V a budget.</h3><button type="button" data-call="cap">Undo<span class="sr"> the spending limit</span></button></div><p>I set a $3 daily limit across the pilot. Once we hit it, model calls stop for the day. You can still add a reminder yourself.</p></li>
-      <li><div><h3>I kept the pilot small.</h3><button type="button" data-call="door">Undo<span class="sr"> the pilot limit</span></button></div><p>About 50 people is small enough for me to follow up when someone says “it didn’t work” and find out exactly where I lost them.</p></li>
+      <li><div><h3>I cut the points.</h3><button type="button" data-call="levels">Undo<span class="sr"> removing points</span></button></div><p>Finishing a lab record used to get you 50 points. Why was I grading someone’s day? So I took points, levels and titles out of the app, the API and the database.</p></li>
+      <li><div><h3>I hid follower counts.</h3><button type="button" data-call="counts">Undo<span class="sr"> hiding follower counts</span></button></div><p>If Kabir just posted, I want to see what he’s up to. I don’t care how many people follow him, and it shouldn’t decide where he shows up.</p></li>
+      <li><div><h3>I gave V a budget.</h3><button type="button" data-call="cap">Undo<span class="sr"> the spending limit</span></button></div><p>V gets $3 a day across the whole pilot. Once that’s gone, model calls stop for the day. You can still add a reminder yourself.</p></li>
+      <li><div><h3>I kept the pilot small.</h3><button type="button" data-call="door">Undo<span class="sr"> the pilot limit</span></button></div><p>It’s about 50 people. So when someone tells me “it didn’t work”, I can actually follow up and find out where I lost them.</p></li>
     </ul>
     <figure class="stage-box">
       <div class="stage" hidden aria-hidden="true">
@@ -237,7 +237,7 @@
         </div><div class="tape"></div></div>
         <div class="shelf"></div>
       </div>
-      <figcaption><p class="stage-says" role="status">The pilot as I shipped it. Undo a decision to see what changes.</p><p class="fine">This is a mock-up. The points and title came from the old app. The accounts and spending are examples.</p></figcaption>
+      <figcaption><p class="stage-says" role="status">This is how I shipped it. Undo a decision and see what changes.</p><p class="fine">This is a mock-up. The points and the title are from the old app. The accounts and the spending are examples.</p></figcaption>
     </figure>
   </div>
 </section>
@@ -245,9 +245,9 @@
 
 <section class="act" id="meno" data-ch="meno" aria-labelledby="meno-h">
   <div class="panel">
-    <h2 id="meno-h">I built MENO because I got tired of repeating myself.</h2>
-    <p class="lead">I wrote skills and plugins to coordinate coding agents on Asweare. I had workflows for database changes, privacy reviews and releases. Then I’d open a fresh session and have to explain, again, why I’d just taken the load balancer out.</p>
-    <p>I built MENO in Python so a decision made in Claude Code could follow me into Codex. Each note lives in the repo and can quote the code behind it. If that code disappears, MENO tells the next agent to check first.</p>
+    <h2 id="meno-h">I got tired of repeating myself, so I built MENO.</h2>
+    <p class="lead">I built Asweare with coding agents. I wrote skills and plugins to coordinate them, with workflows for database changes, privacy reviews and releases. Then I’d open a fresh session and have to explain, all over again, why I’d just taken the load balancer out.</p>
+    <p>So I built MENO in Python, and now a decision I make in Claude Code can follow me into Codex. Every note lives in the repo and can quote the code behind it. If that code disappears, MENO tells the next agent to check first.</p>
     <div class="play"><button type="button" class="pill" data-change>Change the code</button><p role="status" data-change-say><span>Four Asweare decisions still match their code.</span></p></div>
     <div class="foot"><a class="more" data-link="meno">View MENO on GitHub</a><a class="more" data-link="playground">Try the playground</a><p class="tech">Python, Markdown, MCP</p></div>
   </div>
@@ -256,8 +256,8 @@
 <div class="took rose" id="lab">
 <section class="lab" aria-labelledby="lab-h">
   <div class="lab-head">
-    <h2 id="lab-h">When should an agent stop trusting a note?</h2>
-    <p>Try changing the import, then the line that opens SQLite. This example runs MENO’s own check in your browser. Only the second edit breaks the quote. That’s a reason to review the decision, not proof it’s wrong.</p>
+    <h2 id="lab-h">Change the code and see if the note still holds.</h2>
+    <p>Try the import first, then the line that opens SQLite. This is MENO’s own check, running in your browser. Only the second edit breaks the quote. That doesn’t prove the decision is wrong, it just means it’s time to look at it again.</p>
   </div>
   <div class="bench">
     <div class="src"><p class="file">src/storage.py</p><ol class="lines"></ol><button type="button" class="more again idle">Reset code</button></div>
@@ -268,9 +268,9 @@
     <svg class="wires" aria-hidden="true"></svg>
   </div>
   <div class="repo">
-    <div><h3>Try MENO in your own repo</h3><p>I started with a knowledge graph and vector search in Postgres. What I actually wanted was to open a file, see why we made a call and review the change in Git. Markdown gave me that.</p></div>
+    <div><h3>Try MENO in your own repo</h3><p>I started with a knowledge graph and vector search in Postgres. But what I actually wanted was to open a file, see why we made a call and review the change in Git. Plain Markdown gave me that.</p></div>
     <div><p class="shell"><code>uv tool install git+https://github.com/aakash-kr-7/meno</code><button type="button" class="copier" data-copy="uv tool install git+https://github.com/aakash-kr-7/meno"><span>Copy</span><span aria-hidden="true">Copied</span></button></p>
-    <p class="fine">With uv and Python 3.11+ installed, run this command, then run <code>meno setup</code> in your project. I’ve used it in Claude Code on Windows. Codex, Cursor and VS Code were tested with sample inputs.</p>
+    <p class="fine">You need uv and Python 3.11+. Run this command, then run <code>meno setup</code> in your project. I’ve used it myself in Claude Code on Windows. Codex, Cursor and VS Code I’ve only tested with sample inputs.</p>
     <div class="links"><a class="pill" data-link="meno">View MENO on GitHub</a><a data-link="playground">Try the playground</a></div></div>
   </div>
 </section>
@@ -279,7 +279,7 @@
 <section class="end" id="contact" data-ch="contact" aria-labelledby="end-h">
   <div class="end-in">
     <h2 id="end-h">What are you building?</h2>
-    <p class="lead">I’m finishing my computer science degree at Bennett University and looking for an internship or full-time role in Delhi NCR. I like taking a feature from the first sketch to the first bug report and sticking around to fix it.</p>
+    <p class="lead">I’m finishing my computer science degree at Bennett University, and I’m looking for an internship or a full-time role in Delhi NCR. I like taking a feature all the way from the first sketch to the first bug report, and then sticking around to fix it.</p>
     <div class="links">
       <a class="pill" data-link="email" data-email-text></a><button class="copier" type="button" data-copy="email"><span>Copy</span><span aria-hidden="true">Copied</span></button><span class="sr" role="status" data-copied></span>
     </div>

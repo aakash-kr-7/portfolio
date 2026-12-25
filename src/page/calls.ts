@@ -5,12 +5,12 @@
  */
 type Call = 'levels' | 'counts' | 'cap' | 'door';
 const SAYS: Record<Call, string> = {
-  levels: 'Finishing a lab record earns 50 points.',
-  counts: 'Kabir posted most recently. Ranking by followers puts him last.',
-  cap: 'Model calls keep running past $3.',
-  door: 'Anyone can join without waiting for approval.',
+  levels: 'Finish a lab record, get 50 points.',
+  counts: 'Kabir just posted, but he has the fewest followers, so he’s last.',
+  cap: 'The $3 is gone and the model calls keep going.',
+  door: 'Anyone can walk in, and I can’t follow up with all of them.',
 };
-const SHIPPED = 'The pilot as I shipped it. Undo a decision to see what changes.', ALL = 'All four decisions undone. This is where I drew the line.';
+const SHIPPED = 'This is how I shipped it. Undo a decision and see what changes.', ALL = 'You’ve undone all four. This is exactly what I didn’t want to ship.';
 const PEOPLE = 50, PAINT = ['#fbf8ef', '#f0a9b0', '#9fc6dd', '#f0bf3c', '#a9d3c0', '#7d2338'];
 
 /** One person each. They fall, pile up and lean on the phone: no engine, just "don't overlap" asked a few times a frame. */
