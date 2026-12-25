@@ -1,6 +1,6 @@
 # Build status and handover
 
-Version 9, December 25, 2026. Branch `marble-machine`. It's version 7's tower with version 8's plain words, told as one trip. The live site at https://aakash-kr-7.github.io/portfolio/ still serves version 3 until this is deployed. Tags: `version-7` is the old tower page, `version-8` is the app taken apart into layers.
+Version 9, December 25, 2026. On `main`. It's version 7's tower with version 8's plain words, told as one trip. The live site at https://aakash-kr-7.github.io/portfolio/ still serves version 3 until this is deployed. Tags: `version-7` is the old tower page, `version-8` is the app taken apart into layers.
 
 ## The idea
 
