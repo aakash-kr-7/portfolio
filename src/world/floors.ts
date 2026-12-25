@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { back, clamp, io, lerp, pulse, R, seg } from './journey';
 import { lamp, printed, solid, Y } from './light';
+import { Spring1 } from './liquid';
 import { slab } from './phone';
 import type { Rails, Spots } from './rails';
 
@@ -14,6 +15,8 @@ export interface Kit {
 const v = new THREE.Vector3(), w = new THREE.Vector3(), GOOD = '#5dffa0', BAD = '#ff3b30', WARM = '#ffb03a';
 const hash = (n: number): number => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const color = (m: THREE.ShaderMaterial, c: string): void => { (m.uniforms.uC.value as THREE.Color).set(c); };
+/** How far something tips when what it stands on moves off, k from 0 to 1, and stops, with q seconds since. */
+const tip = (k: number, q: number): number => (k < 1 ? Math.sin(k * Math.PI * 2) * 0.05 : -0.055 * Math.exp(-q * 5) * Math.sin(q * 17));
 /** Throws a ball from a to b, up over the top. */
 const toss = (a: THREE.Vector3, b: THREE.Vector3, k: number, high: number, out: THREE.Vector3): THREE.Vector3 => { out.lerpVectors(a, b, k); out.y += Math.sin(k * Math.PI) * high; return out; };
 
@@ -36,7 +39,7 @@ export class Api {
 const CARDS = ['remind me to stretch in 2 minutes', 'move the dentist to thursday', 'add buy milk tomorrow at 5pm', 'cancel the CEO meeting', 'when did I last do laundry?', 'snooze it another 5'];
 /** Test cards run past a lens. What the database says decides, not what the agent says. */
 export class Evals {
-  private cards: Array<{ m: THREE.Mesh; badge: THREE.ShaderMaterial; dot: THREE.Mesh }> = []; private clock = 0; score = 0.8; private flash = 0;
+  private cards: Array<{ m: THREE.Mesh; badge: THREE.ShaderMaterial; dot: THREE.Mesh }> = []; private clock = 0; score = 0.8; private flash = 0; private hand = new Spring1(0, 11, 0.34);
   constructor(private k: Kit) {
     CARDS.forEach((s) => {
       const c = document.createElement('canvas'); c.width = 384; c.height = 256; const g = c.getContext('2d')!; g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, 384, 256); g.fillStyle = '#1c5244'; g.fillRect(0, 0, 384, 40); g.fillStyle = '#17181d'; g.font = '680 47px "Mona Sans Variable", sans-serif'; g.textBaseline = 'top';
@@ -55,7 +58,7 @@ export class Evals {
       m.position.set(x, y, z); m.rotation.set(tip, 0, 0); m.scale.setScalar(Math.max(0.001, size)); dot.visible = u > 0.45; color(badge, ok ? GOOD : BAD);
     });
     this.flash += (light - this.flash) * Math.min(1, dt * 14); const L = this.k.lamps.lamp_eval; L.uniforms.uOn.value = 0.15 + this.flash * 1.5; color(L, light ? (verdict ? GOOD : BAD) : WARM);
-    this.k.part.needle.rotation.z = (0.5 - this.score) * 4.19 + this.flash * (verdict ? -0.05 : 0.09);
+    this.k.part.needle.rotation.z = this.hand.to((0.5 - this.score) * 4.19 + this.flash * (verdict ? -0.05 : 0.09), dt);
   }
 }
 
@@ -122,20 +125,20 @@ export class Cloud {
 
 /** Every release runs the same gauntlet. A build that fails never reaches the drawer above. */
 export class Ship {
-  private crates: Array<{ m: THREE.Mesh; mat: THREE.ShaderMaterial; bad: THREE.Mesh; ok: THREE.Mesh }> = []; private clock = 0; private blade = 0; alarm = 0; private spoiled = -1; /** a bad build has just been turned away */ onRefuse: () => void = () => {}; private told = false;
+  private crates: Array<{ m: THREE.Mesh; mat: THREE.ShaderMaterial; bad: THREE.Mesh; ok: THREE.Mesh }> = []; private clock = 0; private blade = new Spring1(0, 15, 0.5); private hands = [0, 1, 2].map((i) => new Spring1(0, 9 + i, 0.32)); alarm = 0; private spoiled = -1; /** a bad build has just been turned away */ onRefuse: () => void = () => {}; private told = false;
   constructor(private k: Kit) { for (let i = 0; i < 3; i++) { const mat = solid([1, 4, 2][i]), m = new THREE.Mesh(slab(0.64, 0.6, 0.06, 0.62, 0.035), mat), ok = k.sign('Build', 0.52, 0.2, '', '#17181d'), bad = k.sign('Failed', 0.56, 0.2, '#ff3b30', '#fff'); ok.position.z = bad.position.z = 0.315; m.add(ok, bad); k.root.add(m); this.crates.push({ m, mat, ok, bad }); } }
   /** Something is wrong with the next build that hasn't reached the gate yet. */
   spoil(): void { let best = -1, far = -1; this.crates.forEach((_, i) => { const t = this.clock + i / 3, u = t % 1; if (u < 0.3 && u > far) { far = u; best = Math.floor(t) * 3 + i; } }); if (best < 0) { const next = this.crates.map((_, i) => { const t = this.clock + i / 3; return [Math.ceil(t) - t, Math.ceil(t) * 3 + i]; }).sort((a, b) => a[0] - b[0])[0]; best = next[1]; } this.spoiled = best; this.told = false; }
   step(dt: number, now: number, load: number): void {
     this.clock += dt * 0.17; let open = 0, refuse = 0; const y = Y.ship + 0.58 + 0.3;
     this.crates.forEach((c, i) => {
-      const t = this.clock + i / 3, u = t % 1, n = Math.floor(t), mine = n * 3 + i === this.spoiled, fail = mine || (i === 1 && n % 4 === 0); if (mine && u > 0.4 && !this.told) { this.told = true; this.onRefuse(); } let x: number, z = 0.95, up = 0, turn = 0, s = back(seg(u, 0, 0.06));
+      const t = this.clock + i / 3, u = t % 1, n = Math.floor(t), mine = n * 3 + i === this.spoiled, fail = mine || (i === 1 && n % 4 === 0); if (mine && u > 0.4 && !this.told) { this.told = true; this.onRefuse(); } let x: number, z = 0.95, up = 0, turn = 0, sway = tip(clamp(u / 0.36), Math.max(0, u - 0.36) / 0.17), s = back(seg(u, 0, 0.06));
       if (u < 0.36) x = lerp(-2.75, 0.18, io(u / 0.36)); else if (!fail) { open = Math.max(open, pulse(u, 0.38, 0.44, 0.62, 0.68)); x = lerp(0.18, 2.8, io(seg(u, 0.45, 0.9))); s *= 1 - io(seg(u, 0.93, 1)); }
       else { refuse = Math.max(refuse, pulse(u, 0.36, 0.38, 0.62, 0.66)); x = 0.18 - 0.12 * Math.abs(Math.sin(seg(u, 0.36, 0.5) * Math.PI * 3)) * (1 - seg(u, 0.36, 0.5)); const f = seg(u, 0.56, 0.74); x -= f * 0.5; z += f * 1.7; up = Math.sin(f * Math.PI) * 0.6 - f * f * 2.1; turn = f * 1.9; s *= 1 - seg(u, 0.7, 0.76); }
-      c.m.position.set(x, y + up, z); c.m.rotation.set(turn, 0, 0); c.m.scale.setScalar(Math.max(0.001, s)); c.bad.visible = fail && u > 0.38; c.ok.visible = !c.bad.visible;
+      if (u > 0.45 && !fail) sway = tip(seg(u, 0.45, 0.9), Math.max(0, u - 0.9) / 0.17); c.m.position.set(x, y + up + Math.abs(sway) * 0.3, z); c.m.rotation.set(turn, 0, sway); c.m.scale.setScalar(Math.max(0.001, s)); c.bad.visible = fail && u > 0.38; c.ok.visible = !c.bad.visible;
     });
-    this.blade += (open - this.blade) * Math.min(1, dt * 12); this.k.part.blade.position.y = this.k.pivot('blade')[1] + this.blade * 1.02; const G = this.k.lamps.lamp_gate; color(G, refuse ? BAD : open ? GOOD : WARM); G.uniforms.uOn.value = refuse ? Number(now % 0.3 < 0.15) * 1.3 : 0.4 + open;
-    [0.34 + load * 0.5, 0.28 + load * 0.3, 0.12 + load * 0.35].forEach((g, i) => { const n = clamp(g + 0.02 * Math.sin(now * (1.3 + i) + i * 2) + 0.012 * Math.sin(now * 5.1 + i)); this.k.part[`gn${i}`].rotation.z += ((0.5 - n) * 4.19 - this.k.part[`gn${i}`].rotation.z) * Math.min(1, dt * 5); const L = this.k.lamps[`lamp_alarm${i}`], hot = this.alarm && i === 0; color(L, hot ? BAD : GOOD); L.uniforms.uOn.value = hot ? Number(now % 0.5 < 0.25) * 1.4 : 0.35; });
+    { const b = this.blade; b.to(open, dt); if (b.x < 0) { b.x = 0; b.v *= -0.35; } this.k.part.blade.position.y = this.k.pivot('blade')[1] + b.x * 1.02; } const G = this.k.lamps.lamp_gate; color(G, refuse ? BAD : open ? GOOD : WARM); G.uniforms.uOn.value = refuse ? Number(now % 0.3 < 0.15) * 1.3 : 0.4 + open;
+    [0.34 + load * 0.5, 0.28 + load * 0.3, 0.12 + load * 0.35].forEach((g, i) => { const n = clamp(g + 0.02 * Math.sin(now * (1.3 + i) + i * 2) + 0.012 * Math.sin(now * 5.1 + i)); this.k.part[`gn${i}`].rotation.z = this.hands[i].to((0.5 - n) * 4.19, dt); const L = this.k.lamps[`lamp_alarm${i}`], hot = this.alarm && i === 0; color(L, hot ? BAD : GOOD); L.uniforms.uOn.value = hot ? Number(now % 0.5 < 0.25) * 1.4 : 0.35; });
   }
 }
 

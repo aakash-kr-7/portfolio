@@ -18,6 +18,9 @@ export const FULL = [0.95, 0.9, 0.95, 0.6, 1.1, 0.75, 0.82, 1.1, 0.9, 0.75, 1, 0
 /** MENO's tower: where it stands, how far apart its floors are, and its size. */
 export const MENO = { x: 13, base: 0.5, pitch: 2.8, h: 2.39 };
 
+/** What the camera can be asked to draw by itself: the empty room, and the glass that has to go on after everything else. */
+export const WALL = 1, GLASS = 2;
+
 export const shared = {
   uPal: { value: DAY_PAINT.map((c) => new THREE.Color(c)) }, uRoom: { value: new THREE.Color('#9fb9b4') }, uHot: { value: new THREE.Color('#ff5416') },
   uKeyCol: { value: new THREE.Color(1, 0.955, 0.88) }, uSkyCol: { value: new THREE.Color(0.86, 0.93, 1) }, uLampCol: { value: new THREE.Color(1, 0.74, 0.46) },
@@ -29,6 +32,8 @@ export const shared = {
   tProbe: { value: null as THREE.DataArrayTexture | null }, uTime: { value: 0 },
   /** the picture behind the glass */
   tBack: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uClear: { value: 1 },
+  /** the towers upside down, for the polished floor, and how much of that to show */
+  tMirror: { value: null as THREE.Texture | null }, uMirror: { value: 0 },
 };
 
 export const ENV = /* glsl */ `
@@ -44,6 +49,8 @@ bool roof(vec3 p, int f) { return f == 10 || (f == 11 && p.y > 11.4); }
 float ground(vec3 p, int f) { return f == 11 ? 0.5 + 2.8 * clamp(floor((p.y - 0.2) / 2.8), 0.0, 3.0) : uFloorY[f]; }
 float tall(int f) { return f == 11 ? 2.39 : uFloorH[f]; }
 float fres(float nv, float f0) { return f0 + (1.0 - f0) * pow(1.0 - sat(nv), 5.0); }
+/** Paint isn't a mirror: seen edge on it only gets part of the way there. All the way draws a bright line round everything. */
+float coat(float nv, float f0) { return f0 + (0.42 - f0) * pow(1.0 - sat(nv), 5.0); }
 /** Is the ceiling in the way? Every slab has the same outline, so this is exact and costs almost nothing. */
 float under(vec3 p, vec3 d, int f, float soft) {
   if (roof(p, f) || d.y <= 0.001) return d.y <= 0.001 ? 0.0 : 1.0; float t = (ground(p, f) + tall(f) - p.y) / d.y; if (t < 0.0) return 1.0; vec2 q = abs(p.xz + d.xz * t - vec2(f == 11 ? 13.0 : 0.0, 0.0)) - (f == 11 ? vec2(2.4, 1.7) : vec2(3.7, 2.15)); return smoothstep(-soft, soft, max(q.x, q.y));
@@ -105,9 +112,14 @@ export interface Maps { key: THREE.Texture; sky: THREE.Texture; lamp: THREE.Text
 /** Enamel: baked light under a clear, glossy coat. */
 export function enamel(m: Maps, isRoom: boolean, balls: number): THREE.ShaderMaterial {
   return paintable({
-    defines: { ...(isRoom ? {} : { TONE: 1 }), BALLS: balls }, vertexShader: VERT,
+    defines: { ...(isRoom ? { ROOM: 1 } : { TONE: 1 }), BALLS: balls }, vertexShader: VERT,
     uniforms: { ...shared, tKey: { value: m.key }, tSky: { value: m.sky }, tLamp: { value: m.lamp }, uEnc: { value: new THREE.Vector3(...m.scale) } },
     fragmentShader: /* glsl */ `${ENV}${HEAD} uniform sampler2D tKey, tSky, tLamp; uniform vec3 uEnc; uniform vec4 uBalls[${MAX_BALLS}];
+    #ifdef ROOM
+    uniform sampler2D tMirror; uniform float uMirror; uniform vec2 uRes; ${OPEN}
+    /** Light on the wall comes from the floors near that height, not from one floor, or dimming one would cut a stripe. */
+    float near(vec3 p) { float a = 0.0, w = 0.0; for (int i = 0; i < 11; i++) { float d = p.y - uFloorY[i] - uFloorH[i] * 0.5, k = exp(-d * d * 0.05) + 1e-4; a += uOnF[i] * k; w += k; } return mix(a / w, uOnF[11], smoothstep(5.0, 11.0, p.x) * (1.0 - smoothstep(12.0, 18.0, p.y))); }
+    #endif
     void main() {
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP); int f = floorAt(vP);
       vec3 k = texture2D(tKey, vUv).rgb, s = texture2D(tSky, vUv).rgb, l = texture2D(tLamp, vUv).rgb; k *= k * uEnc.x; s *= s * uEnc.y; l *= l * uEnc.z;
@@ -121,9 +133,15 @@ export function enamel(m: Maps, isRoom: boolean, balls: number): THREE.ShaderMat
       #ifdef TONE
       int id = int(vTone * 32.0); vec3 a = paint(id), r = reflect(-v, n); float nv = dot(n, v);
       float open = smoothstep(0.02, 0.5, max(s.r, max(s.g, s.b)));
-      vec3 c = a * e + seen(vP, r, 0.13, f) * fres(nv, 0.045) * mix(0.35, 1.0, open);
+      vec3 c = a * e + seen(vP, r, 0.13, f) * coat(nv, 0.045) * mix(0.35, 1.0, open);
       #else
-      vec3 c = uRoom * e;
+      vec3 lamps = uLampCol * l * uW.z * near(vP), c = uRoom * (uKeyCol * k * uW.x + uSkyCol * s * uW.y + lamps) + lamps * uNight * vec3(0.20, 0.17, 0.15);
+      // the floor is polished: it holds the towers upside down, sharp where they stand and softer the higher up they go
+      if (uMirror > 0.01 && vP.y < 0.05) {
+        vec2 a = abs(vP.xz) - vec2(3.9, 2.4), b = abs(vP.xz - vec2(13.0, 0.0)) - vec2(2.6, 1.9); float away = min(length(max(a, 0.0)), length(max(b, 0.0)));
+        vec4 m = textureLod(tMirror, vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes, 0.4 + min(away * 0.22, 3.6));
+        c = mix(c, opened(m.rgb / max(m.a, 0.001)), m.a * uMirror * mix(fres(dot(n, v), 0.07), min(1.0, fres(dot(n, v), 0.09) * 1.7), uNight) * exp(-away * 0.045));
+      }
       #endif
       gl_FragColor = vec4(min(c, vec3(9.0)), 1.0);
     }` });
@@ -150,7 +168,7 @@ ${NOISE}    void main() {
       float g = n3(vO * 5.0) * 0.6 + n3(vO * 13.0) * 0.4; if (g < uGone * 1.1 - 0.05) discard; glow = uHot * 3.0 * smoothstep(uGone * 1.1 + 0.02, uGone * 1.1 - 0.05, g) * step(0.01, uGone);
       #endif
       vec3 c; if (id == 11 || id == 12) { vec3 t = id == 11 ? STEEL : BRASS; c = seen(vP, r, id == 11 ? 0.03 : 0.1, f) * mix(t, vec3(1.0), fres(nv, 0.0)) * 1.05 + t * lit(vP, n, f) * 0.1; }
-      else c = paint(id) * lit(vP, n, f) + seen(vP, r, uGloss, f) * fres(nv, id == 6 ? 0.022 : 0.045);
+      else c = paint(id) * lit(vP, n, f) + seen(vP, r, uGloss, f) * coat(nv, id == 6 ? 0.022 : 0.045);
       gl_FragColor = vec4(min(c + glow, vec3(9.0)), 1.0);
     }` });
 }

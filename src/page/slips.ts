@@ -29,7 +29,7 @@ return _submit(id, all);`, run: [1, 2, 4, 6, 9, 10], say: { 1: (f) => q(f.operat
     claims.iss, claims.sub, claims.origin_jti);
   return { ...requireSession(session),
     accessExpiresAt: new Date(claims.exp * 1000) };
-};`, run: [0, 1, 2, 4, 6], say: { 1: () => 'signature ok', 4: () => 'revoked: false', 6: () => 'come in' } },
+};`, run: [0, 1, 2, 4, 6], say: { 1: () => 'signature ok', 4: () => 'revoked: false', 6: () => 'session active' } },
   seal: { file: 'private-content.ts', code: `const nonce = randomBytes(12);
 const cipher = createCipheriv('aes-256-gcm',
   aesKey(this.#keys, bound.accountId, version), nonce, …);
@@ -47,7 +47,7 @@ if (!ticket.replay) {
   await db.query('SELECT control.send_dm($1,$2,$3)',
     [thread, selected, encrypted]);
   await recordAssistantMutation(db, ticket, 'dm_message', selected);
-}`, run: [0, 1, 3, 4, 6, 8], say: { 1: () => 'undefined', 3: (f) => q(f.row, 14), 6: () => '1 row', 8: () => 'remembered' } },
+}`, run: [0, 1, 3, 4, 6, 8], say: { 1: () => 'undefined', 3: (f) => q(f.row, 14), 6: () => '1 row', 8: () => 'receipt saved' } },
   photo: { file: 'image_validation.py', code: `candidate.verify()
 …
 for name, edge in [('thumbnail', 320), ('feed', 1080), ('expanded', 2048)]:
@@ -107,7 +107,7 @@ function paint(line: string): DocumentFragment {
 export class CodeSlip {
   private rows: HTMLElement[] = []; private says: Record<number, HTMLElement> = {}; private now = -2;
   constructor(el: HTMLElement, private slip: Slip) {
-    const h = document.createElement('p'); h.className = 'file'; h.textContent = slip.file; const pre = document.createElement('div'); pre.className = 'lines'; pre.setAttribute('role', 'img'); pre.setAttribute('aria-label', `Code from ${slip.file}`);
+    const h = document.createElement('p'); h.className = 'file'; h.textContent = slip.file; const pre = document.createElement('div'); pre.className = 'lines'; pre.setAttribute('role', 'img'); pre.setAttribute('aria-label', `Shortened excerpt from ${slip.file}`);
     slip.code.split('\n').forEach((l, i) => { const r = document.createElement('div'); r.className = 'l'; const c = document.createElement('code'); c.append(paint(l)); r.append(c); if (slip.say[i]) { const b = document.createElement('b'); r.append(b); this.says[i] = b; } this.rows.push(r); pre.append(r); });
     el.append(h, pre);
   }

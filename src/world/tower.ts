@@ -4,8 +4,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Api, Cloud, Evals, Live, Meno, Queues, Rack, Ship, type Kit } from './floors';
 import { Fork, type ForkSound } from './fork';
 import { AT, back, clamp, CUP, io, Journey, pulse, R, RS, seg, Trip, type Pose } from './journey';
-import { ballMaterial, enamel, FLOORS, FLOOR_Y, FULL, glass, ink, lamp, MAX_BALLS, printed, shared, solid, Y, type FloorName, type Maps } from './light';
+import { ballMaterial, enamel, FLOORS, FLOOR_Y, FULL, GLASS, glass, ink, lamp, MAX_BALLS, printed, shared, solid, WALL, Y, type FloorName, type Maps } from './light';
 import { Drop } from './drop';
+import { Spring1 } from './liquid';
 import { Loom } from './loom';
 import { Notes } from './notes';
 import { Chat, Phone, slab } from './phone';
@@ -31,13 +32,14 @@ const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q0 = new THREE.Quatern
 const N = 14, STEP = Math.PI * 2 / N, IDLE = 6, GAP = AT.end / IDLE, MAX = 420, i_ = (f: FloorName): number => FLOORS.indexOf(f);
 
 export class Tower {
+  /** the room itself */ cove!: THREE.Mesh; /** where the pointer is, for V to look at */ readonly gaze = new THREE.Vector2(); /** something heavy just landed: the camera feels it */ thud = 0; private fine!: THREE.BufferGeometry; private rough!: THREE.BufferGeometry;
   readonly root = new THREE.Group(); readonly clear: THREE.Mesh[] = []; stage: Stage = REST; mode: Mode = 'idle'; message = ''; cipher = ''; operation = '';
   part: Record<string, THREE.Object3D> = {}; lamps: Record<string, THREE.ShaderMaterial> = {}; you!: Phone; friend!: Phone; journey!: Journey; rails!: Rails; readonly trip = new Trip(); readonly hero = new THREE.Vector3(0, Y.phone + 2.5, 1);
   private yours = new Chat('you'); private theirs = new Chat('friend'); private path!: PathFile; private pose: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 }; private pose2: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 };
-  private balls!: THREE.InstancedMesh; private aKind!: THREE.InstancedBufferAttribute; private n = 0; private near: THREE.Vector4[] = [];
+  private balls!: THREE.InstancedMesh; private aKind!: THREE.InstancedBufferAttribute; private n = 0; private near = Array.from({ length: MAX_BALLS }, () => new THREE.Vector4(0, -99, 0, 0)); private nears = 0;
   private shellA!: THREE.Mesh; private shellB!: THREE.Mesh; private capsule = new THREE.Group(); private band!: THREE.Mesh; private bandTex!: THREE.CanvasTexture; private bandKey = ''; private tiles: THREE.Mesh[] = []; private tags: THREE.Mesh[] = []; private drawer = new THREE.Group(); private V = new THREE.Group();
   private api!: Api; private evals!: Evals; private queues!: Queues; private live!: Live; private cloud!: Cloud; ship!: Ship; private meno!: Meno; private rack!: Rack; fork!: Fork; drop!: Drop; notes!: Notes; private loom!: Loom; private once = false;
-  private free: Free[] = []; private clock = 0; private speed = 1; private was = 0; private swing = 0; private swingV = 0; private hop = 0; private blink = 2; private pull = 0; private valves = [1, 0.3, 0.12]; private fuse = 1; private open = 0; private look = 0; private film = 0;
+  private free: Free[] = []; private clock = 0; private speed = 1; private was = 0; private swing = 0; private swingV = 0; private hop = 0; private blink = 2; private tray = new Spring1(0, 7, 0.55); private spill = new Spring1(0, 13, 0.32); private buzz = new Spring1(0, 42, 0.12); private lean = new Spring1(0, 9, 0.4); private eyes = new THREE.Vector2(); private valves = [1, 0.3, 0.12]; private fuse = 1; private open = 0; private look = 0; private film = 0;
   private pocketKind = new Uint8Array(22).fill(1); private pocketSize = new Float32Array(22).fill(1); private lost = new Uint8Array(22); private shred = 0; private poured = 0; private queue: number[] = []; private rep = 0; private power: { t: number } | null = null;
   attacking: { a: Attack; t: number; said: number; n: number } | null = null;
   onSound: (s: Sound, power?: number) => void = () => {}; onSay: (s: string) => void = () => {}; onRoll: (v: number) => void = () => {};
@@ -52,7 +54,7 @@ export class Tower {
     const meshes: THREE.Mesh[] = []; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
     for (const m of meshes) {
       const id = m.name || m.parent!.name; m.renderOrder = 0;
-      if (id === 'COVE') m.material = room; else if (id === 'SET' || id === 'disc' || id === 'drawer' || id === 'table') m.material = paint; else if (id === 'LABELS') m.material = ink();
+      if (id === 'COVE') { m.material = room; m.layers.enable(WALL); this.cove = m; } else if (id === 'SET' || id === 'disc' || id === 'drawer' || id === 'table') m.material = paint; else if (id === 'LABELS') m.material = ink();
       else if (id.startsWith('lamp_')) m.material = this.lamps[id] = lamp(/valve|fuse/.test(id) ? '#ffa21f' : /pin|eval|gate/.test(id) ? '#ffb03a' : /server|sock|alarm|mcp/.test(id) ? '#6dffa8' : id === 'lamp_scan' ? '#8fffd0' : id === 'lamp_sign' ? '#ff9a6a' : '#ffd9a0', 1);
       else if (id.startsWith('glass')) { m.material = /valve|fuse/.test(id) ? glass(0.02, '#fff6ea') : id === 'glass_room' ? glass(0, '#eefaf4', 0, 0, true) : id === 'glass_lens' ? glass(0.02, '#ffffff', 0.01, 0.28) : tube; m.renderOrder = 5; this.clear.push(m); }
       else if (id === 'v_body') m.material = solid(6, { gloss: 0.16 }); else if (/^v_(fold|dot)/.test(id)) m.material = solid(7); else if (/^v_eye/.test(id)) m.material = lamp('#fffaf0', 0.26); else if (/^sock/.test(id)) m.material = solid(6, { gloss: 0.06 });
@@ -62,18 +64,18 @@ export class Tower {
       if (/^sock/.test(id)) grp.rotation.y = path.spots.sockets[Number(id.slice(4))][3]; grp.updateMatrix(); m.matrix.copy(w).premultiply(m4.copy(grp.matrix).invert()); grp.add(m); this.root.add(grp);
     }
     const gather = (o: THREE.Group, at: THREE.Vector3, re: RegExp): void => { o.position.copy(at); this.root.add(o); for (const [k, c] of Object.entries(this.part)) if (re.test(k)) { c.position.sub(at); o.add(c); } };
-    gather(this.V, new THREE.Vector3(-1.95, Y.v + 0.36, 0.55), /^v_/); gather(this.drawer, new THREE.Vector3(), /^(drawer|handle|dl_)/); this.part.V = this.V;
-    this.build(photo, video); this.apply(0.016);
+    gather(this.V, new THREE.Vector3(-1.95, Y.v + 0.36, 0.55), /^v_/); gather(this.drawer, new THREE.Vector3(), /^(drawer|handle|dl_)/); for (const [k, c] of Object.entries(this.part)) if (/^dl_(?!front)/.test(k)) this.loads.set(c, c.position.z); this.part.V = this.V;
+    this.build(photo, video); for (const m of this.clear) m.layers.set(GLASS); this.apply(0.016);
   }
   /** Small pictures of what each floor looks like from the inside, by day and by night. */
   private async probes(url: string): Promise<THREE.DataArrayTexture> {
     const im = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none' }), W = 512, H = 256, L = im.height / H, c = document.createElement('canvas'); c.width = W * 2; c.height = H; const g = c.getContext('2d', { willReadFrequently: true })!, o = new Uint8Array(W * H * L * 4);
     for (let l = 0; l < L; l++) { g.drawImage(im, 0, -l * H); const d = g.getImageData(0, 0, W * 2, H).data; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (y * W * 2 + x) * 4, t = ((l * H + y) * W + x) * 4; o[t] = d[s]; o[t + 1] = d[s + 1]; o[t + 2] = d[s + 2]; o[t + 3] = d[s + W * 4]; } }
-    const t = new THREE.DataArrayTexture(o, W, H, L); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t;
+    const t = new THREE.DataArrayTexture(o, W, H, L); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; im.close(); /* the graphics card has its own copy by then: give these megabytes back */ t.onUpdate = () => { t.image.data = null as unknown as Uint8Array<ArrayBuffer>; t.onUpdate = null; }; return t;
   }
 
   private build(photo: THREE.Texture, video: THREE.Texture): void {
-    const ball = new THREE.SphereGeometry(1, this.low ? 24 : 40, this.low ? 16 : 28); this.aKind = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 2); ball.setAttribute('aKind', this.aKind); this.balls = new THREE.InstancedMesh(ball, ballMaterial(), MAX); this.balls.frustumCulled = false; this.root.add(this.balls);
+    const ball = new THREE.SphereGeometry(1, this.low ? 24 : 40, this.low ? 16 : 28); this.aKind = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 2); this.aKind.setUsage(THREE.DynamicDrawUsage); ball.setAttribute('aKind', this.aKind); this.fine = ball; this.rough = new THREE.SphereGeometry(1, 14, 10); this.rough.setAttribute('aKind', this.aKind); this.balls = new THREE.InstancedMesh(ball, ballMaterial(), MAX); this.balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.balls.frustumCulled = false; this.root.add(this.balls);
     this.you = new Phone(this.yours, video, [-1.75, Y.phone + 2.42, -0.45], 0.16, true); this.friend = new Phone(this.theirs, this.theirs.texture, [1.55, Y.phone + 2.42, -0.45], -0.14, false); this.root.add(this.you.root, this.friend.root); for (const g of [...this.you.glassy, ...this.friend.glassy]) { g.renderOrder = 6; this.clear.push(g); }
     // the two halves of the shell
     const half = new THREE.SphereGeometry(RS, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2 - 0.05), steel = solid(11); steel.side = THREE.DoubleSide; this.shellA = new THREE.Mesh(half, steel); this.shellB = new THREE.Mesh(half, steel); this.shellB.rotation.x = Math.PI; this.root.add(this.shellA, this.shellB);
@@ -96,13 +98,17 @@ export class Tower {
     const m = printed(t); m.uniforms.uGlow.value = 0.25; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
   }
 
+  private home: Record<string, THREE.Vector3> = {}; private loads = new Map<THREE.Object3D, number>();
+  /** From across the room a ball doesn't need two thousand triangles. */
+  detail(dist: number): void { this.balls.geometry = dist > 34 ? this.rough : this.fine; }
+
   // ------------------------------------------------------------------ helpers
 
   /** stretch: how far the ball smears along the way it's going, like a photo of something fast. */
   private put(p: THREE.Vector3, r: number, kind: number, spin = 0, hot = 0, shadow = true, stretch: THREE.Vector3 | null = null): void {
     if (this.n >= MAX || r < 0.004) return; q0.setFromAxisAngle(ZAX, spin); m4.compose(p, q0, sc.setScalar(r));
     if (stretch) { const k = Math.min(0.5, stretch.length() * 0.028); if (k > 0.05) { const d = v2.copy(stretch).normalize(), a = 1 + k, b = 1 / Math.sqrt(a) - 1, e = m5.identity().elements, f = a - 1 - b; e[0] = 1 + b + f * d.x * d.x; e[4] = e[1] = f * d.x * d.y; e[8] = e[2] = f * d.x * d.z; e[5] = 1 + b + f * d.y * d.y; e[9] = e[6] = f * d.y * d.z; e[10] = 1 + b + f * d.z * d.z; m4.setPosition(0, 0, 0).premultiply(m5).setPosition(p); } }
-    this.balls.setMatrixAt(this.n, m4); this.aKind.setXY(this.n++, kind, hot); if (shadow && this.near.length < MAX_BALLS) this.near.push(new THREE.Vector4(p.x, p.y, p.z, r));
+    this.balls.setMatrixAt(this.n, m4); this.aKind.setXY(this.n++, kind, hot); if (shadow && this.nears < MAX_BALLS) this.near[this.nears++].set(p.x, p.y, p.z, r);
   }
   private slot(i: number, turn: number, out: THREE.Vector3): THREE.Vector3 { const [x, y] = this.path.holes[i], [wx, wy, wz] = this.path.wheel, c = Math.cos(turn), s = Math.sin(turn); return out.set(wx + x * c - y * s, wy + x * s + y * c, wz); }
   private dust(at: THREE.Vector3, n: number, kind: number): void { for (let i = 0; i < n; i++) this.free.push({ p: at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.3)), v: new THREE.Vector3((Math.random() - 0.5) * 3, 2 + Math.random() * 3, Math.random() * 2.4), r: 0.03 + Math.random() * 0.04, kind, life: 1.2 + Math.random() * 0.5, spin: 0 }); }
@@ -128,7 +134,7 @@ export class Tower {
 
   step(dt: number): void { this.clock += dt * this.speed; this.apply(dt); }
   private apply(dt: number): void {
-    const { mode, stage: S } = this, P = this.part, J = this.journey, trip = mode === 'trip', now = performance.now() / 1000, A = this.attacking, F = S.focus; this.n = 0; this.near = []; if (A) A.t += dt;
+    const { mode, stage: S } = this, P = this.part, J = this.journey, trip = mode === 'trip', now = performance.now() / 1000, A = this.attacking, F = S.focus; this.n = 0; this.nears = 0; if (A) A.t += dt;
     const tau = trip ? this.trip.step(dt, S.want) : 0, times = trip ? [tau] : Array.from({ length: IDLE }, (_, i) => (this.clock + i * GAP) % AT.end); for (const q of this.queue) times.push(q);
     const crossed = (x: number): boolean => trip && this.was < x && tau >= x && tau - this.was < 1;
 
@@ -149,18 +155,18 @@ export class Tower {
 
     // --- the press: the ram stops exactly where the shell is
     let press = 0, near = -9; for (const t of times) { press = Math.max(press, J.ram(t)); if (t > AT.seal && t < AT.exit) near = t; } const ramY = CUP.y + RS + 0.24 + 0.64 * (1 - press); P.ram.position.y = ramY; P.gear0.rotation.z = press * 2.6; P.gear1.rotation.z = -press * 2.6 * 14 / 9;
-    const capA = near > AT.down ? back(seg(near, AT.up + 0.55, AT.up + 0.9)) : 1, capB = near > AT.down ? io(seg(near, AT.out + 0.15, AT.out + 0.7)) : 1; this.shellA.visible = capA > 0.01; this.shellA.scale.setScalar(Math.max(0.01, capA)); this.shellA.position.set(0, ramY - 0.24 - RS, 0.95); this.shellB.visible = capB > 0.01; this.shellB.position.set(0, CUP.y - 0.5 * (1 - capB), 0.95); if (crossed(AT.down)) this.onSound('press');
+    const capA = near > AT.down ? back(seg(near, AT.up + 0.55, AT.up + 0.9)) : 1, capB = near > AT.down ? io(seg(near, AT.out + 0.15, AT.out + 0.7)) : 1; this.shellA.visible = capA > 0.01; this.shellA.scale.setScalar(Math.max(0.01, capA)); this.shellA.position.set(0, ramY - 0.24 - RS, 0.95); this.shellB.visible = capB > 0.01; this.shellB.position.set(0, CUP.y - 0.5 * (1 - capB), 0.95); if (crossed(AT.down)) { this.onSound('press'); this.thud = 1; }
     this.print(trip ? tau > AT.down : (this.clock % GAP) / GAP > 0.5); this.band.rotation.y = this.clock * 0.25;
 
     // --- photos, and the queues they wait in
     let ph = (this.clock * 0.13) % 1.25, bad = 0, gone = 0, shake = 0;
-    if (A?.a === 'photo') { if (A.t < 7.4) { ph = Math.min(0.4, A.t * 0.1); bad = 1; shake = seg(A.t, 3.2, 4.2) * (1 - seg(A.t, 6, 6.4)); gone = seg(A.t, 6, 6.9); if (A.n === 0 && A.t > 6.1) { A.n = 1; this.onSound('crunch'); this.dust(new THREE.Vector3(-1.1, Y.queue + 1.1, 0.8), 34, 3); } } else ph = clamp((A.t - 7.4) * 0.17); } this.photos(clamp(ph), bad, gone, shake, now);
+    if (A?.a === 'photo') { if (A.t < 7.4) { ph = Math.min(0.4, A.t * 0.1); bad = 1; shake = seg(A.t, 3.2, 4.2) * (1 - seg(A.t, 6, 6.4)); gone = seg(A.t, 6, 6.9); if (A.n === 0 && A.t > 6.1) { A.n = 1; this.thud = 0.7; this.onSound('crunch'); this.dust(new THREE.Vector3(-1.1, Y.queue + 1.1, 0.8), 34, 3); } } else ph = clamp((A.t - 7.4) * 0.17); } this.photos(clamp(ph), bad, gone, shake, now);
     this.queues.step(dt * this.speed, F === 'queue');
 
     // --- V and its three ways to answer
     let brain: number = S.brain, fuse = 0.75; if (F === 'v') brain = Math.floor((this.clock / 2.6) % 3); if (A?.a === 'ai') brain = A.t < 3 ? 0 : A.t < 7 ? 1 : A.t < 13 ? 2 : 0; const want = [[1.15, 0.22, 0.1], [0, 1.15, 0.1], [0, 0, 1.2]][brain];
     for (let i = 0; i < 3; i++) { this.valves[i] += (want[i] - this.valves[i]) * Math.min(1, dt * (want[i] < this.valves[i] ? 9 : 3.4)); this.lamps[`lamp_valve${i}`].uniforms.uOn.value = Math.max(0, this.valves[i] * (0.94 + 0.06 * Math.sin(now * 21 + i * 9))); } this.fuse += (fuse - this.fuse) * Math.min(1, dt * 16); this.lamps.lamp_fuse.uniforms.uOn.value = this.fuse;
-    const lift = this.rack.step(dt * this.speed, F === 'v' || S.tools ? 1 : 0); this.hop = Math.max(0, this.hop - dt * 2); const h = Math.sin(this.hop * Math.PI); this.V.position.y = Y.v + 0.36 + h * 0.4 + lift * 0.05 + Math.sin(now * 1.7) * 0.012; this.V.scale.set(1 + Math.sin(this.hop * 6.28) * 0.05, 1 - Math.sin(this.hop * 6.28) * 0.07, 1); this.V.rotation.z = Math.sin(now * 1.1) * 0.02 - lift * 0.05; this.blink -= dt; if (this.blink < -0.13) this.blink = 2 + Math.random() * 3; for (const n of ['v_eye0', 'v_eye1']) P[n].scale.y = this.blink < 0 ? 0.12 : 1; P.v_key.rotation.z = now * (want[2] > 1 ? 6 : 0.5);
+    const lift = this.rack.step(dt * this.speed, F === 'v' || S.tools ? 1 : 0); this.hop = Math.max(0, this.hop - dt * 2); const h = Math.sin(this.hop * Math.PI); this.V.position.y = Y.v + 0.36 + h * 0.4 + lift * 0.05 + Math.sin(now * 1.7) * 0.012; this.V.scale.set(1 + Math.sin(this.hop * 6.28) * 0.05, 1 - Math.sin(this.hop * 6.28) * 0.07, 1); this.V.rotation.z = Math.sin(now * 1.1) * 0.02 + this.lean.to(-lift * 0.05 - this.eyes.x * 0.035, dt); { const e = 1 - Math.exp(-dt * 9); this.eyes.x += (this.gaze.x - this.eyes.x) * e; this.eyes.y += (this.gaze.y - this.eyes.y) * e; for (const n of ['v_eye0', 'v_eye1']) { const o = this.home[n] ??= P[n].position.clone(); P[n].position.set(o.x + this.eyes.x * 0.09, o.y - this.eyes.y * 0.07, o.z); } } this.blink -= dt; if (this.blink < -0.13) this.blink = 2 + Math.random() * 3; for (const n of ['v_eye0', 'v_eye1']) P[n].scale.y = this.blink < 0 ? 0.12 : 1; P.v_key.rotation.z = now * (want[2] > 1 ? 6 : 0.5);
     this.fork.step(dt, S.fork); this.evals.step(dt * this.speed, S.fork ? this.fork.share : S.share, F === 'evals' ? 1.25 : 1);
 
     // --- the wheel
@@ -174,14 +180,15 @@ export class Tower {
     this.swingV += (-this.swing * 95 - this.swingV * 1.4) * dt; this.swing += this.swingV * dt; P.bell.rotation.z = this.swing * 0.8; P.clapper.rotation.z = -this.swing * 1.4; P.clapper.position.x = this.path.pivots.clapper[0] + this.swing * 1.1; this.live.step(dt, F === 'live' || S.slow, (i) => this.path.spots.sockets[i][3]);
 
     // --- the host in its drawer, what it used to be, and the gate every release goes through
-    const C = F === 'cloud' ? (() => { const t = (this.clock * 0.09) % 1; return { up: pulse(t, 0.02, 0.06, 0.98, 1), load: pulse(t, 0.12, 0.4, 0.55, 0.62), gone: io(seg(t, 0.68, 0.8)) }; })() : S.cloud, out = A?.a === 'server' ? 1 : C.up > 0 ? io(seg(C.gone, 0.35, 0.9)) : 0; this.pull += (out - this.pull) * Math.min(1, dt * 4); this.drawer.position.z = -2.42 * (1 - this.pull); this.cloud.step(dt, C.up, C.load, C.gone, now);
+    const C = F === 'cloud' ? (() => { const t = (this.clock * 0.09) % 1; return { up: pulse(t, 0.02, 0.06, 0.98, 1), load: pulse(t, 0.12, 0.4, 0.55, 0.62), gone: io(seg(t, 0.68, 0.8)) }; })() : S.cloud, out = A?.a === 'server' ? 1 : C.up > 0 ? io(seg(C.gone, 0.35, 0.9)) : 0; { // the drawer has weight: it runs a little past, and whatever is in it slides after it
+      const T = this.tray, before = T.v; T.to(out, dt); if (T.x < 0) { if (T.v < -0.6) this.thud = 0.35; T.x = 0; T.v *= -0.22; } this.drawer.position.z = -2.42 * (1 - T.x); const s = clamp(this.spill.to(clamp((before - T.v) / Math.max(dt, 0.004) * 0.012, -0.12, 0.12), dt), -0.14, 0.14); for (const c of this.drawer.children) if (this.loads.has(c)) c.position.z = this.loads.get(c)! + s; } this.cloud.step(dt, C.up, C.load, C.gone, now);
     this.ship.alarm = S.dark || S.flood === 1 || A?.a === 'server' ? 1 : 0; this.ship.step(dt * this.speed, now, S.dark ? 1.2 : S.flood === 1 ? 1.15 : C.load * 0.6); this.meno.step(dt, F && F[0] === 'm' ? Number(F[1]) : -1);
 
     // --- up the tube, to somebody else's phone
-    let up = -1; for (const t of times) if (t > AT.launch - 0.4 && t < AT.arrive) up = seg(t, AT.launch, AT.arrive); if (this.speed === 0) up = -1; this.capsule.visible = up >= 0; if (up >= 0) { const e = up * up * (3 - 2 * up); this.rails.push.at(e, this.capsule.position); this.rails.push.dir(e, v1); this.capsule.quaternion.setFromUnitVectors(YAX, v1); if (trip && tau > AT.launch) this.hero.copy(this.capsule.position); } if (crossed(AT.launch + 0.1)) this.onSound('whoosh'); if (crossed(AT.arrive)) this.onSound('pop');
+    let up = -1; for (const t of times) if (t > AT.launch - 0.4 && t < AT.arrive) up = seg(t, AT.launch, AT.arrive); if (this.speed === 0) up = -1; this.capsule.visible = up >= 0; if (up >= 0) { const e = up * up * (3 - 2 * up); this.rails.push.at(e, this.capsule.position); this.rails.push.dir(e, v1); this.capsule.quaternion.setFromUnitVectors(YAX, v1); if (trip && tau > AT.launch) this.hero.copy(this.capsule.position); } if (crossed(AT.launch + 0.1)) this.onSound('whoosh'); if (crossed(AT.arrive)) this.onSound('pop'); if (up >= 0.985) this.buzz.v = 3.2; { const b = this.buzz.to(0, dt), r = this.friend.root; r.rotation.z = b * 0.35; r.position.x = 1.55 + b * 0.25; }
 
     // --- the phones
-    this.open += ((F === 'phone' ? 1 : 0) - this.open) * Math.min(1, dt * 4); this.look += (0 - this.look) * Math.min(1, dt * 4); this.film += ((S.glass ? 1 : 0) - this.film) * Math.min(1, dt * 3.4); this.you.pose(io(clamp(this.open)), this.look, 0, io(clamp(this.film))); this.you.display.uniforms.uMix.value = Math.max(clamp(this.open * 2), this.film); this.drop.step(dt, S.glass); this.you.saved.draw(this.message || 'all of it');
+    this.open += ((F === 'phone' ? 1 : 0) - this.open) * Math.min(1, dt * 4); this.look += (0 - this.look) * Math.min(1, dt * 4); this.film += ((S.glass ? 1 : 0) - this.film) * Math.min(1, dt * 3.4); this.you.pose(io(clamp(this.open)), this.look, 0, io(clamp(this.film))); this.you.display.uniforms.uMix.value = Math.max(clamp(this.open * 2), this.film); this.drop.step(dt, S.glass); this.you.saved.draw(this.message || 'Chai at 6?');
     this.yours.draw(this.message, trip ? (tau > 0.02 ? 2 : 1) : 0); this.theirs.draw(this.message, trip ? (tau < AT.arrive ? 0 : tau < AT.arrive + 0.45 ? 1 : 2) : mode === 'break' ? 2 : 0); if (trip && tau >= AT.arrive) this.hero.set(1.5, Y.phone + 2.6, 0);
 
     // --- light, and breaking it
@@ -192,7 +199,7 @@ export class Tower {
     if (A) dead = this.breaking(A, dt); else this.speed = S.dark ? 0 : 1; if (S.dark) dead = 1; this.pour(S.flood, dt);
     sl.uOn.value = dead ? Number(now % 0.7 < 0.35) * 0.8 : 0.6; (sl.uC.value as THREE.Color).set(dead ? '#ff3b30' : '#6dffa8'); for (const k of ['ship', 'live', 'db', 'queue', 'evals', 'v', 'seal', 'api', 'door'] as const) this.lamps[`lamp_${k}`].uniforms.uOn.value = 0.1 + shared.uNight.value * 1.1 * on[i_(k)];
     this.lamps.lamp_sign.uniforms.uOn.value = 0.12 + shared.uNight.value * 0.75 * (mode === 'break' ? 0.15 : clamp(on[11] * 2.4)) * (Math.sin(now * 47) > -0.98 ? 1 : 0.6);
-    this.loose(dt); this.balls.count = this.n; this.balls.instanceMatrix.needsUpdate = true; this.aKind.needsUpdate = true; const u = shared.uBalls.value; for (let i = 0; i < MAX_BALLS; i++) { const b = this.near[i]; if (b) u[i].copy(b); else u[i].set(0, -99, 0, 0); } this.was = tau;
+    this.loose(dt); this.balls.count = this.n; this.balls.instanceMatrix.needsUpdate = true; this.aKind.needsUpdate = true; const u = shared.uBalls.value; for (let i = 0; i < MAX_BALLS; i++) { if (i < this.nears) u[i].copy(this.near[i]); else u[i].set(0, -99, 0, 0); } this.was = tau;
   }
 
   /** Uploads from nobody in particular. First they walk straight in; then the first pin turns every one of them away. */
@@ -202,7 +209,7 @@ export class Tower {
   }
   /** The words round the anvil: yours, and then what they turn into. */
   private print(sealed: boolean): void {
-    const text = sealed ? this.cipher || 'kQ3v9xT0pLm2' : this.message || 'all of it', key = `${sealed}${text}`; if (key === this.bandKey) return; this.bandKey = key; const c = this.bandTex.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = sealed ? '#17181d' : '#ece5d6'; g.fillRect(0, 0, 2048, 72); g.fillStyle = sealed ? '#ffb38f' : '#17181d'; g.font = sealed ? '500 44px "Martian Mono Variable", monospace' : '700 50px "Mona Sans Variable", sans-serif'; g.textBaseline = 'middle'; const gap = sealed ? 30 : 70, w = g.measureText(text).width + gap, n = Math.max(1, Math.round(2048 / w)), pad = 2048 / n; for (let i = 0; i < n; i++) { g.save(); const k = Math.min(1, (pad - gap / 2) / (w - gap)); g.translate(i * pad, 38); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); } this.bandTex.needsUpdate = true;
+    const text = sealed ? this.cipher || 'kQ3v9xT0pLm2' : this.message || 'Chai at 6?', key = `${sealed}${text}`; if (key === this.bandKey) return; this.bandKey = key; const c = this.bandTex.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = sealed ? '#17181d' : '#ece5d6'; g.fillRect(0, 0, 2048, 72); g.fillStyle = sealed ? '#ffb38f' : '#17181d'; g.font = sealed ? '500 44px "Martian Mono Variable", monospace' : '700 50px "Mona Sans Variable", sans-serif'; g.textBaseline = 'middle'; const gap = sealed ? 30 : 70, w = g.measureText(text).width + gap, n = Math.max(1, Math.round(2048 / w)), pad = 2048 / n; for (let i = 0; i < n; i++) { g.save(); const k = Math.min(1, (pad - gap / 2) / (w - gap)); g.translate(i * pad, 38); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); } this.bandTex.needsUpdate = true;
   }
   private photos(p: number, bad: number, gone: number, shake: number, now: number): void {
     const base = Y.queue, top = base + 0.58, S = 1.22, cx = -1.1, scan = seg(p, 0.32, 0.6), x = p < 0.3 ? -3.0 + (cx + 3.0) * io(p / 0.3) : p < 0.62 ? cx : cx + 1.75 * io(seg(p, 0.62, 0.78)), split = io(seg(p, 0.78, 0.97)), off = 1 - io(seg(p, 0.985, 1));
@@ -220,13 +227,13 @@ export class Tower {
     if (A.a === 'server') {
       if (t < 0.05) this.onSound('off'); const up = 5.6; for (let i = 0; i < 10; i++) on[i] += ((t < up + i * 0.17 && t > 0.1 + i * 0.05 ? 0 : FULL[i]) - on[i]) * Math.min(1, dt * 16); this.speed = t < up + 1.7 ? 0 : 1; const waiting = Math.min(5, Math.floor(t / 0.9) + 1);
       while (t < up && this.queue.length < waiting) this.queue.push(AT.deck); this.queue = this.queue.map((q, i) => t < up + 1.7 + i * 0.6 && q < AT.hole ? Math.min(q + dt * 0.7, AT.hole - 0.1 - i * 0.19) : q + dt).filter((q) => q < AT.exit);
-      this.say(A, 0, 'The API process is gone'); if (t > 1.9) this.say(A, 1, 'Requests wait at the edge. Nobody gets an error'); if (t > 3.8) this.say(A, 2, 'A replacement starts and passes its health check'); if (t > up) { if (A.said < 3) this.onSound('on'); this.say(A, 3, 'Back up, from the ground floor'); } if (t > up + 3) this.say(A, 4, 'The queue drains, in order'); return t < up ? 1 : 0;
+      this.say(A, 0, 'The API stops for a restart'); if (t > 1.9) this.say(A, 1, 'The proxy waits up to 30 seconds'); if (t > 3.8) this.say(A, 2, 'A replacement starts and passes its health check'); if (t > up) { if (A.said < 3) this.onSound('on'); this.say(A, 3, 'The API accepts requests again'); } if (t > up + 3) this.say(A, 4, 'Waiting requests go through'); return t < up ? 1 : 0;
     }
-    if (A.a === 'flood') { this.say(A, 0, 'Anonymous uploads, as fast as they come'); if (t > 0.5 && t < 8.6 && t * 7 > A.n) { A.n++; this.pour(2, 1 / 15); if (A.n % 9 === 0) this.onSay(`${A.n} refused before a byte was read`); } if (t > 9.2) this.say(A, 99, `${A.n} refused. Real traffic never slowed down`); }
-    if (A.a === 'photo') { this.say(A, 0, 'A malformed image enters the sandbox'); if (t > 3.2) this.say(A, 1, 'It’s isolated, and it’s trying everything'); if (t > 6) this.say(A, 2, 'Timed out and discarded. Nothing else noticed'); if (t > 12.4) this.say(A, 3, 'The next photo is processed as normal'); }
-    if (A.a === 'ai') { const hop = (n: number, s: string): void => { if (A.said < n) { this.hop = 1; this.onSound(n % 2 ? 'off' : 'hop'); } this.say(A, n, s); }; hop(0, 'The agent answers with its first model'); if (t > 3) hop(1, 'First provider down. Failover to the second'); if (t > 7) hop(3, 'Both providers down'); if (t > 9.2) hop(4, 'Scripted replies take over. Planning still works'); }
-    if (A.a === 'steal') { this.say(A, 0, 'Take whatever you like'); const take = [3, 5, 7, 9, 11, 15, 18, 20]; if (t > 0.7 + A.n * 0.22 && A.n < take.length) { const i = take[A.n++]; this.slot(i, wheel, v1); this.lost[i] = 1; this.pocketSize[i] = 0; this.free.push({ p: v1.clone(), v: new THREE.Vector3((Math.random() - 0.4) * 3, 3 + Math.random() * 2, 4 + Math.random() * 2.4), r: RS, kind: 1, life: 5, spin: 0 }); this.onSound('store'); } if (t > 3) this.say(A, 1, 'Every private message is still locked'); }
-    if (A.a === 'leave') { const mine = [4, 6, 9, 16, 19]; if (t < 0.05) mine.forEach((i) => { this.pocketKind[i] = 0; }); this.say(A, 0, 'Everything in orange belongs to the account'); mine.forEach((i, k) => { const a = 1.9 + k * 0.5, f = seg(t, a, a + 0.8); if (f <= 0) return; this.lost[i] = 1; this.pocketSize[i] = 0; if (f < 1) { this.slot(i, wheel, v1); const sy = Y.db + 0.95, x = v1.x + (2.45 - v1.x) * f, y = v1.y + 2.2 * f - (v1.y + 2.2 - sy) * f * f, z = v1.z + (1.15 - v1.z) * f + Math.sin(f * 3.14) * 0.9; this.put(new THREE.Vector3(x, y, z), RS, 0, f * -9); } else if (A.n <= k) { A.n = k + 1; this.shred = 9; this.onSound('crunch'); this.dust(new THREE.Vector3(2.45, Y.db + 1.0, 1.15), 12, 0); } }); if (t > 5.4) this.say(A, 1, 'Messages, photos and plans, erased'); }
+    if (A.a === 'flood') { this.say(A, 0, 'Uploads arrive without a signed-in user'); if (t > 0.5 && t < 8.6 && t * 7 > A.n) { A.n++; this.pour(2, 1 / 15); if (A.n % 9 === 0) this.onSay(`${A.n} rejected before reading the file`); } if (t > 9.2) this.say(A, 99, `${A.n} rejected before image processing`); }
+    if (A.a === 'photo') { this.say(A, 0, 'A worker opens the damaged file'); if (t > 3.2) this.say(A, 1, 'The worker hits its time limit'); if (t > 6) this.say(A, 2, 'The worker stops processing that file'); if (t > 12.4) this.say(A, 3, 'The next photo is processed as normal'); }
+    if (A.a === 'ai') { const hop = (n: number, s: string): void => { if (A.said < n) { this.hop = 1; this.onSound(n % 2 ? 'off' : 'hop'); } this.say(A, n, s); }; hop(0, 'V uses the first model'); if (t > 3) hop(1, 'The first model fails. V tries the second'); if (t > 7) hop(3, 'Neither model is available'); if (t > 9.2) hop(4, 'The planner still works on its own'); }
+    if (A.a === 'steal') { this.say(A, 0, 'The database copy contains encrypted text'); const take = [3, 5, 7, 9, 11, 15, 18, 20]; if (t > 0.7 + A.n * 0.22 && A.n < take.length) { const i = take[A.n++]; this.slot(i, wheel, v1); this.lost[i] = 1; this.pocketSize[i] = 0; this.free.push({ p: v1.clone(), v: new THREE.Vector3((Math.random() - 0.4) * 3, 3 + Math.random() * 2, 4 + Math.random() * 2.4), r: RS, kind: 1, life: 5, spin: 0 }); this.onSound('store'); } if (t > 3) this.say(A, 1, 'The root key lives outside the database'); }
+    if (A.a === 'leave') { const mine = [4, 6, 9, 16, 19]; if (t < 0.05) mine.forEach((i) => { this.pocketKind[i] = 0; }); this.say(A, 0, 'Everything in orange belongs to the account'); mine.forEach((i, k) => { const a = 1.9 + k * 0.5, f = seg(t, a, a + 0.8); if (f <= 0) return; this.lost[i] = 1; this.pocketSize[i] = 0; if (f < 1) { this.slot(i, wheel, v1); const sy = Y.db + 0.95, x = v1.x + (2.45 - v1.x) * f, y = v1.y + 2.2 * f - (v1.y + 2.2 - sy) * f * f, z = v1.z + (1.15 - v1.z) * f + Math.sin(f * 3.14) * 0.9; this.put(new THREE.Vector3(x, y, z), RS, 0, f * -9); } else if (A.n <= k) { A.n = k + 1; this.shred = 9; this.onSound('crunch'); this.dust(new THREE.Vector3(2.45, Y.db + 1.0, 1.15), 12, 0); } }); if (t > 5.4) this.say(A, 1, 'The deletion job clears the selected records'); }
     return 0;
   }
   private loose(dt: number): void {

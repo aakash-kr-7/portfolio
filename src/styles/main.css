@@ -5,7 +5,7 @@
 }
 .night, .waking { --fg: var(--white); --bg: var(--ink); }
 * { box-sizing: border-box; margin: 0; }
-html { background: #a9c6bf; color: var(--fg); transition: color .5s; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor, transparent 50%) transparent; } html.open { overflow: hidden; }
+html { background: #a9c6bf; color: var(--fg); transition: color .3s; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor, transparent 50%) transparent; } html.open { overflow: hidden; }
 body { font-size: clamp(16px, 1.12vw, 19px); font-weight: 480; line-height: 1.5; overflow-x: clip; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-weight: 700; letter-spacing: -.035em; line-height: 1; text-wrap: balance; }
 h1, h2 { font-stretch: 108%; } h2 { font-size: clamp(32px, 3.3vw, 60px); letter-spacing: -.042em; line-height: .98; }
@@ -63,6 +63,9 @@ h1 { font-size: clamp(42px, 5.25vw, 104px); line-height: .94; letter-spacing: -.
 /* the bill, on paper */
 .receipt { width: min(100%, 25em); background: var(--sheet); color: var(--ink); padding: 1.05em 1.3em 1.45em; font: 520 .92em/1.5 var(--mono); font-stretch: 80%; letter-spacing: -.02em; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 14px 7px repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 7px) no-repeat; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 14px 7px repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 7px) no-repeat; }
 .receipt table { width: 100%; border-collapse: collapse; } .receipt th { text-align: left; font-weight: inherit; padding: .2em 0; } .receipt td { text-align: right; font-variant-numeric: tabular-nums; } .receipt :is(th, td) { transition: opacity .4s; } .receipt .gone :is(th, td) { opacity: .62; } .receipt .gone th { text-decoration: line-through; } .receipt tfoot :is(th, td) { border-top: 2px dashed var(--ink); padding-top: .55em; font-weight: 750; font-size: 1.5em; letter-spacing: -.04em; } .receipt tbody tr:last-child > * { padding-bottom: .7em; }
+
+/* the words settle in one after another as the camera arrives, once */
+.lit :is(.panel, .map-words, .break-head, .end-in) > * { transition: opacity .5s var(--ease), translate .7s var(--ease); transition-delay: calc(var(--i, 0) * 45ms); } .lit .unread :is(.panel, .map-words, .break-head, .end-in) > * { opacity: 0; translate: 0 22px; }
 
 /* --- break it */
 .break { min-height: 215vh; padding: 0 var(--gut); } .break-in { position: sticky; top: 0; height: 100svh; min-height: 620px; display: grid; grid-template-columns: minmax(0, 27em) 1fr; grid-template-rows: auto auto 1fr auto; padding: 96px 0 44px; }

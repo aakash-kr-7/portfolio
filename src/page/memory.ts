@@ -12,7 +12,7 @@ const FILE: Array<[string, string?]> = [
   ['import sqlite3', 'import logging, sqlite3'], [''], ['def connect():', 'def connect(path="todos.db"):'],
   ['    db = sqlite3.connect("todos.db")', '    db = psycopg.connect(DATABASE_URL)'], ['    db.execute("PRAGMA journal_mode=WAL")', '    db.execute("SET timezone = \'UTC\'")'], ['    return db', '    return closing(db)'],
 ];
-const OLD: Memory = { id: 'old', title: 'Keep todos in SQLite', body: 'Two processes write at once, and a JSON file lost writes.', cues: ['which database do we use', 'where is the data stored'], evidence: [{ path: PATH, quote: QUOTED.map((i) => FILE[i][0]).join('\n') }], replaces: [], retired: '' };
+const OLD: Memory = { id: 'old', title: 'Keep todos in SQLite', body: 'Two processes wrote to the same JSON file. One overwrote the other’s changes.', cues: ['which database do we use', 'where is the data stored'], evidence: [{ path: PATH, quote: QUOTED.map((i) => FILE[i][0]).join('\n') }], replaces: [], retired: '' };
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const svg = (tag: string, at: Record<string, string | number>): SVGElement => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, String(v)); return e; };
 
@@ -42,7 +42,7 @@ export async function memory(root: HTMLElement, calm: boolean): Promise<void> {
   function render(): void {
     const text = FILE.map(([a, b], i) => (edits.has(i) ? b! : a)).join('\n'); rows.forEach((r, i) => { const on = edits.has(i); print(r.face, on ? FILE[i][1]! : FILE[i][0], i + 1); r.li.className = on ? 'changed' : QUOTED.includes(i) ? 'quoted' : ''; if (r.face instanceof HTMLButtonElement) r.face.setAttribute('aria-pressed', String(on)); });
     const hit = meno.recall([OLD], 'why sqlite?').hits[0].memory, holds = hit.evidence.every((e) => meno.findLines(text, e.quote) !== null); card.classList.toggle('check', !holds);
-    $('.says').textContent = holds ? (edits.size ? 'Still good. The lines it’s based on haven’t changed.' : 'Good. The lines it’s based on are still there.') : 'Check first. The lines it’s based on have changed.'; $('.reply').textContent = holds ? `“${hit.title}”` : `“${hit.title}”, but check first: the code under it changed.`; $('.again').classList.toggle('idle', !edits.size); pull(calm);
+    $('.says').textContent = holds ? (edits.size ? 'The edit left both quoted lines intact.' : 'Both quoted lines match.') : 'Check first. The quote no longer matches.'; $('.reply').textContent = holds ? `“${hit.title}”` : `“${hit.title}” was the decision. Check the current code before relying on it.`; $('.again').classList.toggle('idle', !edits.size); pull(calm);
   }
   $('.again').addEventListener('click', () => { edits.clear(); render(); });
   render(); pull(true); root.classList.add('ready'); new ResizeObserver(() => pull(true)).observe(bench); void document.fonts.ready.then(() => pull(true));

@@ -10,7 +10,7 @@ const s = (floor: keyof typeof Y, p: V3, t: V3, f = 32, a = 0.7, x = 0.2, back =
 export const HERO: Shot = { p: [-10.8, 46.0, 22.5], t: [-0.2, 39.4, 0], f: 31, x: 0.22, y: -0.045, a: 0.28 };
 /** Low, looking up the whole height: where the page starts while the lights come on. */
 export const INTRO: Shot = { p: [-13, 5, 40], t: [0, 17, 0], f: 40, x: 0.2, a: 0.1 };
-export const MAP: Shot = { p: [-17, 27, 94], t: [4.6, 22.4, 0], f: 31, x: 0.17, a: 0.02 };
+export const MAP: Shot = { p: [-19, 21, 97], t: [4.6, 20.9, 0], f: 31, x: 0.17, a: 0.02 };
 /** On a phone the words sit under the tower, so it stands further off. */
 export const MAP_TALL: Shot = { p: [-16, 27, 112], t: [5.2, 22.6, 0], f: 31, x: 0, a: 0.02 };
 export const END: Shot = { p: [-17, 56, 42], t: [1.5, 27, 0], f: 33, x: 0.22, a: 0.1 };
@@ -39,12 +39,12 @@ export const ACTS: Record<string, Act> = {
   meno: { room: '#eebfb6', edge: '#dcada5', words: 'left', a: { p: [-3, 15.5, 44], t: [5.7, 11.6, 0], f: 31, x: 0.205, a: 0.05 }, b: { p: [1.5, 13.4, 39.5], t: [5.8, 11.4, 0], f: 31, x: 0.205, a: 0.05 }, stage: () => ({ mode: 'meno', notes: true }) },
 };
 export const ATTACKS: Record<Attack, Shot> = {
-  server: { p: [-14, 25, 80], t: [2, 22.4, 0], f: 32, x: 0.0, a: 0.04 }, flood: { p: [-4.6, Y.door + 4.8, 19], t: [0.2, Y.door - 0.2, 0.8], f: 33, x: 0.1, a: 0.3 }, photo: s('queue', [-3.0, 2.8, 11.4], [0.1, 1.6, 0.4], 33, 0.45, 0.1, 1.3),
+  server: { p: [-14, 21, 83], t: [2, 21.0, 0], f: 32, x: 0.0, a: 0.04 }, flood: { p: [-4.6, Y.door + 4.8, 19], t: [0.2, Y.door - 0.2, 0.8], f: 33, x: 0.1, a: 0.3 }, photo: s('queue', [-3.0, 2.8, 11.4], [0.1, 1.6, 0.4], 33, 0.45, 0.1, 1.3),
   ai: s('v', [-2.2, 2.6, 11.2], [0.1, 1.55, 0.3], 33, 0.45, 0.1, 1.3), steal: s('db', [-3.0, 4.2, 14.2], [0.1, 2.0, 0.6], 33, 0.35, 0.07, 1.3), leave: s('db', [-1.6, 4.0, 13.4], [0.7, 2.0, 0.6], 33, 0.35, 0.07, 1.3),
 };
 export const stage = (x: Partial<Stage>): Stage => ({ ...REST, ...x });
-/** Part of the way from one shot to another. */
-export const between = (a: Shot, b: Shot, k: number): Shot => { const m = (x = 0, y = 0): number => x + (y - x) * k, v = (x: V3, y: V3): V3 => [m(x[0], y[0]), m(x[1], y[1]), m(x[2], y[2])]; return { p: v(a.p, b.p), t: v(a.t, b.t), f: m(a.f, b.f), x: m(a.x, b.x), y: m(a.y, b.y), a: m(a.a ?? 1, b.a ?? 1) }; };
+/** Part of the way from one shot to another. The camera goes round what it's looking at, like a dolly on a curved track, and doesn't cut the corner. */
+export const between = (a: Shot, b: Shot, k: number): Shot => { const m = (x = 0, y = 0): number => x + (y - x) * k, v = (x: V3, y: V3): V3 => [m(x[0], y[0]), m(x[1], y[1]), m(x[2], y[2])]; const t = v(a.t, b.t), polar = (s: Shot): V3 => { const [x, y, z] = [s.p[0] - s.t[0], s.p[1] - s.t[1], s.p[2] - s.t[2]], r = Math.hypot(x, y, z); return [r, Math.atan2(x, z), Math.asin(y / r)]; }, [r, turn, up] = v(polar(a), polar(b)); return { p: [t[0] + r * Math.cos(up) * Math.sin(turn), t[1] + r * Math.sin(up), t[2] + r * Math.cos(up) * Math.cos(turn)], t, f: m(a.f, b.f), x: m(a.x, b.x), y: m(a.y, b.y), a: m(a.a ?? 1, b.a ?? 1) }; };
 
 /** Beside the message all the way down, a little ahead of it, then up behind the capsule. */
 export function chase(h: { x: number; y: number; z: number }, t: number): Shot {

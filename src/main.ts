@@ -26,7 +26,7 @@ $('[data-email-text]').textContent = EMAIL_TEXT;
 for (const b of $$('[data-copy]')) { let done = 0; b.addEventListener('click', async () => { const mail = b.dataset.copy === 'email', text = mail ? EMAIL_TEXT : b.dataset.copy!; try { await navigator.clipboard.writeText(text); } catch { getSelection()?.selectAllChildren(mail ? $('[data-email-text]') : b.previousElementSibling!); return; } b.classList.add('done'); $('[data-copied]').textContent = mail ? 'Email address copied' : 'Command copied'; clearTimeout(done); done = window.setTimeout(() => { b.classList.remove('done'); $('[data-copied]').textContent = ''; }, 1600); }); }
 
 // ---------------------------------------------------------------- the visitor's message, really sealed
-const DEFAULT = 'all of it'; let message = DEFAULT, sealed: Sealed | null = null, facts: Facts | null = null, world: World | null = null, slip: CodeSlip | null = null;
+const DEFAULT = 'Chai at 6?'; let message = DEFAULT, sealed: Sealed | null = null, facts: Facts | null = null, world: World | null = null, slip: CodeSlip | null = null;
 async function setMessage(m: string): Promise<void> {
   message = m; if (world) world.tower.message = m; if (!crypto.subtle) { for (const e of $$('.cipher, .tries')) e.hidden = true; return; }
   const operation = crypto.randomUUID(); sealed = await seal(m); $('[data-loot]').textContent = sealed.text; if (world) world.tower.cipher = sealed.text;
@@ -35,7 +35,7 @@ async function setMessage(m: string): Promise<void> {
 for (const b of $$('[data-try]')) b.addEventListener('click', async () => {
   const out = $('.result'); if (!sealed) return; let r: string | null;
   if (b.dataset.try === 'bit') { const t = tamper(sealed); $('[data-loot]').textContent = t.text; r = await open(t); } else { $('[data-loot]').textContent = sealed.text; r = await open(sealed, b.dataset.try === 'row' ? crypto.randomUUID() : undefined); }
-  out.classList.toggle('bad', r === null); out.textContent = r === null ? 'It won’t open. The lock no longer matches.' : `It opens: “${r}”`;
+  out.classList.toggle('bad', r === null); out.textContent = r === null ? 'Verification failed. The text or row ID changed.' : `Original message · “${r}”`;
 });
 
 // ---------------------------------------------------------------- the parts: their labels, and who they matter to
@@ -51,8 +51,8 @@ for (const b of $$('[data-role]')) b.addEventListener('click', () => setLens(b.d
 // ---------------------------------------------------------------- the sheet for one part
 const spec = $('.spec'); let openId: Focus | null = null, from: HTMLElement | null = null, slipAt = 0;
 function fillSpec(id: Focus): void {
-  const f = FLOORS_DOWN.find((x) => x.id === id)!; openId = id; $('#spec-h').textContent = f.title; const dl = $('dl', spec); dl.replaceChildren(...([['Problem', f.problem], ['Decision', f.decision], ['Trade-off', f.tradeoff], ['Result', f.result]] as const).flatMap(([t, d]) => { const w = el('div'); w.append(el('dt', '', t), el('dd', '', d)); return [w]; }));
-  $('.tools', spec).textContent = f.stack; const see = $('.see', spec), box = $('.slip-box', spec); box.replaceChildren(); slip = null; see.hidden = !f.code; spec.classList.remove('coding'); see.setAttribute('aria-expanded', 'false'); see.textContent = 'Read the code';
+  const f = FLOORS_DOWN.find((x) => x.id === id)!; openId = id; $('#spec-h').textContent = f.title; const dl = $('dl', spec); dl.replaceChildren(...([['Problem', f.problem], ['My approach', f.decision], ['Trade-off', f.tradeoff], ['Result', f.result]] as const).flatMap(([t, d]) => { const w = el('div'); w.append(el('dt', '', t), el('dd', '', d)); return [w]; }));
+  $('.tools', spec).textContent = f.stack; const see = $('.see', spec), box = $('.slip-box', spec); box.replaceChildren(); slip = null; see.hidden = !f.code; spec.classList.remove('coding'); see.setAttribute('aria-expanded', 'false'); see.textContent = 'See code excerpt';
   if (f.code) { const s = el('div', 'slip'); box.append(s); slip = new CodeSlip(s, SLIPS[f.code]); if (facts) slip.facts(facts); slip.at(calm ? 1 : 0); } $('.spec-in').scrollTop = 0; const tour = tourOf(); $<HTMLButtonElement>('[data-spec="up"]').disabled = tour[0] === id; $<HTMLButtonElement>('[data-spec="down"]').disabled = tour[tour.length - 1] === id;
 }
 /** The parts Up and Down walk through: the ones for the role that was picked, plus the one that's open. */
@@ -61,7 +61,7 @@ function openSpec(id: Focus, by: HTMLElement | null = null): void { from = by; s
 function closeSpec(): void { if (!openId) return; openId = null; html.classList.remove('open'); for (const e of rest_) e.inert = false; setTimeout(() => { if (!openId) spec.hidden = true; }, calm ? 0 : 230); from?.focus({ preventScroll: true }); }
 const stepSpec = (d: number): void => { const t = tourOf(), i = t.indexOf(openId!) + d; if (t[i]) fillSpec(t[i]); };
 for (const b of $$('[data-spec]')) b.addEventListener('click', () => { if (b.dataset.spec === 'close') closeSpec(); else stepSpec(b.dataset.spec === 'up' ? -1 : 1); });
-$('.see', spec).addEventListener('click', (e) => { const b = e.currentTarget as HTMLElement, on = spec.classList.toggle('coding'); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Hide the code' : 'Read the code'; slipAt = 0; if (on) $('.slip-box').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); });
+$('.see', spec).addEventListener('click', (e) => { const b = e.currentTarget as HTMLElement, on = spec.classList.toggle('coding'); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Hide excerpt' : 'See code excerpt'; slipAt = 0; if (on) $('.slip-box').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); });
 for (const b of $$('[data-open]')) b.addEventListener('click', () => openSpec(b.dataset.open as Focus, b));
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeSpec(); stopRide(); } if (!openId) return; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); stepSpec(e.key === 'ArrowUp' ? -1 : 1); }
@@ -80,7 +80,7 @@ const through = (c: Chapter, y: number): number => clamp((y - c.top + vh * 0.5) 
 const covering = (at: number): HTMLElement | null => solids.find((s) => { const r = s.getBoundingClientRect(); return r.top < at && r.bottom > at; }) ?? null;
 
 // ---------------------------------------------------------------- the thread: the message, rolling down the side of the page
-const STOPS: Array<[string, string]> = [['top', 'Start'], ['tower', 'The whole system'], ['front', 'Front end'], ['api', 'API'], ['agent', 'AI agent'], ['data', 'Database'], ['live', 'Real-time'], ['tests', 'Testing'], ['security', 'Security'], ['aws', 'AWS'], ['app', 'The app'], ['meno', 'MENO'], ['contact', 'Contact']];
+const STOPS: Array<[string, string]> = [['top', 'Start'], ['tower', 'Inside Asweare'], ['front', 'App design'], ['api', 'API'], ['agent', 'AI agent'], ['data', 'Database'], ['live', 'Live updates'], ['tests', 'Release checks'], ['security', 'Failure tests'], ['aws', 'AWS'], ['app', 'The app'], ['meno', 'MENO'], ['contact', 'Contact']];
 const thread = $('.thread'), bead = $('.thread i'), stops = STOPS.map(([id, name]) => { const li = el('li'), a = el('a', '', name) as HTMLAnchorElement; a.href = `#${id}`; li.append(a); $('ol', thread).append(li); return { id, li, y: 0, at: 0 }; }); let rollY = 0, rollV = 0;
 function placeThread(): void { for (const s of stops) { const e = document.getElementById(s.id)!; s.y = s.id === 'top' ? 0 : e.getBoundingClientRect().top + scrollY; s.at = s.li.offsetTop + s.li.offsetHeight / 2; } }
 function roll(dt: number): void {
@@ -93,7 +93,7 @@ let sends = 1, way: 'a' | 'b' = 'b', grown = 1, awsPicked = false, pick = -1, ch
 $('[data-again]').addEventListener('click', () => { sends++; $('[data-sends]').textContent = `${sends} requests`; world?.tower.repeat(); });
 $('[data-ring]').addEventListener('click', () => world?.tower.ring(1.2));
 const ways = $$('[data-way]'), saved = $('[data-saved]'); for (const b of ways) b.addEventListener('click', () => { way = b.dataset.way as 'a' | 'b'; choose(ways, b); if (world) { saved.textContent = '…'; world.tower.fork.send([way]); } else saved.textContent = way === 'a' ? '4 of 18' : '15 of 18'; });
-const spoilSay = $('[data-spoil-say] span'); let spoilT = 0; $('[data-spoil]').addEventListener('click', () => { clearTimeout(spoilT); spoilSay.textContent = world ? 'It’s on its way to the gate.' : 'Stopped at the gate. Nobody got it.'; world?.tower.spoil(); });
+const spoilSay = $('[data-spoil-say] span'); let spoilT = 0; $('[data-spoil]').addEventListener('click', () => { clearTimeout(spoilT); spoilSay.textContent = world ? 'Checking the build…' : 'Check failed. Release blocked.'; world?.tower.spoil(); });
 
 const bills = $$<HTMLTableRowElement>('.receipt tr'), awsB = $$('[data-aws]'); let billRaf = 0;
 /** The bill counts to its new amounts, and lines that are gone get crossed out. */
@@ -123,9 +123,9 @@ async function startWorld(): Promise<void> {
 
   // --- the agent: his first way, then the fix, unless the reader picks one
   m.fork.onSend = (x) => { choose(ways, ways[x === 'a' ? 0 : 1]); saved.textContent = '…'; }; m.fork.onDone = (x) => { saved.textContent = x === 'a' ? '4 of 18' : '15 of 18'; }; let forked = false; for (const b of ways) b.addEventListener('click', () => { forked = true; });
-  m.ship.onRefuse = () => { spoilSay.textContent = 'Stopped at the gate. Nobody got it.'; spoilT = window.setTimeout(() => { spoilSay.textContent = 'Builds are going through.'; }, 6000); };
+  m.ship.onRefuse = () => { spoilSay.textContent = 'Check failed. Release blocked.'; spoilT = window.setTimeout(() => { spoilSay.textContent = 'Release checks passing.'; }, 6000); };
   // --- MENO: each press changes the code under another decision, then starts over
-  const order = [3, 1, 0, 2], cs = $('[data-change-say] span'), cb = $('[data-change]'); cb.addEventListener('click', () => { if (changed === order.length) { changed = 0; m.notes.change(-1); cs.textContent = 'Four decisions from Asweare. They all still match.'; cb.textContent = 'Change some code'; return; } const n = NOTES[order[changed++]]; m.notes.change(NOTES.indexOf(n)); snd.play('refuse'); cs.textContent = `You changed ${n.code}, so that note says check first.`; cb.textContent = changed === order.length ? 'Start over' : 'Change some more'; });
+  const order = [3, 1, 0, 2], cs = $('[data-change-say] span'), cb = $('[data-change]'); cb.addEventListener('click', () => { if (changed === order.length) { changed = 0; m.notes.change(-1); cs.textContent = 'Four Asweare decisions still match their code.'; cb.textContent = 'Change the code'; return; } const n = NOTES[order[changed++]]; m.notes.change(NOTES.indexOf(n)); snd.play('refuse'); cs.textContent = `You changed ${n.code}. MENO flags the note for review.`; cb.textContent = changed === order.length ? 'Start over' : 'Change another'; });
 
   // --- the ride: one message, top to bottom and back up
   const ride = $('.ride'), rideName = $('.ride-name'), rideNote = $('.ride-note'); let rideStep = -1, rideEnd = 0;
@@ -174,13 +174,15 @@ async function startWorld(): Promise<void> {
   function stopAttack(): void { attack = null; m.stop(); say.textContent = ''; for (const b of buttons) b.setAttribute('aria-pressed', 'false'); for (const d of $$('[data-why]')) d.classList.remove('on'); }
   for (const b of buttons) b.addEventListener('click', () => { broke = true; startAttack(b.dataset.attack as Attack); if (innerWidth < 861) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
 
-  measure(); w.onFrame = cue; cue(1); let tint = ''; const meta = $<HTMLMetaElement>('meta[name="theme-color"]');
+  w.onLost = () => { world = null; stopRide(); closeSpec(); for (const s of $$('.unread')) s.classList.remove('unread'); html.classList.remove('lit', 'night', 'broken', 'mapped'); plain(); }; measure(); w.onFrame = cue; cue(1); let tint = ''; const meta = $<HTMLMetaElement>('meta[name="theme-color"]');
   setInterval(() => { const s = covering(vh / 2), act = S.ACTS[chapter.id], c = s ? (s === lab ? '#efb9ba' : '#dfe4df') : openId || riding ? w.cue.room : html.classList.contains('night') ? '#000407' : act?.edge ?? '#92b5aa'; if (c !== tint) { tint = c; meta.content = c; html.style.backgroundColor = c; html.style.setProperty('--room', act?.room ?? DAY); } }, 250);
   // the machine rests while something solid is in front of it
   const rest = (): void => { const hid = solids.some((s) => { const r = s.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }); if (!openId && (hid || document.hidden)) w.stop(); else { if (!w.running) w.jump = true; w.start(); } };
   addEventListener('scroll', rest, { passive: true }); document.addEventListener('visibilitychange', rest);
   // the lights come on from the ground up, and the camera rises with them
-  if (scrollY < 40 && html.classList.contains('waking')) { let t = 0; const c = w.onFrame; w.onFrame = (dt) => { t += dt; c(dt); if (t > 2.5 || chapter !== chapters[0]) { w.onFrame = c; html.classList.remove('waking'); return; } const go = t >= 1.0; w.cue = { ...w.cue, night: t < 1.75 ? 1 : 0, room: t < 1.75 ? '#16262c' : DAY, quick: 2.5, shot: go ? w.cue.shot : S.fit(S.INTRO, innerWidth / innerHeight, -0.2) }; }; m.powerOn(); } else html.classList.remove('waking');
+  if (scrollY < 40 && html.classList.contains('waking')) { let t = 0; const c = w.onFrame; w.onFrame = (dt) => { t += dt; c(dt); /* the words turn dark as the room turns light */ if (t > 1.88) html.classList.remove('waking'); if (t > 2.5 || chapter !== chapters[0]) { w.onFrame = c; html.classList.remove('waking'); return; } const go = t >= 1.0; w.cue = { ...w.cue, night: t < 1.75 ? 1 : 0, room: t < 1.75 ? '#16262c' : DAY, quick: 2.5, shot: go ? w.cue.shot : S.fit(S.INTRO, innerWidth / innerHeight, -0.2) }; }; m.powerOn(); } else html.classList.remove('waking');
+  // the words of a section wait until it's really on screen, then settle in one after another. Anything reached by keyboard shows at once
+  { const boxes = '.panel, .map-words, .break-head, .end-in', seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.remove('unread'); seen.unobserve(e.target); } }, { rootMargin: '0px 0px -38% 0px' }); for (const s of $$('.act, .map, .break, .end')) { for (const box of $$(boxes, s)) [...box.children].forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 8)))); if (s.getBoundingClientRect().top > innerHeight * 0.62) { s.classList.add('unread'); s.addEventListener('focusin', () => s.classList.remove('unread'), { once: true }); seen.observe(s); } } }
   rest(); requestAnimationFrame(() => requestAnimationFrame(() => { html.classList.add('lit'); performance.mark('lit'); })); addEventListener('resize', () => w.size());
   if (import.meta.env.DEV || q.has('debug')) Object.assign(window, { world: w, acts: S.ACTS, startAttack, openSpec, closeSpec, startRide: () => startRide(), chapters });
 }
