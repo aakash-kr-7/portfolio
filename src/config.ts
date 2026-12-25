@@ -11,6 +11,7 @@ export const LINKS: Record<string, string | null> = {
   // Live since December 2026. The page there always offers the newest version.
   apk: 'https://www.asweare.app/download',
   meno: 'https://github.com/aakash-kr-7/meno',
+  playground: 'https://aakash-kr-7.github.io/meno/',
   // Set to 'resume.pdf' once public/resume.pdf exists (new resume: Asweare + MENO only).
   resume: null,
   // Public architecture repo for Asweare. Stays null until it's published.
