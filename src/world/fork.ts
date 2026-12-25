@@ -78,7 +78,7 @@ export class Fork {
     const dip = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => { const x = lerp(-HALF, HALF, i / 8); return new THREE.Vector3(x, DIP * (x / HALF) ** 2, 0); })); add(rods({ curve: dip }, 14), brass, [0, 0, 0], this.cradle); this.cradle.position.copy(PIVOT); this.root.add(this.cradle);
     const hub = new THREE.CylinderGeometry(0.1, 0.1, 0.42, 28); hub.rotateX(Math.PI / 2); add(hub, brass, [0, -0.32, -0.1], this.cradle); add(slab(0.09, 0.2, 0.04, 0.3, 0.02), brass, [0, -0.22, 0], this.cradle);
     fix(slab(0.62, 0.36, 0.08, 0.5, 0.05), wine, [PIVOT.x, V0 + 3.42, 2.3]); rod([PIVOT.x, V0 + 3.3, Z - 0.42], [PIVOT.x, PIVOT.y - 0.32, Z - 0.42], 0.055); rod([PIVOT.x, PIVOT.y - 0.32, Z - 0.44], [PIVOT.x, PIVOT.y - 0.32, Z - 0.1], 0.055, brass);
-    for (const [x, y, z] of [[-3, V0 + 2.8, Z], [2.5, V0 + 1.18, Z], [3.3, V0 - 0.08, Z]] as P3[]) { const high = y > V0 + 2; rod([x, y, z], [x, high ? V0 + 3.42 : V0 - 0.2, 2.2], 0.035); fix(slab(0.3, 0.2, 0.05, 0.16, 0.03), wine, [x, high ? V0 + 3.42 : V0 - 0.2, 2.2]); }
+    for (const [x, y, z] of [[-1.35, V0 + 2.58, Z], [2.5, V0 + 1.18, Z], [3.3, V0 - 0.08, Z]] as P3[]) { const high = y > V0 + 2; rod([x, y, z], [x, high ? V0 + 3.42 : V0 - 0.2, 2.2], 0.035); fix(slab(0.3, 0.2, 0.05, 0.16, 0.03), wine, [x, high ? V0 + 3.42 : V0 - 0.2, 2.2]); }
     for (const x of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 0.8)); m.visible = false; m.position.set(PIVOT.x + x * 0.58, PIVOT.y, Z); this.root.add(m); this.halves.push(m); }
 
     // the tool: the only thing here that can change the database
@@ -89,7 +89,7 @@ export class Fork {
 
     // the two boards, standing on the eval floor
     for (let i = 0; i < TESTS; i++) this.holes.push([-1.15 + (i % 6) * 0.46, 0.47 - Math.floor(i / 6) * 0.47]);
-    const plate = board(3.0, 1.58, this.holes, 0.17); for (const w of ['a', 'b'] as const) { fix(plate, cream, [BOARD[w], BY, BZ]); fix(new THREE.PlaneGeometry(2.8, 1.4), dark, [BOARD[w], BY, BZ - 0.13]); for (const x of [-1.1, 1.1]) fix(slab(0.34, 0.16, 0.04, 0.7, 0.03), wine, [BOARD[w] + x, E0 + 0.09, BZ - 0.22]); }
+    const plate = board(3.0, 1.58, this.holes, 0.17); for (const w of ['a', 'b'] as const) { fix(plate, cream, [BOARD[w], BY, BZ]); fix(new THREE.PlaneGeometry(2.8, 1.4), dark, [BOARD[w], BY, BZ - 0.13]); for (const x of w === 'a' ? [-0.1, 1.1] : [-1.1, 1.1]) fix(slab(0.34, 0.16, 0.04, 0.7, 0.03), wine, [BOARD[w] + x, E0 + 0.09, BZ - 0.22]); }
     const cone = new THREE.CylinderGeometry(0.42, 0.22, 0.3, 36, 1, true); const cm = solid(12); cm.side = THREE.DoubleSide; add(cone, cm, [FUNNEL.x, FUNNEL.y - 0.06, FUNNEL.z]);
 
     for (const [m, g] of still) add(mergeGeometries(g)!, m);

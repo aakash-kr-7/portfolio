@@ -56,5 +56,7 @@ export class World {
   /** The point on the front of the towers under the pointer. */
   under(x: number, y: number): THREE.Vector3 | null { this.aim(x, y); return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -2), this.a); }
   private aim(x: number, y: number): void { this.cam.updateMatrixWorld(); this.ray.setFromCamera(new THREE.Vector2(x / this.w * 2 - 1, -(y / this.h) * 2 + 1), this.cam); }
+  /** Where the pointer is on your phone's screen. */
+  onPhone(x: number, y: number, slack?: number): { x: number; y: number } | null { this.aim(x, y); return this.tower.drop.under(this.ray.ray, slack); }
   pick(x: number, y: number): string | null { this.aim(x, y); const P = this.tower.part; for (const [n, o] of [['bell', P.bell], ['V', P.V]] as const) if (o && this.ray.intersectObject(o, true).length) return n; if (this.tower.stage.fork) for (const [i, o] of this.tower.fork.halves.entries()) if (this.ray.intersectObject(o).length) return i ? 'b' : 'a'; return null; }
 }

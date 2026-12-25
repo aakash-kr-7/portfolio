@@ -21,43 +21,30 @@ export const FOCUS: Record<Focus, Shot> = {
   live: s('live', [-2.4, 2.9, 10.6], [0, 1.75, 0.3], 32, 0.45), cloud: s('cloud', [-3.4, 5.4, 16.6], [0, 2.9, 2.6], 33, 0.35, 0.2, 1.05), ship: s('ship', [-2.4, 2.8, 11.4], [0, 1.6, 0.5], 32, 0.45),
   m3: { p: [10.6, 11.2, 7.8], t: [13, 9.95, 0], f: 32, x: 0.2, a: 0.5 }, m2: { p: [10.8, 8.9, 7.8], t: [13, 7.0, 0], f: 32, x: 0.2, a: 0.5 }, m1: { p: [10.8, 5.7, 7.8], t: [13, 4.35, 0], f: 32, x: 0.2, a: 0.5 }, m0: { p: [10.8, 2.9, 7.8], t: [13, 1.45, 0], f: 32, x: 0.2, a: 0.5 },
 };
-export const MENO: Shot = { p: [6.2, 10.6, 25], t: [12.7, 6.5, 0], f: 32, x: 0.2, a: 0.15 };
-/** All four floors, sign and all, in the space a phone has above the words. */
-export const MENO_TALL: Shot = { ...MENO, p: [3.2, 12.4, 38], t: [12.7, 6.9, 0] };
 
-export interface Step { shot: Shot; stage: Partial<Stage>; night?: number }
-const R = -0.225; // for the sections with their words on the right
-/** What the camera and the machine do at each step of the deep dives. */
-export const DIVES: Record<number, Step[]> = {
-  3: [
-    { shot: s('door', [6.2, 5.0, 17.5], [0, 0.6, 0.8], 33, 0.3, R, 1), stage: { flood: 1 } },
-    { shot: s('door', [8.4, 4.4, 27], [0, -2.6, 0.4], 34, 0.15, R, 1), stage: { dark: true }, night: 1 },
-    { shot: s('door', [4.0, 2.7, 9.6], [0.75, 1.75, 0.9], 32, 0.55, R), stage: { flood: 2 } },
-    { shot: s('door', [5.6, 3.4, 14.5], [0.1, 1.2, 0.9], 32, 0.35, R, 1.1), stage: { flood: 2 } },
-  ],
-  4: [
-    { shot: s('cloud', [-3.8, 5.6, 17.5], [0, 3.3, 3], 33, 0.35, 0.2, 1.05), stage: { cloud: { up: 1, load: 0, gone: 0 } } },
-    { shot: s('cloud', [-2.4, 5.0, 14.5], [0, 3.4, 3.2], 34, 0.4, 0.225, 1.18), stage: { cloud: { up: 1, load: 1, gone: 0 } } },
-    { shot: s('cloud', [-2.3, 5.0, 10.4], [-0.25, 1.1, 2.7], 32, 0.55, 0.225, 1.4), stage: { cloud: { up: 1, load: 0, gone: 1 } } },
-    { shot: { p: [-11, 2.6, 31], t: [0, 14.5, 0.5], f: 46, x: 0.19, a: 0.1 }, stage: { cloud: { up: 1, load: 1, gone: 0 } } },
-  ],
-  5: [
-    { shot: s('api', [3.0, 3.0, 10.2], [0.25, 1.6, 0.3], 32, 0.5, R), stage: { mode: 'trip', want: AT.cup, repeats: true } },
-    { shot: s('db', [2.6, 4.5, 11.2], [-0.05, 2.75, 0.5], 32, 0.45, R, 1.32), stage: { mode: 'trip', want: AT.turned } },
-    { shot: s('live', [2.4, 2.7, 10.4], [0, 1.85, 0.2], 32, 0.5, R, 1.4), stage: { mode: 'trip', want: AT.launch - 0.05, slow: true } },
-    { shot: s('phone', [3.4, 3.3, 10.6], [1.0, 2.5, -0.1], 33, 0.45, R), stage: { mode: 'trip', want: AT.end } },
-  ],
+/**
+ * One section, one part of the tower. The camera arrives at `a` and keeps moving to `b` as the section goes by, so the
+ * scroll wheel always moves something. `stage` is what the machine is doing there; k is how far through we are.
+ */
+export interface Act { a: Shot; b: Shot; /** instead of both, on a phone held upright */ tall?: [Shot, Shot]; room: string; edge: string; /** which side the words are on */ words: 'left' | 'right'; stage: (k: number) => Partial<Stage> }
+const R = -0.215, L = 0.215;
+export const ACTS: Record<string, Act> = {
+  front: { room: '#9dc0d8', edge: '#7396ad', words: 'left', a: s('phone', [-4.6, 3.9, 15.2], [-0.1, 3.0, 4.0], 32, 0.55, L, 1), b: s('phone', [-1.5, 3.3, 13.4], [-0.25, 3.12, 4.1], 32, 0.75, L, 1), stage: () => ({ glass: true }) },
+  api: { room: '#a9d3c0', edge: '#97c1ae', words: 'right', a: s('api', [4.4, 3.6, 12.6], [0.3, 1.7, 0.3], 32, 0.4, R, 1.1), b: s('api', [2.4, 2.8, 9.8], [0.25, 1.55, 0.3], 31, 0.55, R, 1.16), stage: () => ({ mode: 'trip', want: AT.cup }) },
+  agent: { room: '#b9d3de', edge: '#657773', words: 'left', a: { p: [-3.4, 27.6, 18.2], t: [0.1, 25.2, 1.4], f: 32, x: 0.215, a: 0.3 }, b: { p: [-0.4, 25.9, 16.0], t: [0.1, 24.8, 1.6], f: 32, x: 0.215, a: 0.38 }, tall: [{ p: [-1.0, 26.2, 17.6], t: [0.05, 24.85, 1.6], f: 32, a: 0.35 }, { p: [-0.6, 26.0, 17.2], t: [0.05, 24.85, 1.6], f: 32, a: 0.35 }], stage: () => ({ fork: true }) },
+  data: { room: '#ecdaa8', edge: '#c9b57f', words: 'right', a: s('db', [4.4, 4.6, 13.6], [-0.1, 2.5, 0.5], 32, 0.35, R, 1.12), b: s('db', [-0.2, 2.9, 8.6], [-0.62, 2.45, 0.7], 32, 0.55, R, 1.06), stage: (k) => ({ mode: 'trip', want: AT.turned, loom: io(seg(k, 0.1, 0.62)) }) },
+  live: { room: '#9dc0d8', edge: '#567787', words: 'left', a: s('live', [-4.6, 3.2, 12.8], [0, 1.9, 0.2], 32, 0.4, L, 1.16), b: s('live', [-0.8, 2.2, 10.6], [0, 1.8, 0.2], 32, 0.5, L, 1.3), stage: () => ({ mode: 'trip', want: AT.launch - 0.05, slow: true }) },
+  tests: { room: '#a9d3c0', edge: '#97c1ae', words: 'right', a: s('ship', [4.6, 3.8, 13.0], [0.1, 1.7, 0.5], 32, 0.35, -0.205, 1.2), b: s('ship', [1.8, 2.5, 10.0], [0, 1.6, 0.6], 32, 0.5, -0.205, 1.36), stage: () => ({}) },
+  aws: { room: '#9dc0d8', edge: '#567787', words: 'left', a: s('cloud', [-4.6, 5.8, 17.5], [0, 3.1, 3], 33, 0.3, L, 1.05), b: s('cloud', [-1.8, 4.6, 14.6], [0, 2.9, 3], 33, 0.4, L, 1.12), tall: [s('cloud', [-3.0, 4.0, 19], [0, 1.9, 3], 33, 0.3, 0, 1.1), s('cloud', [-1.2, 3.6, 17.5], [0, 1.5, 3], 33, 0.35, 0, 1.1)], stage: () => ({}) },
+  meno: { room: '#eebfb6', edge: '#dcada5', words: 'left', a: { p: [-3, 15.5, 44], t: [5.7, 11.6, 0], f: 31, x: 0.205, a: 0.05 }, b: { p: [1.5, 13.4, 39.5], t: [5.8, 11.4, 0], f: 31, x: 0.205, a: 0.05 }, stage: () => ({ mode: 'meno', notes: true }) },
 };
-/** The fork in front of V, down to its two boards on the eval floor. */
-export const FORK: Shot = { p: [-1.4, 26.4, 16.6], t: [0.1, 24.95, 1.6], f: 32, x: 0.215, a: 0.35 };
-export const FORK_TALL: Shot = { ...FORK, p: [-1.0, 26.2, 17.6], t: [0.05, 24.85, 1.6] };
-/** Leans toward the ball while it's on its way, without ever losing the boards. */
-export const lean = (h: { x: number; y: number }, k: number, tall: boolean): Shot => { const F = tall ? FORK_TALL : FORK, x = (h.x - F.t[0]) * k, y = (h.y - F.t[1]) * k; return { ...F, p: [F.p[0] + x * 1.6, F.p[1] + y, F.p[2]], t: [F.t[0] + x, F.t[1] + y, F.t[2]] }; };
 export const ATTACKS: Record<Attack, Shot> = {
-  server: { p: [-14, 25, 80], t: [2, 22.4, 0], f: 32, x: 0.0, a: 0.04 }, flood: { p: [-4.6, Y.door + 4.8, 19], t: [0.2, Y.door - 0.2, 0.8], f: 33, x: 0.14, a: 0.3 }, photo: s('queue', [-3.0, 2.8, 11.4], [0.1, 1.6, 0.4], 33, 0.45, 0.13, 1.3),
-  ai: s('v', [-2.2, 2.6, 11.2], [0.1, 1.55, 0.3], 33, 0.45, 0.13, 1.3), steal: s('db', [-3.0, 4.2, 14.2], [0.1, 2.0, 0.6], 33, 0.35, 0.09, 1.3), leave: s('db', [-1.6, 4.0, 13.4], [0.7, 2.0, 0.6], 33, 0.35, 0.09, 1.3),
+  server: { p: [-14, 25, 80], t: [2, 22.4, 0], f: 32, x: 0.0, a: 0.04 }, flood: { p: [-4.6, Y.door + 4.8, 19], t: [0.2, Y.door - 0.2, 0.8], f: 33, x: 0.1, a: 0.3 }, photo: s('queue', [-3.0, 2.8, 11.4], [0.1, 1.6, 0.4], 33, 0.45, 0.1, 1.3),
+  ai: s('v', [-2.2, 2.6, 11.2], [0.1, 1.55, 0.3], 33, 0.45, 0.1, 1.3), steal: s('db', [-3.0, 4.2, 14.2], [0.1, 2.0, 0.6], 33, 0.35, 0.07, 1.3), leave: s('db', [-1.6, 4.0, 13.4], [0.7, 2.0, 0.6], 33, 0.35, 0.07, 1.3),
 };
 export const stage = (x: Partial<Stage>): Stage => ({ ...REST, ...x });
+/** Part of the way from one shot to another. */
+export const between = (a: Shot, b: Shot, k: number): Shot => { const m = (x = 0, y = 0): number => x + (y - x) * k, v = (x: V3, y: V3): V3 => [m(x[0], y[0]), m(x[1], y[1]), m(x[2], y[2])]; return { p: v(a.p, b.p), t: v(a.t, b.t), f: m(a.f, b.f), x: m(a.x, b.x), y: m(a.y, b.y), a: m(a.a ?? 1, b.a ?? 1) }; };
 
 /** Beside the message all the way down, a little ahead of it, then up behind the capsule. */
 export function chase(h: { x: number; y: number; z: number }, t: number): Shot {

@@ -1,5 +1,7 @@
 # Creative strategy: both ways
 
+> About version 7. The tower stayed, but the fork panel, the stale context timeline and the deep dives have changed since. [`BUILD_STATUS.md`](BUILD_STATUS.md) is current.
+
 December 25, 2026. Research, six directions, one choice. **The first fork is now built:** see [`CREATIVE_ENGINEERING.md`](CREATIVE_ENGINEERING.md). This builds on [`RECRUITER_RESEARCH_AND_PLAN.md`](RECRUITER_RESEARCH_AND_PLAN.md), whose hiring research still stands, and on the tower in [`BUILD_STATUS.md`](BUILD_STATUS.md).
 
 ## 1. The answer

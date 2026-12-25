@@ -122,12 +122,14 @@ export class Cloud {
 
 /** Every release runs the same gauntlet. A build that fails never reaches the drawer above. */
 export class Ship {
-  private crates: Array<{ m: THREE.Mesh; mat: THREE.ShaderMaterial; bad: THREE.Mesh; ok: THREE.Mesh }> = []; private clock = 0; private blade = 0; alarm = 0;
+  private crates: Array<{ m: THREE.Mesh; mat: THREE.ShaderMaterial; bad: THREE.Mesh; ok: THREE.Mesh }> = []; private clock = 0; private blade = 0; alarm = 0; private spoiled = -1; /** a bad build has just been turned away */ onRefuse: () => void = () => {}; private told = false;
   constructor(private k: Kit) { for (let i = 0; i < 3; i++) { const mat = solid([1, 4, 2][i]), m = new THREE.Mesh(slab(0.64, 0.6, 0.06, 0.62, 0.035), mat), ok = k.sign('Build', 0.52, 0.2, '', '#17181d'), bad = k.sign('Failed', 0.56, 0.2, '#ff3b30', '#fff'); ok.position.z = bad.position.z = 0.315; m.add(ok, bad); k.root.add(m); this.crates.push({ m, mat, ok, bad }); } }
+  /** Something is wrong with the next build that hasn't reached the gate yet. */
+  spoil(): void { let best = -1, far = -1; this.crates.forEach((_, i) => { const t = this.clock + i / 3, u = t % 1; if (u < 0.3 && u > far) { far = u; best = Math.floor(t) * 3 + i; } }); if (best < 0) { const next = this.crates.map((_, i) => { const t = this.clock + i / 3; return [Math.ceil(t) - t, Math.ceil(t) * 3 + i]; }).sort((a, b) => a[0] - b[0])[0]; best = next[1]; } this.spoiled = best; this.told = false; }
   step(dt: number, now: number, load: number): void {
     this.clock += dt * 0.17; let open = 0, refuse = 0; const y = Y.ship + 0.58 + 0.3;
     this.crates.forEach((c, i) => {
-      const t = this.clock + i / 3, u = t % 1, n = Math.floor(t), fail = i === 1 && n % 2 === 0; let x: number, z = 0.95, up = 0, turn = 0, s = back(seg(u, 0, 0.06));
+      const t = this.clock + i / 3, u = t % 1, n = Math.floor(t), mine = n * 3 + i === this.spoiled, fail = mine || (i === 1 && n % 4 === 0); if (mine && u > 0.4 && !this.told) { this.told = true; this.onRefuse(); } let x: number, z = 0.95, up = 0, turn = 0, s = back(seg(u, 0, 0.06));
       if (u < 0.36) x = lerp(-2.75, 0.18, io(u / 0.36)); else if (!fail) { open = Math.max(open, pulse(u, 0.38, 0.44, 0.62, 0.68)); x = lerp(0.18, 2.8, io(seg(u, 0.45, 0.9))); s *= 1 - io(seg(u, 0.93, 1)); }
       else { refuse = Math.max(refuse, pulse(u, 0.36, 0.38, 0.62, 0.66)); x = 0.18 - 0.12 * Math.abs(Math.sin(seg(u, 0.36, 0.5) * Math.PI * 3)) * (1 - seg(u, 0.36, 0.5)); const f = seg(u, 0.56, 0.74); x -= f * 0.5; z += f * 1.7; up = Math.sin(f * Math.PI) * 0.6 - f * f * 2.1; turn = f * 1.9; s *= 1 - seg(u, 0.7, 0.76); }
       c.m.position.set(x, y + up, z); c.m.rotation.set(turn, 0, 0); c.m.scale.setScalar(Math.max(0.001, s)); c.bad.visible = fail && u > 0.38; c.ok.visible = !c.bad.visible;

@@ -94,7 +94,7 @@ void main() { vUv = uv; vO = position;
  */
 /** A thin rod far away squeezes the whole room into a pixel or two, so its reflection has to blur by that much, or it sparkles. */
 const SPREAD = 'spread = clamp((log2(max(length(fwidth(normalize(vN))) * 110.0, 1.0)) - 0.4) / 6.5, 0.0, 0.8); ';
-const paintable = (o: THREE.ShaderMaterialParameters): THREE.ShaderMaterial => new THREE.ShaderMaterial({ ...o, fragmentShader: `${o.fragmentShader!.replace('void main()', 'void shade()')}
+export const paintable = (o: THREE.ShaderMaterialParameters): THREE.ShaderMaterial => new THREE.ShaderMaterial({ ...o, fragmentShader: `${o.fragmentShader!.replace('void main()', 'void shade()')}
 void main() { ${o.fragmentShader!.includes('float spread') ? SPREAD : ''}shade(); vec3 q = max(gl_FragColor.rgb, vec3(0.0)); gl_FragColor.rgb = q / (1.0 + max(q.r, max(q.g, q.b))); }` });
 export const OPEN = /* glsl */ `vec3 opened(vec3 q) { return q / max(1.0 - max(q.r, max(q.g, q.b)), 0.02); }`;
 /** The same squeeze for a plain colour, like the one the picture is cleared to. */
@@ -127,6 +127,11 @@ export function enamel(m: Maps, isRoom: boolean, balls: number): THREE.ShaderMat
       #endif
       gl_FragColor = vec4(min(c, vec3(9.0)), 1.0);
     }` });
+}
+
+/** Printed lettering. Only the face of each letter is drawn: its thin sides would catch the light and leave a ragged edge. */
+export function ink(): THREE.ShaderMaterial {
+  return paintable({ defines: { TONE: 1 }, vertexShader: VERT, uniforms: { ...shared }, fragmentShader: /* glsl */ `${ENV}${HEAD} void main() { vec3 n = normalize(vN); if (n.z < 0.5) discard; int f = floorAt(vP); int id = int(vTone * 32.0); vec3 l = lit(vP, n, f); gl_FragColor = vec4(min(id == 13 ? paint(id) * (l * 0.75 + 0.42) : paint(id) * l * 0.5, vec3(9.0)), 1.0); }` });
 }
 
 /** Steel, brass and painted parts that move, in one material: which one is written on each face. */
