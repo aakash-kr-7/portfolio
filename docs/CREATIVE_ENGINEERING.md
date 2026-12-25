@@ -1,5 +1,7 @@
 # Creative engineering: how the best sites are built, and the first fork
 
+> About version 7. The tower stayed, but the fork panel, the stale context timeline and the deep dives have changed since. [`BUILD_STATUS.md`](BUILD_STATUS.md) is current.
+
 December 25, 2026. This follows [`CREATIVE_STRATEGY.md`](CREATIVE_STRATEGY.md), which chose the direction. Here: what the engineering write-ups teach, what was compared, and what got built.
 
 ![V has been trusted, then checked. The left board holds 4 balls out of 18, the right one 15. The used rail is bright and the other has gone dark.](images/fork-tower.jpg)

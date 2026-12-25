@@ -57,12 +57,12 @@ export class Phone {
     this.root.position.set(...at); this.root.rotation.y = turn; this.home = this.root.position.clone(); this.pose(0, 0, 0);
   }
   private home: THREE.Vector3;
-  /** open: how far apart the layers are. look: how much the glass bar has come forward. slide: the bar's place along the screen. */
-  pose(open: number, look: number, slide: number): void {
+  /** lift: how far it has been picked up off its stand. open: how far apart the layers are. look: how much the glass bar has come forward. slide: the bar's place along the screen. */
+  pose(open: number, look: number, slide: number, lift = 0): void {
     const L = this.layers; if (!this.full) return; const o = open;
     L.body.position.z = -o * 1.15; L.board.position.z = -0.02 - o * 0.55; L.store.position.z = o * 0.12; L.screen.position.z = PD / 2 + 0.004 + o * 0.75; L.cover.position.z = PD / 2 + 0.03 + o * 1.75; const inside = o > 0.004; L.board.visible = L.store.visible = inside; L.cover.visible = look < 0.5 || o > 0.1;
     this.bar.visible = o > 0.02 || look > 0.01; this.bar.position.z = PD / 2 + 0.1 + o * 1.2 + look * 0.32; this.bar.position.y = -1.62 + look * (0.75 + slide * 1.5); this.bar.scale.setScalar(1 + look * 0.12);
-    this.root.rotation.set(o * 0.1, this.turn - o * 0.95, 0); this.root.position.set(this.home.x + o * 0.7, this.home.y + o * 0.5, this.home.z + o * 0.6);
+    this.root.rotation.set(o * 0.1 - lift * 0.05, this.turn - o * 0.95 - lift * 0.42, lift * 0.035); this.root.position.set(this.home.x + o * 0.7 + lift * 1.5, this.home.y + o * 0.5 + lift * 0.75, this.home.z + o * 0.6 + lift * 4.6);
   }
   /** A point on the glass, in the room. x and y are from the middle of the screen. */
   point(x: number, y: number, z: number, out: THREE.Vector3): THREE.Vector3 { this.root.updateMatrixWorld(); return out.set(x, y, z).applyMatrix4(this.root.matrixWorld); }

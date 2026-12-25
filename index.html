@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aakash Kumar, full-stack and AI engineer building Asweare</title>
-<meta name="description" content="Aakash Kumar started Asweare, a live social app, and built all of it: Flutter client, TypeScript API, LLM agent and evals, PostgreSQL, and AWS infrastructure as code. Open to internships and full-time roles in Delhi NCR.">
-<meta property="og:title" content="Aakash Kumar. I started Asweare, then built every floor of it.">
-<meta property="og:description" content="A live app as an eleven-floor machine. Send a message through it, open any floor, then try to break it.">
+<title>Aakash Kumar, full-stack engineer. I build the whole app.</title>
+<meta name="description" content="Aakash Kumar is a full-stack engineer who designed, built, secured and runs Asweare, a live social app: a liquid glass Flutter interface, a TypeScript API, an AI agent with its own evals, a 137-table PostgreSQL database with row-level security, and the AWS it runs on. Open to internships and full-time roles in Delhi NCR.">
+<meta property="og:title" content="I build the whole app, from the screen to the servers.">
+<meta property="og:description" content="Aakash Kumar, full-stack engineer. One live app, built as a working machine. Send a message through it, then try to break it.">
 <meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/og.jpg">
 <meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/">
 <meta property="og:type" content="website">
@@ -22,14 +22,13 @@
 
 <header class="top">
   <a class="name" href="#top">Aakash Kumar</a>
-  <nav aria-label="Sections">
+  <nav aria-label="Main">
     <button class="menu" type="button" aria-expanded="false" aria-controls="sections">Menu</button>
     <div class="secs" id="sections">
-      <a href="#tower">The system</a>
-      <a href="#agent">Deep dives</a>
-      <a href="#break">Break it</a>
+      <a href="#tower">What I built</a>
+      <a href="#security">Break it</a>
+      <a href="#app">The app</a>
       <a href="#meno">MENO</a>
-      <a href="#calls">Decisions</a>
       <a data-link="github">GitHub</a>
       <a data-link="resume" download>Resume</a>
       <button class="sound" type="button">Sound: off</button>
@@ -40,176 +39,167 @@
 
 <main id="main">
 
-<section class="hero" id="top" data-ch="0">
+<section class="hero" id="top" data-ch="top">
   <div class="hero-in">
-    <h1><span class="line">I started Asweare.</span> <span class="line">Then I built every floor of <span class="last">it<i class="stop" aria-hidden="true"></i><span class="sr">.</span></span></span></h1>
-    <p class="role"><strong data-role-title>Full-stack and AI engineer.</strong> Asweare is a social app with a planner and an AI agent inside. I picked the problem, designed the system, shipped it to Android and run it in production on AWS.</p>
+    <h1>I build the whole app, from the screen to the servers.</h1>
+    <p class="role">I’m Aakash, a <span data-role-title>full-stack engineer</span>. Asweare is a social app I designed, built and secured, and I run it on AWS for real people. This tower is how it works.</p>
     <form class="send" autocomplete="off">
-      <label class="sr" for="msg">Your message</label>
-      <input id="msg" name="msg" maxlength="80" placeholder="hey, does this actually work?" enterkeyhint="send">
-      <button class="pill" type="submit">Send<span class="wide"> it down</span></button>
+      <label for="msg">Send a message through it</label>
+      <div><input id="msg" name="msg" maxlength="80" placeholder="all of it" enterkeyhint="send"><button class="pill" type="submit">Send</button></div>
     </form>
     <p class="seek">Open to internships and full-time roles in Delhi NCR.</p>
   </div>
-  <ul class="proof">
-    <li><a href="#live"><b>Live on Android</b> with real users</a></li>
-    <li><a href="#scale"><b>Designed for 10,000 users</b> on AWS</a></li>
-    <li><a href="#agent"><b>368-case eval suite</b> for the AI agent</a></li>
-    <li><a href="#incident"><b>Attacked by me</b> before anyone else</a></li>
+  <ul class="index" aria-label="What I built">
+    <li><a href="#front"><b>Flutter app</b><span>works offline</span></a></li>
+    <li><a href="#front"><b>Liquid glass UI</b><span>60 fps budget</span></a></li>
+    <li><a href="#api"><b>TypeScript API</b><span>300+ endpoints</span></a></li>
+    <li><a href="#agent"><b>AI agent</b><span>tool calling</span></a></li>
+    <li><a href="#agent"><b>LLM evals</b><span>368 test cases</span></a></li>
+    <li><a href="#data"><b>PostgreSQL</b><span>137 tables</span></a></li>
+    <li><a href="#live"><b>Real-time</b><span>WebSockets</span></a></li>
+    <li><a href="#tests"><b>Testing</b><span>3,137 tests</span></a></li>
+    <li><a href="#security"><b>Security</b><span>823 access policies</span></a></li>
+    <li><a href="#aws"><b>AWS</b><span>cost down 75%</span></a></li>
   </ul>
 </section>
 
-<section class="map" id="tower" data-ch="1" aria-labelledby="map-h">
+<section class="map" id="tower" data-ch="tower" aria-labelledby="map-h">
   <div class="map-in">
     <div class="map-words">
-      <h2 id="map-h">Eleven floors. Open any of them.</h2>
-      <p>Each one is a part of the system that runs today, doing the job the real one does.</p>
-      <div class="lens" role="group" aria-label="Show the floors for a role"><span>Hiring for</span>
-        <button type="button" data-role="all" aria-pressed="true">Everything</button><button type="button" data-role="ai" aria-pressed="false">AI</button><button type="button" data-role="backend" aria-pressed="false">Backend</button><button type="button" data-role="mobile" aria-pressed="false">Mobile and frontend</button><button type="button" data-role="cloud" aria-pressed="false">Cloud and DevOps</button>
+      <h2 id="map-h">Eleven parts. I&nbsp;built every one.</h2>
+      <p>Pick a part to see the problem it solves, what I decided and what that cost me.</p>
+      <div class="lens" role="group" aria-label="Show the parts for a role"><span>I’m hiring for</span>
+        <button type="button" data-role="all" aria-pressed="true">Everything</button><button type="button" data-role="mobile" aria-pressed="false">Front end</button><button type="button" data-role="backend" aria-pressed="false">Back end</button><button type="button" data-role="ai" aria-pressed="false">AI</button><button type="button" data-role="cloud" aria-pressed="false">Cloud</button>
       </div>
       <p class="stackline" role="status"></p>
     </div>
-    <ol class="labels" aria-label="Floors, from the top"></ol>
+    <ol class="labels" aria-label="The parts, from the top"></ol>
   </div>
 </section>
 
-<section class="dive fork" id="agent" data-ch="2" aria-labelledby="agent-h">
+<section class="act" id="front" data-ch="front" aria-labelledby="front-h">
   <div class="panel">
-    <h2 id="agent-h">LLM tool calling: should the model decide when to act?</h2>
-    <p class="ask">Someone tells V, my AI agent, “remind me in two minutes”. V can answer, or it can call the tool that sets the reminder. Which way would you build it?</p>
-    <div class="ways" role="group" aria-label="Two ways to build it">
-      <button type="button" data-way="a" aria-pressed="false">Trust the model to call the tool</button>
-      <button type="button" data-way="b" aria-pressed="false">Make it call the tool, then check</button>
-      <button type="button" data-way="both" aria-pressed="false" class="both">Just show me what you did</button>
-    </div>
-    <div class="answer" role="status"><b>From 4 of 18 to 15 of 18.</b><p>I trusted the model first. V said “I’ve set a reminder”, and most of the time nothing was saved. Now a plain request has to call the tool, and a claim with no tool behind it is sent back.</p><p class="since">Those 18 tests ran on November 24. The suite is now 368 requests, graded on the database, not on the reply.</p></div>
-    <div class="tests" role="img" aria-label="Reminder tests that passed: 4 of 18 when the model was trusted, 15 of 18 when it had to call the tool."><span data-n="4"></span><span data-n="15"></span></div>
-    <div class="foot"><button class="more" type="button" data-open="v">Open the agent floor</button><button class="more" type="button" data-open="evals">Open the eval floor</button></div>
+    <h2 id="front-h">I built a liquid glass interface for Android.</h2>
+    <p class="lead">Touch a tab in Asweare and a drop of glass runs to it, bending everything it passes over. Then it melts flat again.</p>
+    <p>It’s built to a budget of 60 frames a second. No glass is drawn until something moves, and slower phones get the same motion without the shader.</p>
+    <p>Under it is an app that opens with no signal. Messages are saved on the phone first, then sent, and sent again until the server confirms them.</p>
+    <p class="hint">Drag the glass on the phone.</p>
+    <div class="foot"><button class="more" type="button" data-open="phone">How it works</button><p class="tech">Flutter, Dart, Kotlin, Riverpod, SQLite, GLSL</p></div>
   </div>
 </section>
 
-<section class="dive right" id="incident" data-ch="3" data-steps="4" aria-labelledby="incident-h">
+<section class="act right" id="api" data-ch="api" aria-labelledby="api-h">
   <div class="panel">
-    <h2 id="incident-h">Denial of service: I&nbsp;took&nbsp;down my own server with 70 uploads.</h2>
-    <ol class="beats">
-      <li><h3>70 photos from nobody</h3><div><p>I’m a Certified Ethical Hacker, so I attack what I build. I sent 70 uploads at once without signing in.</p></div></li>
-      <li><h3>The API ran out of memory</h3><div><p>It read each photo into memory before asking who sent it. At 896 MiB the process died, and it took every other request with it.</p></div></li>
-      <li><h3>Check first, read second</h3><div><p>Uploads are now authenticated before a byte of the body is read. At most 12 are received at once, two per account, and anonymous routes get a rate limit that’s spent before any database work.</p></div></li>
-      <li><h3>Same attack, nearly three times bigger</h3><div><p>200 anonymous uploads now leave the server at 97 MiB.</p></div></li>
-    </ol>
-    <div class="viz mem" role="img" aria-label="API memory under attack: 896 MiB with 70 uploads before the fix, 97 MiB with 200 after."><p><b data-mem>97 MiB</b> <span data-sent>0 uploads</span></p><div class="bar"><i></i></div></div>
-    <div class="foot"><button class="more" type="button" data-open="door">Open the auth floor</button></div>
+    <h2 id="api-h">Send it three times. It happens once.</h2>
+    <p class="lead">Phones retry when the signal is bad, so a server hears the same request more than once.</p>
+    <p>Every write in my API carries its own ID. The first one runs and leaves a receipt. A repeat finds the receipt, gets the same answer and changes nothing.</p>
+    <p>I tested it with ten people sending each message three times: 30 requests, 10 messages.</p>
+    <div class="play"><button type="button" class="pill" data-again>Send it again</button><p role="status"><b data-sends>1 request</b> <span>1 message saved</span></p></div>
+    <div class="foot"><button class="more" type="button" data-open="api">How it works</button><p class="tech">TypeScript, Node.js, Fastify, REST, JSON Schema</p></div>
   </div>
 </section>
 
-<section class="dive" id="scale" data-ch="4" data-steps="4" aria-labelledby="scale-h">
+<section class="act" id="agent" data-ch="agent" aria-labelledby="agent-h">
   <div class="panel">
-    <h2 id="scale-h">AWS autoscaling: designed for 10,000 users, sized for today’s.</h2>
-    <ol class="beats">
-      <li><h3>The version for growth</h3><div><p>A load balancer in front of Fargate tasks in two availability zones, with automatic rollback. All of it is AWS CDK, and it ran in production for nine days.</p></div></li>
-      <li><h3>Load rises, tasks follow</h3><div><p>Two tasks grow to four when CPU passes 60% or memory passes 75%. Once it’s quiet, they shrink back.</p></div></li>
-      <li><h3>Then I folded it up</h3><div><p>I’d estimated it at $158 a month, for launch traffic one Graviton host can carry. So I moved everything onto one and kept the scaling version in git.</p></div></li>
-      <li><h3>Ready when the users are</h3><div><p>I tested the analytics pipeline with 10,000 accounts, 1,000 of them active in a day. Then I ran 150 active users for an hour against two API processes: 147,909 requests, 99.96% of them successful. Both were local tests.</p></div></li>
-    </ol>
-    <div class="viz tasks" role="status"><b data-tasks>2 tasks</b> <span data-tasks-note>running</span></div>
-    <div class="foot"><button class="more" type="button" data-open="cloud">Open the cloud floor</button></div>
+    <h2 id="agent-h">The AI said it was done. It&nbsp;wasn’t.</h2>
+    <p class="lead">V is the assistant in Asweare. Ask it for a reminder and it would say “I’ve set a reminder”. Most of the time, nothing had been saved.</p>
+    <p>So now it has to prove it. A plain request must go through a tool, and a claim with no tool behind it is sent back. 368 test cases check what changed in the database, not what the AI says.</p>
+    <div class="play"><div class="switch" role="group" aria-label="Two ways to build it"><button type="button" data-way="a" aria-pressed="false">Take its word</button><button type="button" data-way="b" aria-pressed="true">Make it prove it</button></div><p role="status"><b data-saved>15 of 18</b> <span>reminders really saved</span></p></div>
+    <p class="fine">Tested on November 24, before and after the fix.</p>
+    <div class="foot"><button class="more" type="button" data-open="v">How the agent works</button><button class="more" type="button" data-open="evals">How I test it</button><p class="tech">Gemini, tool calling, guardrails, LLM evals, failover</p></div>
   </div>
 </section>
 
-<section class="dive right" id="realtime" data-ch="5" data-steps="4" aria-labelledby="realtime-h">
+<section class="act right long" id="data" data-ch="data" aria-labelledby="data-h">
   <div class="panel">
-    <h2 id="realtime-h">Real-time delivery: send it three times, it arrives once.</h2>
-    <ol class="beats">
-      <li><h3>Idempotent writes</h3><div><p>Phones retry on bad signal. Every write carries an operation ID, so a repeat gets the first answer back and changes nothing.</p></div></li>
-      <li><h3>Row-level security</h3><div><p>PostgreSQL checks whose row it is before handing it over. 36 database roles each hold only the permissions their job needs, so a bug higher up can’t reach past them.</p></div></li>
-      <li><h3>One NOTIFY, every open app</h3><div><p>Postgres LISTEN/NOTIFY fans out over WebSockets. A client that falls 64 KiB behind is cut off, so it can’t slow down everyone else.</p></div></li>
-      <li><h3>A push with nothing in it</h3><div><p>If the app is closed, Google wakes the phone and learns only that something happened. Kotlin on the device fetches the message and draws the notification.</p></div></li>
-    </ol>
-    <div class="viz log"><button type="button" data-again>Send it again</button><p role="status"><b data-sends>1 request</b> <span>1 row in the database</span></p></div>
-    <div class="foot"><button class="more" type="button" data-open="live">Open the real-time floor</button><button class="more" type="button" data-open="db">Open the data floor</button></div>
+    <h2 id="data-h">137 tables, and every row checks who’s asking.</h2>
+    <p class="lead">One missed check in my code shouldn’t show you somebody else’s messages.</p>
+    <p>So the database checks too. Row-level security is on for all 136 tables that hold app data, and 823 policies decide who can read or change each row.</p>
+    <p class="hint">This is the real schema. Every pin is a table and every thread is a foreign key.</p>
+    <ul class="groups" aria-label="Tables by group"></ul>
+    <dl class="nums"><div><dt>foreign keys</dt><dd>230</dd></div><div><dt>functions</dt><dd>762</dd></div><div><dt>indexes</dt><dd>384</dd></div><div><dt>migrations</dt><dd>213</dd></div></dl>
+    <div class="foot"><button class="more" type="button" data-open="db">How it works</button><p class="tech">PostgreSQL 17, PL/pgSQL, row-level security, query tuning</p></div>
   </div>
 </section>
 
-<section class="break" id="break" data-ch="6" aria-labelledby="break-h">
+<section class="act" id="live" data-ch="live" aria-labelledby="live-h">
+  <div class="panel">
+    <h2 id="live-h">One message reaches every open phone.</h2>
+    <p class="lead">And if one phone is slow, the others don’t wait for it.</p>
+    <p>The database rings once and WebSockets carry the news to everyone listening. A phone that falls behind is cut off, and catches up when it’s back.</p>
+    <p>If the app is closed, a push wakes the phone with no message inside, so Google never sees a word of it.</p>
+    <div class="play"><button type="button" class="pill" data-ring>Ring the bell</button><p><b>147,909 requests</b> <span>in an hour, 99.96% successful</span></p></div>
+    <p class="fine">A local test with 150 active users.</p>
+    <div class="foot"><button class="more" type="button" data-open="live">How it works</button><p class="tech">WebSockets, LISTEN/NOTIFY, Firebase Cloud Messaging</p></div>
+  </div>
+</section>
+
+<section class="act right" id="tests" data-ch="tests" aria-labelledby="tests-h">
+  <div class="panel">
+    <h2 id="tests-h">3,137 tests stand between my mistakes and real people.</h2>
+    <p class="lead">I’m the only one on call, so the system has to catch me first.</p>
+    <p>1,577 of them cover the API and the database, 1,432 the app and 128 the design system. The release check also scans for leaked secrets, restores a backup and rehearses every migration.</p>
+    <div class="play"><button type="button" class="pill" data-spoil>Ship a broken build</button><p role="status" data-spoil-say><span>Builds are going through.</span></p></div>
+    <div class="foot"><button class="more" type="button" data-open="ship">How it works</button><p class="tech">CI/CD, Docker, integration tests, CloudWatch, backup drills</p></div>
+  </div>
+</section>
+
+<section class="break" id="security" data-ch="security" aria-labelledby="break-h">
   <div class="break-in">
-    <div class="break-head"><h2 id="break-h">Failure modes: now you try to break it.</h2></div>
+    <div class="break-head"><h2 id="break-h">Then I attacked it. <span class="moving">Your turn.</span></h2><p>I’m a Certified Ethical Hacker, so I break what I build before someone else does.</p></div>
     <div class="attacks" role="group" aria-label="Ways to break it">
-      <button type="button" data-attack="server">Kill the server</button>
       <button type="button" data-attack="flood">Flood it with uploads</button>
-      <button type="button" data-attack="photo">Send a poisoned photo</button>
-      <button type="button" data-attack="ai">Take down the AI</button>
       <button type="button" data-attack="steal">Steal the database</button>
+      <button type="button" data-attack="photo">Send a poisoned photo</button>
+      <button type="button" data-attack="server">Kill the server</button>
+      <button type="button" data-attack="ai">Take down the AI</button>
       <button type="button" data-attack="leave">Delete an account</button>
     </div>
     <p class="say" role="status" aria-live="polite"></p>
     <div class="why">
-      <div data-why="server"><h3>Deploys without errors</h3><p>Caddy holds requests at the edge for up to 30 seconds while a new process starts. Every release goes out this way.</p></div>
-      <div data-why="flood"><h3>Rate limiting and early auth</h3><p>This is the attack from the incident above, after the fix. Nothing anonymous gets far enough to cost memory.</p></div>
-      <div data-why="photo"><h3>Sandboxed media processing</h3><p>A separate worker decodes each file with a 30-second limit and a memory cap. People only ever see the copy it re-encoded, never the original.</p></div>
-      <div data-why="ai"><h3>Provider failover</h3><p>One model, then a second, then scripted replies. Planning and reminders never depended on a model.</p></div>
-      <div data-why="steal"><h3>Field-level encryption</h3><p>This is your message, sealed with AES-256-GCM. The buttons run real decryption in your browser.</p>
+      <div data-why="flood"><h3>This one took my server down</h3><p>I sent 70 photos at once without signing in. The API read them all into memory, hit 896 MiB and died.</p><p>Now it checks who you are before it reads a byte. 200 uploads leave it at 97 MiB.</p></div>
+      <div data-why="steal"><h3>Every private message has its own lock</h3><p>This is your message, sealed with AES-256-GCM in your browser, the way the app does it. <span class="moving">Try to open it.</span></p>
         <p class="cipher" data-loot></p>
-        <div class="tries"><button type="button" data-try="bit">Flip one bit, then open it</button><button type="button" data-try="row">Move it to another row, then open it</button><button type="button" data-try="ok">Open it with the right key</button></div>
+        <div class="tries"><button type="button" data-try="bit">Change one bit</button><button type="button" data-try="row">Move it to another row</button><button type="button" data-try="ok">Use the right key</button></div>
         <p class="result" role="status"></p></div>
-      <div data-why="leave"><h3>Data erasure, with an alarm on silence</h3><p>Before launch I checked what really happens when someone deletes their account. The code was finished, and nothing was running it. Now it runs on a schedule, and an alarm fires if it ever goes quiet.</p></div>
+      <div data-why="photo"><h3>The API never opens a photo</h3><p>A separate Python worker does, with 30 seconds and a memory cap. It redraws the picture from its pixels, so hidden code and location data don’t make it through.</p></div>
+      <div data-why="server"><h3>Requests wait instead of failing</h3><p>When the server restarts, the edge holds requests for up to 30 seconds. Every release goes out this way, and nobody sees an error.</p></div>
+      <div data-why="ai"><h3>The app doesn’t need the AI to work</h3><p>If the first model goes down, a second takes over. If both do, reminders and plans still run without one. Spending stops at $3 a day.</p></div>
+      <div data-why="leave"><h3>Deleting means deleting</h3><p>Before launch I checked what really happened when someone left. The code was finished, and nothing was running it. Now it runs on a schedule, and an alarm goes off if it ever stops.</p></div>
     </div>
   </div>
 </section>
 
-<section class="meno" id="meno" data-ch="7" aria-labelledby="meno-h">
-  <div class="meno-in">
-    <h2 id="meno-h">MENO: project memory for coding agents.</h2>
-    <p class="lead">You settle something in one AI tool, and the next one suggests what you threw out. MENO keeps a project’s decisions in its repo, where every agent can read them. I built it with the four floors you see here. Then I took three of them out.</p>
-    <div class="floors4" role="group" aria-label="The floors of MENO’s first version">
-      <button type="button" data-meno="m3" aria-pressed="false"><b>MCP server: kept</b><span>Nine tools became five. It sets up Claude Code, Codex, VS Code and Cursor, and I’ve tested it for real in Claude Code.</span></button>
-      <button type="button" data-meno="m2" aria-pressed="false"><b>pgvector retrieval: out</b><span>Word search over plain files needs no database. In my tests it found all 16 direct questions, and 9 of 16 reworded ones.</span></button>
-      <button type="button" data-meno="m1" aria-pressed="false"><b>Knowledge graph: out</b><span>Now a new decision names the one it replaces. That’s the only link it needed.</span></button>
-      <button type="button" data-meno="m0" aria-pressed="false"><b>Decay ranking: out</b><span>Decisions used to fade, with a half-life of 180 days. But old isn’t wrong. Now each one quotes the code it rests on, and gets flagged when that code changes.</span></button>
+<section class="act long" id="aws" data-ch="aws" aria-labelledby="aws-h">
+  <div class="panel">
+    <h2 id="aws-h">I learned AWS by shipping on it. Then I cut the cost by 75%.</h2>
+    <p class="lead">My first version was built for growth: a load balancer, and servers that go from two to four by themselves. It ran in production for nine days.</p>
+    <p>That was more than launch traffic needed. So I moved everything onto one ARM server, and kept the big version in code for the day we need it.</p>
+    <div class="switch" role="group" aria-label="Two versions of the servers"><button type="button" data-aws="0" aria-pressed="true">Built for growth</button><button type="button" data-aws="1" aria-pressed="false">Built for launch</button></div>
+    <div class="receipt">
+      <table><caption class="sr">Estimated cost a month</caption><tbody>
+        <tr data-was="92" data-now="22"><th scope="row">Servers, logs, addresses</th><td>$92</td></tr>
+        <tr data-was="33" data-now="18"><th scope="row">Database</th><td>$33</td></tr>
+        <tr data-was="17" data-now="0"><th scope="row">Load balancer</th><td>$17</td></tr>
+        <tr data-was="16" data-now="0"><th scope="row">Network gateways</th><td>$16</td></tr>
+      </tbody><tfoot><tr data-was="158" data-now="40"><th scope="row">A month</th><td>$158</td></tr></tfoot></table>
     </div>
-    <div class="links"><a class="pill" data-link="meno">See the code</a><a data-link="playground">Try it in your browser</a></div>
+    <p class="fine">Estimated from AWS list prices in Mumbai, before credits and tax.</p>
+    <div class="foot"><button class="more" type="button" data-open="cloud">How it works</button><p class="tech">AWS CDK, ECS, Fargate, EC2, RDS, SQS, CloudFront</p></div>
   </div>
 </section>
 
-<div class="took" id="took">
-<section class="stale" id="stale" aria-labelledby="stale-h">
-  <div class="stale-head">
-    <h2 id="stale-h">Stale context: change the code and see which version notices.</h2>
-    <p>MENO’s first version trusted a decision less as it got older. The current one checks the lines of code it quotes. Here are both, reading the same made-up project. The check is MENO’s real one, running in this page.</p>
-  </div>
-  <div class="lab">
-    <div class="bench">
-      <div class="src"><p class="file">src/storage.py</p><ol class="lines"></ol></div>
-      <div class="kept">
-        <p class="file">.meno/memory</p>
-        <article class="card old"><h3>Keep todos in SQLite</h3><p>Two processes write at once, and a JSON file lost writes.</p><p class="says"></p></article>
-        <article class="card new" hidden><h3>Keep todos in Postgres</h3><p>Todos are shared between two laptops, which a local file can’t do.</p><p class="says"></p><div class="relate" role="group" aria-label="How Postgres relates to SQLite"><button type="button" data-relation="replaces" aria-pressed="false">It replaces SQLite</button><button type="button" data-relation="separate" aria-pressed="false">Both are true</button></div></article>
-        <div class="slot"><p></p><button type="button">Decide on Postgres</button></div>
-        <p class="asks">Another agent asks “why sqlite?” <b></b></p>
-      </div>
-      <svg class="wires" aria-hidden="true"><defs><pattern id="doubt" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#fbf8ef"/><rect width="4.5" height="9" fill="#ff5416"/></pattern></defs></svg>
-    </div>
-    <p class="now"><b></b> <span></span></p>
-    <p class="sr aloud" role="status"></p>
-    <div class="years" role="group" aria-label="Eighteen months, seen by both versions">
-      <div class="rail"><button type="button" class="pin" data-pin="change" role="slider" aria-label="When the code changes" hidden>Code changes</button><button type="button" class="pin" data-pin="decided" role="slider" aria-label="When Postgres is decided" hidden>Postgres</button></div>
-      <div class="row"><p><b>By age</b> <span>First version</span> <span class="chips" data-age></span></p><div class="bed"></div></div>
-      <div class="row"><p><b>By evidence</b> <span>Now</span> <span class="chips" data-proof></span></p><div class="bed"></div></div>
-      <div class="rail"><button type="button" class="pin day" data-pin="day" role="slider" aria-label="The day you’re looking at"></button></div>
-      <svg class="plot" aria-hidden="true"></svg>
-    </div>
-    <div class="under"><p class="fine">Age was a fifth of the first version’s ranking score, with a half-life of 180 days. The evidence check sees that code changed. It can’t tell whether the decision is now wrong, so it asks for a look.</p><button type="button" class="more again">Start over</button></div>
-  </div>
-</section>
-<section class="live" id="live" aria-labelledby="live-h">
+<div class="took" id="app">
+<section class="live" aria-labelledby="app-h">
   <div class="copy">
-    <h2 id="live-h">Asweare is live.</h2>
-    <p>A social app for people you actually know. I let people in by hand for now, so download it and ask for a spot. The request comes to me.</p>
-    <div class="links"><a class="pill" data-link="apk">Get the app</a><a data-link="asweare">asweare.app</a></div>
-    <p class="fine" data-version></p>
+    <h2 id="app-h">Real people use&nbsp;it.</h2>
+    <div><p class="lead">Asweare is a social app for people you actually know, with a planner inside. It’s live on Android.</p>
+    <p>I let people in by hand for now. Download it, ask for a spot, and the request comes to me.</p>
+    <div class="links"><a class="pill" data-link="apk">Get the app</a><a data-link="asweare">asweare.app</a></div></div>
   </div>
   <div class="phones">
     <figure><video src="media/app/feed.mp4" poster="media/app/feed.webp" muted playsinline loop preload="none"></video><figcaption>Your people</figcaption></figure>
-    <figure><video src="media/app/tell.mp4" poster="media/app/tell.webp" muted playsinline loop preload="none"></video><figcaption>Telling V about your day</figcaption></figure>
+    <figure><video src="media/app/tell.mp4" poster="media/app/tell.webp" muted playsinline loop preload="none"></video><figcaption>Planning a day with V</figcaption></figure>
     <figure><video src="media/app/post.mp4" poster="media/app/post.webp" muted playsinline loop preload="none"></video><figcaption>Posting</figcaption></figure>
     <figure><video src="media/app/letters.mp4" poster="media/app/letters.webp" muted playsinline loop preload="none"></video><figcaption>Messages</figcaption></figure>
     <figure><video src="media/app/notified.mp4" poster="media/app/notified.webp" muted playsinline loop preload="none"></video><figcaption>Reminders and the widget</figcaption></figure>
@@ -217,14 +207,19 @@
   <p class="fine">Recorded on Android with made-up people.</p>
 </section>
 
+<section class="console" aria-labelledby="console-h">
+  <img src="media/console.webp" width="1600" height="1033" loading="lazy" alt="The admin console: daily activity, health checks, moderation and AI spending, filled with sample data.">
+  <div><h2 id="console-h">And this is how I run it.</h2><p>I built the admin console in React. It shows me who’s active, what’s broken, what the AI has spent and which reports need a person. Every case leaves an audit trail, and one button signs every admin out.</p><p class="fine">Shown with sample data.</p></div>
+</section>
+
 <section class="calls" id="calls" aria-labelledby="calls-h">
-  <h2 id="calls-h">Product decisions: undo one and see why I made it.</h2>
+  <h2 id="calls-h">Some of my best work is what I&nbsp;took&nbsp;out.</h2>
   <div class="calls-in">
     <ul class="undo">
-      <li><div><h3>I deleted the levels.</h3><button type="button" data-call="levels">Undo<span class="sr">: I deleted the levels</span></button></div><p>Asweare had XP, levels and titles. I took them out of the app, the API and the database before the pilot, because friends shouldn’t come with a score.</p></li>
-      <li><div><h3>I hid the follower counts.</h3><button type="button" data-call="counts">Undo<span class="sr">: I hid the follower counts</span></button></div><p>No public totals, no popularity ranking, no streaks to feel guilty about. The app is about people, so that’s what it shows.</p></li>
-      <li><div><h3>I capped the AI bill before anyone used it.</h3><button type="button" data-call="cap">Undo<span class="sr">: I capped the AI bill before anyone used it</span></button></div><p>All the AI in the app can spend $3 a day. After that the assistant rests until tomorrow, and the planner carries on without it.</p></li>
-      <li><div><h3>I opened the door slowly.</h3><button type="button" data-call="door">Undo<span class="sr">: I opened the door slowly</span></button></div><p>The first pilot has room for around 50 people. I read every request myself, and every bug report comes to my console.</p></li>
+      <li><div><h3>I deleted the levels.</h3><button type="button" data-call="levels">Undo<span class="sr">: I deleted the levels</span></button></div><p>Asweare had points, levels and titles. I removed them from the app, the API and the database, because friends shouldn’t come with a score.</p></li>
+      <li><div><h3>I hid the follower counts.</h3><button type="button" data-call="counts">Undo<span class="sr">: I hid the follower counts</span></button></div><p>No public totals, no popularity ranking and no streaks to feel guilty about.</p></li>
+      <li><div><h3>I capped the AI bill.</h3><button type="button" data-call="cap">Undo<span class="sr">: I capped the AI bill</span></button></div><p>All the AI in the app can spend $3 a day. After that V rests until tomorrow, and the planner carries on.</p></li>
+      <li><div><h3>I opened the door slowly.</h3><button type="button" data-call="door">Undo<span class="sr">: I opened the door slowly</span></button></div><p>The first pilot has room for about 50 people. I read every request, and every bug report comes to me.</p></li>
     </ul>
     <figure class="stage-box">
       <div class="stage" hidden aria-hidden="true">
@@ -246,39 +241,63 @@
     </figure>
   </div>
 </section>
+</div>
 
-<section class="also" aria-labelledby="also-h">
-  <h2 id="also-h">Also built</h2>
-  <div class="cards">
-    <article class="c-console"><img src="media/console.webp" width="1600" height="1033" loading="lazy" alt="The admin console with daily activity, health checks and AI usage, filled with sample data."><h3>Admin console</h3><p>React, with MFA sign-in, an audit log on every case, and one button that signs every admin out. Shown with sample data.</p></article>
-    <article class="c-fold"><div class="sheet"><canvas role="img" aria-label="A page of shader code folding itself into a letter."></canvas></div><h3>A shader that folds paper</h3><p>Posts fold into letters when you send them. The code on the page is the code folding it.</p></article>
-    <article class="c-film"><video src="media/film.mp4" poster="media/film.webp" muted playsinline loop preload="none" aria-label="The app's opening film: two people on a hill turn out to be the W in asweare."></video><h3>A ray-traced opening film</h3><p>Python driving Blender, the same way I made the towers on this page.</p></article>
-    <article class="c-sound"><div class="pads" role="group" aria-label="Sounds from the app"></div><h3>A sound system in two notes</h3><p>Everything is D and A, so two notifications can overlap and still sound right.</p></article>
+<section class="act" id="meno" data-ch="meno" aria-labelledby="meno-h">
+  <div class="panel">
+    <h2 id="meno-h">I built all of this with AI agents. They kept forgetting, so I built MENO.</h2>
+    <p class="lead">Every new session started from zero. One agent would bring back an idea another had already thrown out.</p>
+    <p>MENO keeps a project’s decisions in its own repo, each one tied to the code it came from. When that code changes, the next agent is told to check before trusting it.</p>
+    <div class="play"><button type="button" class="pill" data-change>Change some code</button><p role="status" data-change-say><span>Four decisions from Asweare. They all still match.</span></p></div>
+    <div class="foot"><a class="more" data-link="meno">See the repo</a><a class="more" data-link="playground">Try the playground</a><p class="tech">MCP server, Python, context engineering, open source</p></div>
+  </div>
+</section>
+
+<div class="took rose" id="lab">
+<section class="lab" aria-labelledby="lab-h">
+  <div class="lab-head">
+    <h2 id="lab-h">Change the code. See what an agent gets told.</h2>
+    <p>This is MENO’s own check, running on this page. The two orange lines are what the decision was based on. Click any line to change it.</p>
+  </div>
+  <div class="bench">
+    <div class="src"><p class="file">src/storage.py</p><ol class="lines"></ol><button type="button" class="more again idle">Put it back</button></div>
+    <div class="kept">
+      <article class="card"><p class="file">.meno/memory</p><h3>Keep todos in SQLite</h3><p>Two processes write at once, and a JSON file lost writes.</p><p class="says" role="status"></p></article>
+      <div class="told"><p>Another agent asks</p><p class="ask">why sqlite?</p><p>and MENO answers</p><p class="reply"></p></div>
+    </div>
+    <svg class="wires" aria-hidden="true"></svg>
+  </div>
+  <div class="repo">
+    <div><h3>It’s public. Run it on your own project.</h3><p>My first version was a knowledge graph with vector search on Postgres. Plain files turned out to be easier to trust, so I rebuilt it around them.</p></div>
+    <div><p class="shell"><code>uv tool install git+https://github.com/aakash-kr-7/meno</code><button type="button" class="copier" data-copy="uv tool install git+https://github.com/aakash-kr-7/meno"><span>Copy</span><span aria-hidden="true">Copied</span></button></p>
+    <p class="fine">It sets up Claude Code, Codex, VS Code and Cursor. I’ve used it for real in Claude Code. The others pass tests on sample input.</p>
+    <div class="links"><a class="pill" data-link="meno">See the repo</a><a data-link="playground">Try the playground</a></div></div>
   </div>
 </section>
 </div>
 
-<section class="end" id="contact" data-ch="8" aria-labelledby="end-h">
+<section class="end" id="contact" data-ch="contact" aria-labelledby="end-h">
   <div class="end-in">
-    <h2 id="end-h">What should we build <span class="last">next?</span></h2>
-    <p class="lead">I’m in my final year of computer science at Bennett University. I’m looking for a team with a hard problem and room to own it, as an intern or full time, in Delhi NCR.</p>
-    <p>I build with AI agents. I decide the architecture and the trade-offs, everything they write gets tested, and what doesn’t hold up gets thrown out. Ask me about any floor.</p>
+    <h2 id="end-h">What should we build next?</h2>
+    <p class="lead">I’m in my final year of computer science at Bennett University, looking for a team with a hard problem and room to own it. Intern or full time, in Delhi NCR.</p>
     <div class="links">
-      <a class="pill" data-link="email" data-email-text></a><button class="copier" type="button"><span>Copy</span><span aria-hidden="true">Copied</span></button><span class="sr" role="status" data-copied></span>
-      <a data-link="linkedin">LinkedIn</a><a data-link="github">GitHub</a><a data-link="asweare">asweare.app</a><a data-link="resume" download>Resume</a>
+      <a class="pill" data-link="email" data-email-text></a><button class="copier" type="button" data-copy="email"><span>Copy</span><span aria-hidden="true">Copied</span></button><span class="sr" role="status" data-copied></span>
     </div>
-    <p class="carry" hidden>You sent “<b></b>” through all eleven floors. <a>Now send it to me for real</a></p>
-    <p class="credit">Photo of chai by Amit Sharma, Pexels</p>
+    <div class="links"><a data-link="linkedin">LinkedIn</a><a data-link="github">GitHub</a><a data-link="asweare">asweare.app</a><a data-link="resume" download>Resume</a></div>
+    <p class="carry" hidden>You sent “<b></b>” through the whole tower. <a>Now send it to me</a></p>
+    <p class="credit">Chai photo by Amit Sharma, Pexels</p>
   </div>
 </section>
 
 </main>
 
+<nav class="thread" aria-label="Sections"><ol></ol><i aria-hidden="true"></i></nav>
+
 <div class="ride" aria-hidden="true"><p class="ride-name"></p><p class="ride-note"></p><button type="button" class="ride-skip" tabindex="-1">Skip</button></div>
 
 <aside class="spec" role="dialog" aria-modal="true" aria-labelledby="spec-h" hidden>
   <div class="spec-in">
-    <div class="spec-bar"><button type="button" data-spec="up" aria-label="Floor above">Up</button><button type="button" data-spec="down" aria-label="Floor below">Down</button><button type="button" data-spec="close">Close</button></div>
+    <div class="spec-bar"><button type="button" data-spec="up" aria-label="Part above">Up</button><button type="button" data-spec="down" aria-label="Part below">Down</button><button type="button" data-spec="close">Close</button></div>
     <h2 id="spec-h" tabindex="-1"></h2>
     <dl></dl>
     <p class="tools"></p>

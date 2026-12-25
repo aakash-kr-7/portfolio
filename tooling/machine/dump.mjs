@@ -1,0 +1,6 @@
+// Writes the plain triangles of the tower and its lettering out of machine.glb, for clean.py. Run from the repo root.
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import { writeFileSync } from 'node:fs';
+await MeshoptDecoder.ready; const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).read('public/world/machine.glb');
+for (const n of doc.getRoot().listNodes()) { if (!['SET', 'LABELS'].includes(n.getName())) continue; const p = n.getMesh().listPrimitives()[0], m = n.getWorldMatrix(), get = (k) => { const a = p.getAttribute(k), o = new Float32Array(a.getCount() * a.getElementSize()), e = []; for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); o.set(e, i * a.getElementSize()); } return o; };
+  const P = get('POSITION'); for (let i = 0; i < P.length; i += 3) { const [x, y, z] = [P[i], P[i + 1], P[i + 2]]; for (let k = 0; k < 3; k++) P[i + k] = m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]; }
+  const f = `tooling/machine/out/${n.getName()}`; writeFileSync(`${f}.pos`, P); writeFileSync(`${f}.idx`, new Uint32Array(p.getIndices().getArray())); if (n.getName() === 'SET') { writeFileSync(`${f}.uv`, get('TEXCOORD_0')); } console.log(n.getName(), P.length / 3); }

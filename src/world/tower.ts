@@ -4,7 +4,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Api, Cloud, Evals, Live, Meno, Queues, Rack, Ship, type Kit } from './floors';
 import { Fork, type ForkSound } from './fork';
 import { AT, back, clamp, CUP, io, Journey, pulse, R, RS, seg, Trip, type Pose } from './journey';
-import { ballMaterial, enamel, FLOORS, FLOOR_Y, FULL, glass, lamp, MAX_BALLS, printed, shared, solid, Y, type FloorName, type Maps } from './light';
+import { ballMaterial, enamel, FLOORS, FLOOR_Y, FULL, glass, ink, lamp, MAX_BALLS, printed, shared, solid, Y, type FloorName, type Maps } from './light';
+import { Drop } from './drop';
+import { Loom } from './loom';
+import { Notes } from './notes';
 import { Chat, Phone, slab } from './phone';
 import { rails, type PathFile, type Rails } from './rails';
 
@@ -19,8 +22,9 @@ export interface Stage {
   /** share of eval cases passing */ share: number; /** uploads: 1 they get in, 2 they're turned away */ flood: 0 | 1 | 2; dark: boolean;
   cloud: { up: number; load: number; gone: number }; repeats: boolean; slow: boolean; tools: boolean; /** which way V answers */ brain: 0 | 1 | 2;
   /** brightness of each floor's lamps, against its usual */ glow: number[] | null; /** the decision in front of V: see fork.ts */ fork: boolean;
+  /** the liquid glass on the phone: see drop.ts */ glass: boolean; /** how much of the schema is strung on the wheel, and which group is picked: see loom.ts */ loom: number; pick: number; /** the decisions MENO keeps: see notes.ts */ notes: boolean;
 }
-export const REST: Stage = { mode: 'idle', want: 0, focus: null, share: 0.83, flood: 0, dark: false, cloud: { up: 0, load: 0, gone: 0 }, repeats: false, slow: false, tools: false, brain: 0, glow: null, fork: false };
+export const REST: Stage = { mode: 'idle', want: 0, focus: null, share: 0.83, flood: 0, dark: false, cloud: { up: 0, load: 0, gone: 0 }, repeats: false, slow: false, tools: false, brain: 0, glow: null, fork: false, glass: false, loom: 0, pick: -1, notes: false };
 interface Free { p: THREE.Vector3; v: THREE.Vector3; r: number; kind: number; life: number; spin: number }
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q0 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = new THREE.Vector3(), ZAX = new THREE.Vector3(0, 0, 1), YAX = new THREE.Vector3(0, 1, 0);
@@ -32,8 +36,8 @@ export class Tower {
   private yours = new Chat('you'); private theirs = new Chat('friend'); private path!: PathFile; private pose: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 }; private pose2: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 };
   private balls!: THREE.InstancedMesh; private aKind!: THREE.InstancedBufferAttribute; private n = 0; private near: THREE.Vector4[] = [];
   private shellA!: THREE.Mesh; private shellB!: THREE.Mesh; private capsule = new THREE.Group(); private band!: THREE.Mesh; private bandTex!: THREE.CanvasTexture; private bandKey = ''; private tiles: THREE.Mesh[] = []; private tags: THREE.Mesh[] = []; private drawer = new THREE.Group(); private V = new THREE.Group();
-  private api!: Api; private evals!: Evals; private queues!: Queues; private live!: Live; private cloud!: Cloud; private ship!: Ship; private meno!: Meno; private rack!: Rack; fork!: Fork;
-  private free: Free[] = []; private clock = 0; private speed = 1; private was = 0; private swing = 0; private swingV = 0; private hop = 0; private blink = 2; private pull = 0; private valves = [1, 0.3, 0.12]; private fuse = 1; private open = 0; private look = 0;
+  private api!: Api; private evals!: Evals; private queues!: Queues; private live!: Live; private cloud!: Cloud; ship!: Ship; private meno!: Meno; private rack!: Rack; fork!: Fork; drop!: Drop; notes!: Notes; private loom!: Loom; private once = false;
+  private free: Free[] = []; private clock = 0; private speed = 1; private was = 0; private swing = 0; private swingV = 0; private hop = 0; private blink = 2; private pull = 0; private valves = [1, 0.3, 0.12]; private fuse = 1; private open = 0; private look = 0; private film = 0;
   private pocketKind = new Uint8Array(22).fill(1); private pocketSize = new Float32Array(22).fill(1); private lost = new Uint8Array(22); private shred = 0; private poured = 0; private queue: number[] = []; private rep = 0; private power: { t: number } | null = null;
   attacking: { a: Attack; t: number; said: number; n: number } | null = null;
   onSound: (s: Sound, power?: number) => void = () => {}; onSay: (s: string) => void = () => {}; onRoll: (v: number) => void = () => {};
@@ -48,7 +52,7 @@ export class Tower {
     const meshes: THREE.Mesh[] = []; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
     for (const m of meshes) {
       const id = m.name || m.parent!.name; m.renderOrder = 0;
-      if (id === 'COVE') m.material = room; else if (id === 'SET' || id === 'disc' || id === 'drawer' || id === 'table') m.material = paint;
+      if (id === 'COVE') m.material = room; else if (id === 'SET' || id === 'disc' || id === 'drawer' || id === 'table') m.material = paint; else if (id === 'LABELS') m.material = ink();
       else if (id.startsWith('lamp_')) m.material = this.lamps[id] = lamp(/valve|fuse/.test(id) ? '#ffa21f' : /pin|eval|gate/.test(id) ? '#ffb03a' : /server|sock|alarm|mcp/.test(id) ? '#6dffa8' : id === 'lamp_scan' ? '#8fffd0' : id === 'lamp_sign' ? '#ff9a6a' : '#ffd9a0', 1);
       else if (id.startsWith('glass')) { m.material = /valve|fuse/.test(id) ? glass(0.02, '#fff6ea') : id === 'glass_room' ? glass(0, '#eefaf4', 0, 0, true) : id === 'glass_lens' ? glass(0.02, '#ffffff', 0.01, 0.28) : tube; m.renderOrder = 5; this.clear.push(m); }
       else if (id === 'v_body') m.material = solid(6, { gloss: 0.16 }); else if (/^v_(fold|dot)/.test(id)) m.material = solid(7); else if (/^v_eye/.test(id)) m.material = lamp('#fffaf0', 0.26); else if (/^sock/.test(id)) m.material = solid(6, { gloss: 0.06 });
@@ -84,6 +88,7 @@ export class Tower {
     ['Location', 'Time', 'Device'].forEach((s) => { const m = this.sign(s, s.length > 6 ? 0.56 : 0.44, 0.17, '#e2a24a', '#17181d'); this.tags.push(m); this.root.add(m); });
     const kit: Kit = { root: this.root, part: this.part, lamps: this.lamps, spots: this.path.spots, rails: this.rails, pivot: (id) => this.path.pivots[id], put: (...a) => this.put(...a), sign: (...a) => this.sign(...a) };
     this.api = new Api(kit); this.evals = new Evals(kit); this.queues = new Queues(kit); this.live = new Live(kit); this.cloud = new Cloud(kit); this.ship = new Ship(kit); this.meno = new Meno(kit); this.rack = new Rack(kit);
+    this.drop = new Drop(this.you); this.clear.push(this.drop.mesh); this.loom = new Loom(this.path.wheel); this.root.add(this.loom.root); this.notes = new Notes(kit);
     this.fork = new Fork(kit); this.root.add(this.fork.root); this.fork.onSound = (s, i) => this.onSound(s, i); this.fork.onClaim = () => { this.hop = 1; };
   }
   private sign(s: string, w: number, h: number, bg: string, ink: string): THREE.Mesh {
@@ -112,6 +117,10 @@ export class Tower {
     if (t < AT.launch) return this.rails.notify.at(io(seg(t, AT.wire, AT.ring)), out); return this.rails.push.at(io(seg(t, AT.launch, AT.arrive)), out);
   }
   poke(w: string): void { if (w === 'bell') this.ring(); if (w === 'V') { this.hop = 1; this.onSound('hop'); } }
+  /** One more copy of a request that already ran. */
+  repeat(): void { this.once = true; this.rep = 0; }
+  /** A build with something wrong in it goes up to the gate. */
+  spoil(): void { this.ship.spoil(); }
   /** The lights come on from the ground up, once, when the page opens. */
   powerOn(): void { this.power = { t: 0 }; shared.uOnF.value.fill(0); }
 
@@ -126,7 +135,7 @@ export class Tower {
     // --- the balls on their way
     let rolling = 0;
     for (const [i, t] of times.entries()) {
-      const o = J.at(t, this.pose); if (!o.shown || (i >= IDLE && !trip && t > AT.exit)) continue; const o2 = J.at(t - 0.02, this.pose2), fast = v1.copy(o.p).sub(o2.p).divideScalar(0.02).multiplyScalar(trip ? clamp(Math.abs(tau - this.was) / Math.max(dt, 0.001), 0, 2.2) : 1);
+      const o = J.at(t, this.pose); if (!o.shown || (S.glass && t < AT.deck) || (i >= IDLE && !trip && t > AT.exit)) continue; const o2 = J.at(t - 0.02, this.pose2), fast = v1.copy(o.p).sub(o2.p).divideScalar(0.02).multiplyScalar(trip ? clamp(Math.abs(tau - this.was) / Math.max(dt, 0.001), 0, 2.2) : 1);
       this.put(o.p, o.r, o.kind, o.spin, t > AT.down ? Math.exp(-(t - AT.down) * 1.6) : 0, true, fast.length() > 4 ? fast.clone() : null); if (i === 0) this.hero.copy(o.p); if ((t > AT.deck && t < AT.hole) || (t > AT.api && t < AT.apiEnd) || (t > AT.seal && t < AT.lip) || (t > AT.out && t < AT.exit)) rolling = 1;
     }
     this.onRoll(S.fork ? this.fork.speed : trip ? Math.min(3, Math.abs(tau - this.was) / Math.max(dt, 0.001) * rolling * 1.6) : rolling * 1.2);
@@ -135,7 +144,7 @@ export class Tower {
     for (let i = 0; i < 3; i++) { let k = 0; for (const t of times) k = Math.max(k, J.pin(i, t)); P[`pin${i}`].position.y = this.path.pivots[`pin${i}`][1] + k * 0.34; P[`pin${i}`].scale.y = 0.88 + i * 0.05; const u = this.lamps[`lamp_pin${i}`].uniforms; u.uOn.value = 0.12 + clamp(k) * 1.1; (u.uC.value as THREE.Color).set(k > 0.5 ? '#7dffb0' : '#ffb03a'); if (crossed(AT.pins[i] + 0.2)) this.onSound('door'); }
 
     // --- the turntable and its stamp
-    const again = S.repeats || F === 'api'; this.rep = again ? (this.rep + dt * 0.95) % 5.2 : -1; const rt = this.rep < 0 ? -1 : AT.doorEnd + 0.05 + this.rep; let stamp = 0, turn = 0; for (const t of again ? [...times, rt] : times) { stamp = Math.max(stamp, J.stamp(t)); if (t > AT.table && t < AT.off) turn = J.turn(t); }
+    const loop = S.repeats || F === 'api', again = loop || this.once; if (!again) this.rep = -1; else { this.rep = Math.max(0, this.rep) + dt * 0.95; if (this.rep > 5.2) { this.rep = loop ? 0 : -1; this.once = false; } } const rt = this.rep < 0 ? -1 : AT.doorEnd + 0.05 + this.rep; let stamp = 0, turn = 0; for (const t of rt >= 0 ? [...times, rt] : times) { stamp = Math.max(stamp, J.stamp(t)); if (t > AT.table && t < AT.off) turn = J.turn(t); }
     P.stamp.position.y = this.path.pivots.stamp[1] - stamp * 0.43; P.table.rotation.y = turn; this.api.repeat(rt, (t) => J.at(Math.min(t, AT.off - 0.001), this.pose2).p, AT.doorEnd, AT.off, now); if (crossed(AT.stamp + 0.22)) this.onSound('press', 0.4);
 
     // --- the press: the ram stops exactly where the shell is
@@ -156,7 +165,7 @@ export class Tower {
 
     // --- the wheel
     let steps: number, stored: boolean; if (trip) { steps = io(seg(tau, AT.turn, AT.turned)); stored = tau >= AT.stored; } else { const x = (this.clock - AT.turn) / GAP + 40, f = (x - Math.floor(x)) * GAP; steps = Math.floor(x) + io(seg(f, 0, AT.turned - AT.turn)); stored = f > GAP - (AT.turn - AT.stored); }
-    const spin = -steps * STEP; P.wheel.rotation.z = P.disc.rotation.z = spin; P.pinion.rotation.z = -spin * 60 / 13; this.pockets(steps, stored, spin, dt); let gate = 0; for (const t of times) gate = Math.max(gate, J.gate(t)); P.rls.rotation.x = -gate * 1.15; if (crossed(AT.stored)) this.onSound('store');
+    const spin = -steps * STEP; P.wheel.rotation.z = P.disc.rotation.z = spin; P.pinion.rotation.z = -spin * 60 / 13; this.pockets(steps, stored, spin, dt); let gate = 0; for (const t of times) gate = Math.max(gate, J.gate(t)); P.rls.rotation.x = -gate * 1.15; this.loom.step(dt, S.loom, S.pick, spin); this.notes.step(dt, S.notes, now); if (crossed(AT.stored)) this.onSound('store');
     this.shred *= Math.exp(-dt * 1.5); P.shred0.rotation.x += this.shred * dt; P.shred1.rotation.x -= this.shred * dt;
 
     // --- word gets out: down the wire, the bell, then everybody who's listening
@@ -172,7 +181,7 @@ export class Tower {
     let up = -1; for (const t of times) if (t > AT.launch - 0.4 && t < AT.arrive) up = seg(t, AT.launch, AT.arrive); if (this.speed === 0) up = -1; this.capsule.visible = up >= 0; if (up >= 0) { const e = up * up * (3 - 2 * up); this.rails.push.at(e, this.capsule.position); this.rails.push.dir(e, v1); this.capsule.quaternion.setFromUnitVectors(YAX, v1); if (trip && tau > AT.launch) this.hero.copy(this.capsule.position); } if (crossed(AT.launch + 0.1)) this.onSound('whoosh'); if (crossed(AT.arrive)) this.onSound('pop');
 
     // --- the phones
-    this.open += ((F === 'phone' ? 1 : 0) - this.open) * Math.min(1, dt * 4); this.look += (0 - this.look) * Math.min(1, dt * 4); this.you.pose(io(clamp(this.open)), this.look, 0); this.you.display.uniforms.uMix.value = clamp(this.open * 2); this.you.saved.draw(this.message || 'hey, does this work?');
+    this.open += ((F === 'phone' ? 1 : 0) - this.open) * Math.min(1, dt * 4); this.look += (0 - this.look) * Math.min(1, dt * 4); this.film += ((S.glass ? 1 : 0) - this.film) * Math.min(1, dt * 3.4); this.you.pose(io(clamp(this.open)), this.look, 0, io(clamp(this.film))); this.you.display.uniforms.uMix.value = Math.max(clamp(this.open * 2), this.film); this.drop.step(dt, S.glass); this.you.saved.draw(this.message || 'all of it');
     this.yours.draw(this.message, trip ? (tau > 0.02 ? 2 : 1) : 0); this.theirs.draw(this.message, trip ? (tau < AT.arrive ? 0 : tau < AT.arrive + 0.45 ? 1 : 2) : mode === 'break' ? 2 : 0); if (trip && tau >= AT.arrive) this.hero.set(1.5, Y.phone + 2.6, 0);
 
     // --- light, and breaking it
@@ -193,7 +202,7 @@ export class Tower {
   }
   /** The words round the anvil: yours, and then what they turn into. */
   private print(sealed: boolean): void {
-    const text = sealed ? this.cipher || 'kQ3v9xT0pLm2' : this.message || 'hey, does this work?', key = `${sealed}${text}`; if (key === this.bandKey) return; this.bandKey = key; const c = this.bandTex.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = sealed ? '#17181d' : '#ece5d6'; g.fillRect(0, 0, 2048, 72); g.fillStyle = sealed ? '#ffb38f' : '#17181d'; g.font = sealed ? '500 44px "Martian Mono Variable", monospace' : '700 50px "Mona Sans Variable", sans-serif'; g.textBaseline = 'middle'; const gap = sealed ? 30 : 70, w = g.measureText(text).width + gap, n = Math.max(1, Math.round(2048 / w)), pad = 2048 / n; for (let i = 0; i < n; i++) { g.save(); const k = Math.min(1, (pad - gap / 2) / (w - gap)); g.translate(i * pad, 38); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); } this.bandTex.needsUpdate = true;
+    const text = sealed ? this.cipher || 'kQ3v9xT0pLm2' : this.message || 'all of it', key = `${sealed}${text}`; if (key === this.bandKey) return; this.bandKey = key; const c = this.bandTex.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = sealed ? '#17181d' : '#ece5d6'; g.fillRect(0, 0, 2048, 72); g.fillStyle = sealed ? '#ffb38f' : '#17181d'; g.font = sealed ? '500 44px "Martian Mono Variable", monospace' : '700 50px "Mona Sans Variable", sans-serif'; g.textBaseline = 'middle'; const gap = sealed ? 30 : 70, w = g.measureText(text).width + gap, n = Math.max(1, Math.round(2048 / w)), pad = 2048 / n; for (let i = 0; i < n; i++) { g.save(); const k = Math.min(1, (pad - gap / 2) / (w - gap)); g.translate(i * pad, 38); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); } this.bandTex.needsUpdate = true;
   }
   private photos(p: number, bad: number, gone: number, shake: number, now: number): void {
     const base = Y.queue, top = base + 0.58, S = 1.22, cx = -1.1, scan = seg(p, 0.32, 0.6), x = p < 0.3 ? -3.0 + (cx + 3.0) * io(p / 0.3) : p < 0.62 ? cx : cx + 1.75 * io(seg(p, 0.62, 0.78)), split = io(seg(p, 0.78, 0.97)), off = 1 - io(seg(p, 0.985, 1));
@@ -216,7 +225,7 @@ export class Tower {
     if (A.a === 'flood') { this.say(A, 0, 'Anonymous uploads, as fast as they come'); if (t > 0.5 && t < 8.6 && t * 7 > A.n) { A.n++; this.pour(2, 1 / 15); if (A.n % 9 === 0) this.onSay(`${A.n} refused before a byte was read`); } if (t > 9.2) this.say(A, 99, `${A.n} refused. Real traffic never slowed down`); }
     if (A.a === 'photo') { this.say(A, 0, 'A malformed image enters the sandbox'); if (t > 3.2) this.say(A, 1, 'It’s isolated, and it’s trying everything'); if (t > 6) this.say(A, 2, 'Timed out and discarded. Nothing else noticed'); if (t > 12.4) this.say(A, 3, 'The next photo is processed as normal'); }
     if (A.a === 'ai') { const hop = (n: number, s: string): void => { if (A.said < n) { this.hop = 1; this.onSound(n % 2 ? 'off' : 'hop'); } this.say(A, n, s); }; hop(0, 'The agent answers with its first model'); if (t > 3) hop(1, 'First provider down. Failover to the second'); if (t > 7) hop(3, 'Both providers down'); if (t > 9.2) hop(4, 'Scripted replies take over. Planning still works'); }
-    if (A.a === 'steal') { this.say(A, 0, 'Take whatever you like'); const take = [3, 5, 7, 9, 11, 15, 18, 20]; if (t > 0.7 + A.n * 0.22 && A.n < take.length) { const i = take[A.n++]; this.slot(i, wheel, v1); this.lost[i] = 1; this.pocketSize[i] = 0; this.free.push({ p: v1.clone(), v: new THREE.Vector3((Math.random() - 0.4) * 3, 3 + Math.random() * 2, 4 + Math.random() * 2.4), r: RS, kind: 1, life: 5, spin: 0 }); this.onSound('store'); } if (t > 3) this.say(A, 1, 'Every row is ciphertext'); }
+    if (A.a === 'steal') { this.say(A, 0, 'Take whatever you like'); const take = [3, 5, 7, 9, 11, 15, 18, 20]; if (t > 0.7 + A.n * 0.22 && A.n < take.length) { const i = take[A.n++]; this.slot(i, wheel, v1); this.lost[i] = 1; this.pocketSize[i] = 0; this.free.push({ p: v1.clone(), v: new THREE.Vector3((Math.random() - 0.4) * 3, 3 + Math.random() * 2, 4 + Math.random() * 2.4), r: RS, kind: 1, life: 5, spin: 0 }); this.onSound('store'); } if (t > 3) this.say(A, 1, 'Every private message is still locked'); }
     if (A.a === 'leave') { const mine = [4, 6, 9, 16, 19]; if (t < 0.05) mine.forEach((i) => { this.pocketKind[i] = 0; }); this.say(A, 0, 'Everything in orange belongs to the account'); mine.forEach((i, k) => { const a = 1.9 + k * 0.5, f = seg(t, a, a + 0.8); if (f <= 0) return; this.lost[i] = 1; this.pocketSize[i] = 0; if (f < 1) { this.slot(i, wheel, v1); const sy = Y.db + 0.95, x = v1.x + (2.45 - v1.x) * f, y = v1.y + 2.2 * f - (v1.y + 2.2 - sy) * f * f, z = v1.z + (1.15 - v1.z) * f + Math.sin(f * 3.14) * 0.9; this.put(new THREE.Vector3(x, y, z), RS, 0, f * -9); } else if (A.n <= k) { A.n = k + 1; this.shred = 9; this.onSound('crunch'); this.dust(new THREE.Vector3(2.45, Y.db + 1.0, 1.15), 12, 0); } }); if (t > 5.4) this.say(A, 1, 'Messages, photos and plans, erased'); }
     return 0;
   }
