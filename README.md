@@ -1,36 +1,24 @@
 # Aakash Kumar, portfolio
 
-The portfolio of **Aakash Kumar**, a backend and full-stack engineer in Delhi NCR. It shows two systems he built end to end:
+I started [Asweare](https://www.asweare.app), a live social app, and built every floor of it. This page is that system as an eleven-floor tower of working machines: the phone on top, the release gate at the bottom. Send a message down through it, open any floor to see the decision behind it, then try to break it.
 
-- **[Asweare](https://www.asweare.app):** a social app for the people you actually know. Flutter app, TypeScript API, PostgreSQL 17 and an AWS CDK stack in Mumbai, live since December 14, 2026.
-- **[MENO](https://github.com/aakash-kr-7/meno):** a memory layer for AI coding tools. FastAPI, PostgreSQL with pgvector, Redis, an MCP server and a Python SDK.
+A second tower next door is [MENO](https://github.com/aakash-kr-7/meno), a memory layer for AI coding tools.
 
-## The idea
+Add `?role=ai`, `backend`, `mobile` or `cloud` to the address and the page points itself at that job.
 
-The page sells the person, not the app. A 3D map of the whole Asweare system sits behind the hero: every tile is a part he built and wired up. Scroll and four journeys play through it (a photo, a chat message, asking the AI for a plan, deleting an account), each step lighting the parts it touches. Then 13 short stories: what he wanted, what got in the way, how he got it working.
+## How it's made
 
-Why this and not a generic effect: see [the design notes](docs/RESEARCH_AND_DESIGN_NOTES.md).
+| Piece | How |
+| --- | --- |
+| The towers | Modelled from Python in Blender. Its bounce light is path traced once, in colour, and saved as three pictures: key light, sky and night lamps |
+| Steel, brass and glass | Hand-written shaders in Three.js. Each floor has a picture of its own inside, and every reflection is bent to where the object really stands. The glass refracts what's behind it |
+| The motion | One function describes a message's whole trip, second by second. Scrolling only sets where it should get to; the ball travels there on its own clock, with weight. At rest, six of them run at once |
+| Your message | Really encrypted in your browser, with HKDF and AES-256-GCM, the way Asweare does it. The result is what's printed round the anvil |
+| The folding page | A shader from the app, printed on the page it's folding |
+| Sound | The machine's sounds are made live with Web Audio. The six pads play sounds from the app |
+| Everything else | Vite and TypeScript. No framework, no animation library |
 
-## Stack
-
-| Piece | Choice | Why |
-| --- | --- | --- |
-| Build | Vite 8 + TypeScript, no framework | One page, about 61 kB gzipped before the 3D chunk loads |
-| Motion | GSAP 3.15 (ScrollTrigger, SplitText) | Industry standard for scroll work, fully free since 2025 |
-| Scroll | Lenis, driven by GSAP's ticker | Smooth scroll that never disagrees with ScrollTrigger about a frame |
-| 3D | Three.js with hand-written GLSL shaders | Glass tiles, flowing wires, a travelling packet; loaded after the text, paused off screen |
-| Type | Anybody (variable width) + Figtree | Width axis animated directly; Figtree is Asweare's own UI face |
-
-## What moves
-
-- **Intro:** an orange dot grows into the island with the name, then opens. Once per session; any click or key skips it.
-- **The system:** 22 glass tiles and their wires in 3D, slowly turning, with pointer parallax. Hover a tile for its name, click to read its story.
-- **Follow it through:** a pinned section; each scroll step lights one path, a glowing packet travels it, the caption explains it, and a real app recording plays alongside.
-- **Cards:** rise in as a group and unfold their stories smoothly.
-- **Inside the app:** a row of real recordings drifts sideways as you scroll.
-- **Contact:** each letter of "Let's build something." changes weight and width with the pointer.
-
-Under `prefers-reduced-motion`, or without WebGL, the page shows a still frame of the system and the journeys as plain lists.
+It steps its quality down by itself on slower machines. With reduced motion or no WebGL, the same words sit over a still picture.
 
 ## Run it
 
@@ -38,30 +26,6 @@ Under `prefers-reduced-motion`, or without WebGL, the page shows a still frame o
 npm install
 npm run dev       # http://localhost:5173
 npm run build     # type-check, then build to dist/
-npm run preview   # serve dist/
 ```
 
-## Edit the personal bits
-
-Everything personal is in [`src/config.ts`](src/config.ts): email, LinkedIn, resume, live-status URL and links that are not ready yet. A link set to `null` is hidden, never left broken.
-
-## Project layout
-
-```
-index.html            all copy, readable without JavaScript
-src/config.ts         links and facts that change
-src/system/graph.ts   the system's parts, wires and journeys, in plain words
-src/system/scene.ts   the Three.js scene and its shaders
-src/motion/follow.ts  the pinned journeys
-src/motion/media.ts   lazy videos, card reveals, the reel
-src/motion/           intro, cursor, kinetic type, setup
-src/styles/main.css   tokens and layout
-public/media/         real app recordings, the console screenshot, brand art
-docs/                 research, inventory, what's left, what needs a real computer
-```
-
-## Docs
-
-- [Research and design notes](docs/RESEARCH_AND_DESIGN_NOTES.md)
-- [What needs your own computer](docs/NEEDS_YOUR_COMPUTER.md)
-- [Build status: done and left](docs/BUILD_STATUS.md)
+Handover notes, how to change the model and how to deploy: [`docs/BUILD_STATUS.md`](docs/BUILD_STATUS.md).

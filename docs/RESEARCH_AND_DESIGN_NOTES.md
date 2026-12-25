@@ -1,5 +1,7 @@
 # Research and design notes
 
+> **Sections 2, 4, 5 and 7 describe version 3.** Version 4 is in [`BUILD_STATUS.md`](BUILD_STATUS.md). The inventory in section 3 is out of date on hosting: since December 23, 2026 everything runs on one t4g.small behind Caddy with a new db.t4g.micro. There's no load balancer, Fargate or NAT instance, and the database was never Multi-AZ in production.
+
 Written so the next person or coding agent can carry on without redoing the research. Version 3, December 22, 2026.
 
 ## 1. What the page is for, in Aakash's words
