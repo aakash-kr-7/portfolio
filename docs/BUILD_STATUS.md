@@ -29,6 +29,8 @@ The orange ball rolling down the left edge is the same message. It marks where y
 | The schema strung on the database wheel | `src/world/loom.ts`, `src/data/schema.json` |
 | MENO's notes and their wires | `src/world/notes.ts` |
 | V and the two boards of 18 tests | `src/world/fork.ts` |
+| The camera, the polished floor and the order things are drawn in | `src/world/world.ts` |
+| Focus, camera blur, contact shade, the wall behind the words, colour | `src/world/post.ts` |
 | Everything else in the tower | `src/world/tower.ts`, `src/world/floors.ts`, `src/world/light.ts` |
 | MENO's real check, below the tower | `src/page/memory.ts`, with `src/page/meno/engine.js` copied unchanged from its repo |
 | The four product decisions | `src/page/calls.ts` |
@@ -41,6 +43,17 @@ After changing how a section looks, remake the fallback pictures and the link pr
 node tooling/stills.mjs
 ```
 
+## How a frame is made
+
+1. The empty room, small. Behind the words the machine fades away and leaves this real wall.
+2. The towers upside down, only when their feet are in view, for the polished floor. Not on phones.
+3. Everything solid, then a copy of that for the glass to bend, then the glass. The scene is drawn once, not twice.
+4. Contact shade, focus, glow, camera blur, colour, smooth edges.
+
+Quality level 0 has all of it. Level 1 drops focus and contact shade, level 2 drops real refraction, the floor and camera blur, and level 3 drops the glow. If the graphics context is lost, the page switches to the still pictures.
+
+Anything with weight uses `Spring1` from `src/world/liquid.ts`: the drawer, the gauges, the gate, V's lean and the friend's phone when a message lands. Set `tower.thud` when something heavy lands and the camera feels it.
+
 ## Changing the tower's model
 
 `tooling/machine/build.py` makes it in Blender and `all.sh` exports and bakes it. After a new bake, clean the light maps, or the lettering gets smudges and the shelves get dotted lines:
@@ -52,9 +65,9 @@ python tooling/machine/clean.py
 
 ## What was checked
 
-Headless Chrome on an RTX 4060 laptop: 60 frames a second in the hero, front end, database, security, AWS and MENO sections, at 1.0 to 1.8 ms of script a frame. Looked at in 1440 x 900, 1280 x 720, 1920 x 1080 and 390 x 844, plus reduced motion.
+Headless Chrome on an RTX 4060 laptop, at 1920 x 1080 and full quality: 3.4 to 5.1 ms a frame (median, script and graphics together) in the hero, tower, database, testing and AWS sections. Looked at in 1440 x 900 and 390 x 844, plus reduced motion, quality levels 2 and 3, and a lost graphics context. Before the December 25, 2026 visual pass, 1280 x 720 and 1920 x 1080 were looked at too.
 
-**Not checked:** a real phone, Safari, Firefox, a screen reader.
+**Not checked:** a real phone, a laptop without its own graphics card, Safari, Firefox, a screen reader.
 
 ## What the page claims, and the proof
 
