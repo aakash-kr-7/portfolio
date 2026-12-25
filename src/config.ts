@@ -8,8 +8,8 @@ export const LINKS: Record<string, string | null> = {
   linkedin: 'https://www.linkedin.com/in/aakash-kumar-978671274',
   github: 'https://github.com/aakash-kr-7',
   asweare: 'https://www.asweare.app',
-  // Turn on once asweare.app/download serves a release (its latest.json was missing on Dec 22, 2026).
-  apk: null,
+  // Live since December 2026. The page there always offers the newest version.
+  apk: 'https://www.asweare.app/download',
   meno: 'https://github.com/aakash-kr-7/meno',
   // Set to 'resume.pdf' once public/resume.pdf exists (new resume: Asweare + MENO only).
   resume: null,
@@ -19,11 +19,5 @@ export const LINKS: Record<string, string | null> = {
 
 export const EMAIL_TEXT = 'aakashkumar94303@gmail.com';
 
-/** Read live from the Asweare API. If the browser can't reach it (CORS, offline), the badge says so plainly. */
-export const HEALTH_URL = 'https://api.asweare.app/health/ready';
-
-/**
- * Real usage. Leave at null until analytics show a number; the page never invents one.
- * Example: { people: 5, since: 'January 2027' }
- */
-export const USERS: { people: number; since: string } | null = null;
+/** The release shown under the download button, from https://www.asweare.app/download/latest.json. */
+export const RELEASE = 'Version 1.0.1, 37 MB, Android.';
