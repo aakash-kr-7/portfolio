@@ -1,5 +1,7 @@
 # 3D and motion references, and how to build the best of them here
 
+> **Version 4 (December 25, 2026) replaced the 3D map this was written for.** The references are still worth reading. The recipes and patches below are for version 3 and no longer apply. See [`BUILD_STATUS.md`](BUILD_STATUS.md).
+
 Written December 24, 2026, against commit `327956d`. For Aakash and for any coding agent working on this repo.
 
 This picks up where section 6 of [`RESEARCH_AND_DESIGN_NOTES.md`](RESEARCH_AND_DESIGN_NOTES.md) stops. That section says what award-winning sites have in common. This one says which ideas belong on **this** site, how to build them with the code already here, and what each costs on a phone.
