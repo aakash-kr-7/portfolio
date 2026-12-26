@@ -2,6 +2,8 @@
 
 I build the whole app, from the screen to the servers. [Asweare](https://www.asweare.app) is the proof: a live social app I designed, built, secured and run on AWS. This page is that system as one marble building, a floor for each part, in the order the page tells it. Send a message through it, jump to any feature, then try to break it.
 
+Live at https://aakash-kr-7.github.io/portfolio/.
+
 The building next door is [MENO](https://github.com/aakash-kr-7/meno), one memory for all my coding agents.
 
 Add `?role=ai`, `backend`, `mobile` or `cloud` to the address and the page points itself at that job.

@@ -1,6 +1,6 @@
 # Build status and handover
 
-Version 13, December 26, 2026, on the branch `complex`. Version 12 was "perfect" apart from its background: castles had nothing to do with the app. Now the building stands on a sundial, because the app plans a day. The live site at https://aakash-kr-7.github.io/portfolio/ still serves version 3 until this is deployed. Tags: `version-7`, `version-8`, `version-10` (the complex), `version-11` (the clouds) and `version-12` (the kingdom).
+Version 13, December 26, 2026, on `main` and live at https://aakash-kr-7.github.io/portfolio/. Version 12 was "perfect" apart from its background: castles had nothing to do with the app. Now the building stands on a sundial, because the app plans a day. Tags: `version-7`, `version-8`, `version-10` (the complex), `version-11` (the clouds) and `version-12` (the kingdom).
 
 ## The idea
 
@@ -41,7 +41,7 @@ Everything that can be pressed has an arrow on it. An arrow fades once its thing
 | Rings, sparks, dust, light trails, and the light from a hit | `src/world/fx.ts`. What a message sets off on its way is `score()` in `src/world/tower.ts` |
 | The bad photo coming apart | `src/world/shards.ts` |
 | V in the extras, to poke, throw and shake | `src/page/play.ts` |
-| Links, email (opens Gmail) and WhatsApp (hidden until `WHATSAPP` has his full number) | `src/config.ts` |
+| Links, email (opens Gmail) and WhatsApp | `src/config.ts` |
 | The app's controls floating off the phone, and the springs ported from Dart | `src/world/controls.ts`, `src/world/liquid.ts` |
 | V answering, and the sign with the tool it used | `src/world/talk.ts` |
 | The schema strung on the database wheel | `src/world/loom.ts`, `src/data/schema.json` |
@@ -176,7 +176,9 @@ git add -A && git commit -m "Built site"
 git push -f https://github.com/aakash-kr-7/portfolio.git gh-pages
 ```
 
-## Custom domain later
+## Custom domain: aakashkr7.me
+
+Not registered yet on December 26, 2026. Don't add the `CNAME` file before it is: GitHub would send every visitor to an address that doesn't exist.
 
 1. Buy the domain. For a root domain add four A records: 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153. Add a CNAME for `www` to `aakash-kr-7.github.io`.
 2. Add `public/CNAME` with just the domain in it, rebuild and deploy.

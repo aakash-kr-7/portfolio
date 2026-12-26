@@ -55,7 +55,7 @@ export const FLOORS_DOWN: Floor[] = [
     stack: 'GitHub Actions, Gitleaks, Semgrep, CodeRabbit, Sourcery, Dependabot, CloudWatch' },
   { id: 'cloud', no: 1, name: 'AWS', title: 'I built it big, then cut the bill.', roles: ['cloud'],
     shows: [['The bill', 'about $158 a month down to $40', 'aws'], ['On time, every time', 'the jobs that make V text you at 5:30', 'v-push'], ['Restart the API', 'and see who notices', 'security']],
-    story: { title: 'I was paying for a crowd that hadn’t shown up.', problem: 'I’d never deployed anything like this, so I learned AWS and built it properly, designed for 10,000 users. Then I saw the estimate. About $158 a month, for a pilot of about 50 people.', fix: 'I ran the big one for nine days, then took out the load balancer, the gateways and the extra copies. The app moved to one ARM server, and the database stayed on RDS where it’s looked after.', cost: 'One server means one thing that can go down. A quick restart is covered, but if the whole machine goes, the app goes with it until a new one is up.', result: 'It’s about $40 a month now. The big setup is still in Git as code, so if people show up, it’s a deploy and not a rebuild.' },
+    story: { title: 'I was paying for a crowd that hadn’t shown up.', problem: 'I’d never deployed anything like this, so I learned AWS and built it properly, designed for 10,000 users. Then I saw the estimate. About $158 a month, for a pilot planned for about 50 people.', fix: 'I ran the big one for nine days, then took out the load balancer, the gateways and the extra copies. The app moved to one ARM server, and the database stayed on RDS where it’s looked after.', cost: 'One server means one thing that can go down. A quick restart is covered, but if the whole machine goes, the app goes with it until a new one is up.', result: 'It’s about $40 a month now. The big setup is still in Git as code, so if people show up, it’s a deploy and not a rebuild.' },
     stack: 'AWS CDK, EC2, ECS, RDS, SQS, CloudFront, EventBridge', code: ['server', 'See the server, as code'] },
 ];
 
@@ -63,7 +63,7 @@ export const ROLES: Record<Role | 'all', { title: string; stack: string }> = {
   all: { title: 'full-stack engineer', stack: '' },
   ai: { title: 'full-stack and AI engineer', stack: 'I connected V to the planner, wrote 368 test requests to keep it honest, and built MENO so my coding tools share the same decisions.' },
   backend: { title: 'full-stack engineer focused on backend systems', stack: 'I built the TypeScript API, wrote the PostgreSQL access rules, and moved the image processing out to Python workers.' },
-  mobile: { title: 'full-stack engineer focused on mobile', stack: 'I designed and built every screen in Flutter, wrote the native Android parts in Kotlin, and I’m working on iOS now. Every change goes through GitHub.' },
+  mobile: { title: 'full-stack engineer focused on mobile', stack: 'I designed and built every screen in Flutter, wrote the native Android parts in Kotlin, and the iPhone version is almost 75% done. Every change goes through GitHub.' },
   cloud: { title: 'full-stack engineer focused on cloud infrastructure', stack: 'I wrote the infrastructure in TypeScript, tested that I can recover the database, and set up alerts for the failures that stay quiet.' },
 };
 
