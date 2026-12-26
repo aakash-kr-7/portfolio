@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The maths behind my feed | Aakash Kumar</title>
+<meta name="description" content="I wrote my own ranking for the feed in PostgreSQL. It doesn’t look at likes, the maths is simple, and it only ever has to look at 25 people.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="The maths behind my feed">
+<meta property="og:description" content="I wrote my own ranking for the feed in PostgreSQL. It doesn’t look at likes, the maths is simple, and it only ever has to look at 25 people.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/feed.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/feed">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/feed">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 8, People. A 2 minute read.</p>
+    <h1>The maths behind my feed.</h1>
+    <figure class="still"><img src="../media/read/feed.jpg" width="1200" height="630" alt="The people floor of the building, with a row of phones round a brass bell."><figcaption><a href="../#people-feed">See it in the building</a></figcaption></figure>
+<section data-scene="feed">
+<p>The feed in Asweare only has people you know in it, so newest first sounds like enough.</p>
+<p>But if one friend posts six times on a badminton day, you don’t see anybody else.</p>
+</section>
+<section data-scene="feed">
+<h2>The rule</h2>
+<p>I didn’t want to fix that with likes. If the feed runs on likes, the person with the most followers wins, and that’s exactly what I don’t want on here.</p>
+<p>So it’s still newest first, with a limit. For every spot on the page my code picks the best post it can, in this order:</p>
+<ul><li>Somebody who has fewer than three posts on this page, and hasn’t just had two in a row.</li><li>Somebody who has fewer than three, even if it makes three in a row.</li><li>Somebody who already has three, as long as it doesn’t make three in a row.</li><li>Whoever’s left.</li></ul>
+<p>Inside each of those, the newest one wins. So if you only have one friend posting, you still see all of their posts. The limit only does something when somebody else is waiting.</p>
+<p>That’s the whole algorithm. I’m not going to overinflate it.</p>
+</section>
+<section data-scene="live">
+<h2>What happens to the ones that wait</h2>
+<p>If I skip a post on page one, it has to come back later or you’d never see it. I could remember every skipped post. But a person’s posts are already in order, so I only need to remember where I stopped for each person who got held back.</p>
+</section>
+<section data-scene="db">
+<h2>Making it fast</h2>
+<p>It worked fine until I tested it with 100 people reading at the same time. Both processors on the database were full.</p>
+<p>The database was going through way too many posts to fill one page. But a page only has 20 posts. So I never need more than 20 people, and I never need more than the 20 newest from any one of them.</p>
+<p>So now it takes the 25 people who posted most recently and at most 20 posts from each. That’s 500 posts at the very most, and it’s still 500 if everybody posts for five years. The fix is just a small bit of counting.</p>
+</section>
+<section data-scene="feed">
+<h2>Some other things I had to think about</h2>
+<p>If somebody blocks you while you’re scrolling, your next page was made for what you were allowed to see a minute ago. So the server refuses it and your feed starts again.</p>
+<p>You can see who reacted to a post, by name, but there’s no number. And everyone sees different names, because you only get to see the ones you’re allowed to. So the database checks each face for each person looking, and that’s a lot more work than showing a number.</p>
+<p>It also ends. You get to the bottom and it says you’re caught up.</p>
+</section>
+<section data-scene="discover">
+<h2>What I want to do next</h2>
+<p>Discover, where you meet new people, is just rules right now, and rules only know what I thought of. I want to put machine learning in there next.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="add-to-plan">Why there’s a planner in a social app</a>, 1 min.</p><p><a href="took-out">Things I took out of my own app</a>, 2 min</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#people-feed">Close</a></p></footer>
+  </article>
+</main>
+</body>
+</html>

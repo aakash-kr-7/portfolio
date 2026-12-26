@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How I keep 40 screens from turning into a mess | Aakash Kumar</title>
+<meta name="description" content="About 40 screens in Flutter, all built the same way. How the app knows what you’ve saved, and what stops me from taking shortcuts.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="How I keep 40 screens from turning into a mess">
+<meta property="og:description" content="About 40 screens in Flutter, all built the same way. How the app knows what you’ve saved, and what stops me from taking shortcuts.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/screens.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/screens">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/screens">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 11, The app. A 2 minute read.</p>
+    <h1>How I keep 40 screens from turning into a mess.</h1>
+    <figure class="still"><img src="../media/read/screens.jpg" width="1200" height="630" alt="The phone on the roof of the building."><figcaption><a href="../#front-look">See it in the building</a></figcaption></figure>
+<section data-scene="phone">
+<p>The first few screens of an app are easy. You put the code wherever, and it works. Then you have 40 of them, you change one thing in Discover, and something in the feed breaks.</p>
+</section>
+<section data-scene="phone">
+<h2>Every feature is built the same way</h2>
+<p>Each one has three parts: what you see, the rules, and where the data comes from. The feed is built like that, Settings is built like that, and so are messages.</p>
+<p>It sounds like extra work, and it is at the start. But when something’s wrong I already know which file to open.</p>
+<p>I also don’t trust myself to stick to it when I’m in a hurry. So there’s a test that fails if a screen goes straight for the data and skips the rules. A few old shortcuts are still in there on a list, and the test only lets that list get shorter.</p>
+</section>
+<section data-scene="feed">
+<h2>One place that knows</h2>
+<p>This one bit me. Saved posts, Discover, the feed and the post page each had their own idea of what you’d saved. So you’d save something on one screen, open the next one, and it didn’t know.</p>
+<p>Now there’s one place in the app that knows it, and every screen asks that. I use Riverpod for this. You save a post in Discover and it’s already saved in the feed.</p>
+</section>
+<section data-scene="phone">
+<h2>Opening fast</h2>
+<p>A page opens with what the app already has, and then it fills in the new stuff. You don’t sit there looking at a spinner. If you’re reading something and new data comes in, it doesn’t move away from under you.</p>
+</section>
+<section data-scene="glass">
+<h2>One look</h2>
+<p>I designed all of it too. Colours, text sizes, spacing and buttons live in one package that every screen uses, so if I change a button, it changes everywhere. There’s only one orange, and it’s for the dot, the plus button and any switch that’s on.</p>
+<p>It works in light and dark, with large text, with a screen reader, and with motion turned off. I went through that page by page, and that took a while.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="glass">Why my first glass looked cheap</a>, 2 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#front-look">Close</a></p></footer>
+  </article>
+</main>
+</body>
+</html>

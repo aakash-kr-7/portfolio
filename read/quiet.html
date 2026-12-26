@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>How V knows when to stay quiet | Aakash Kumar</title>
-<meta name="description" content="An AI that texts first is one bad day away from being muted. The rules that decide when V talks, and the longer list that keeps it quiet.">
+<title>How V knows when to shut up | Aakash Kumar</title>
+<meta name="description" content="V texts you first, so most of the work went into when it says nothing. These are the rules, and they’re plain code.">
 <meta name="author" content="Aakash Kumar">
-<meta property="og:title" content="How V knows when to stay quiet">
-<meta property="og:description" content="An AI that texts first is one bad day away from being muted. The rules that decide when V talks, and the longer list that keeps it quiet.">
+<meta property="og:title" content="How V knows when to shut up">
+<meta property="og:description" content="V texts you first, so most of the work went into when it says nothing. These are the rules, and they’re plain code.">
 <meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/quiet.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -17,9 +17,9 @@
 <link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/quiet">
 <meta name="theme-color" content="#fbf8ef">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="../assets/glass-DshOauFe.js"></script>
-  <script type="module" crossorigin src="../assets/read-BaJosYks.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/read-CZ-4BHm2.css">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
 </head>
 <body class="reading">
 <a class="skip" href="#story">Skip to the story</a>
@@ -27,46 +27,43 @@
 <main id="story">
   <article class="sheet">
     <p class="where">Floor 10, V, the planner. A 3 minute read.</p>
-    <h1>How V knows when to stay quiet.</h1>
+    <h1>How V knows when to shut up.</h1>
     <figure class="still"><img src="../media/read/quiet.jpg" width="1200" height="630" alt="V, the planner, on its floor with a speech bubble."><figcaption><a href="../#v-first">See it in the building</a></figcaption></figure>
 <section data-scene="v">
 <p>Most planners sit there till you open them. I wanted V to check in like a friend would.</p>
-<p>The trouble is that an app that texts first is about one bad day away from being muted. So most of the work went into the times it says nothing.</p>
+<p>But if an app texts you too much, you mute it, and then it can’t help you with anything. So most of the work went into when V says nothing.</p>
 </section>
 <section data-scene="first">
-<h2>One thing, at most</h2>
+<h2>One thing at a time</h2>
 <p>There are a few moments in a day when V could speak: the morning note, 11, 1, 3:30, 6, a look at what’s left at 8, and a short goodnight at 9:15.</p>
-<p>At each one my code makes a list of everything V could say, and picks the most useful line. One. The rest get dropped, not saved up for later.</p>
-<p>If a moment is missed by more than 20 minutes, it’s skipped. A late “good morning” is worse than none.</p>
+<p>At each one my code makes a list of everything V could say and picks the most useful line. It only sends that one, and the rest get dropped. If a moment is missed by more than 20 minutes it’s skipped, because nobody wants a late “good morning”.</p>
 <div class="demo" data-first><div class="switch times" role="group" aria-label="Time of day"></div><div class="note-card" aria-live="polite"></div><div class="row"><div class="switch" data-mood role="group" aria-label="What you’ve been doing"><button type="button" aria-pressed="true">Normal day</button><button type="button" aria-pressed="false">App’s already open</button><button type="button" aria-pressed="false">Away 3 days</button></div></div></div>
 </section>
 <section data-scene="v">
 <h2>The rules for shutting up</h2>
-<ul><li>Never two messages within 45 minutes.</li><li>If you’ve just had the app open, nothing. You’ve already seen your day.</li><li>“Do this one now” comes twice a day at most.</li><li>If you’ve been away a full day, V invites you back once. A few days later it tries once more, softer. After that it leaves you alone.</li></ul>
-<p>It also never counts anything at you. No days missed, no streaks.</p>
-<p>None of this is the AI’s decision. A model is good at sounding friendly and bad at knowing it should stop. So the timing is plain code, and I can read exactly why V did or didn’t speak.</p>
+<ul><li>Never two messages within 45 minutes.</li><li>If you’ve just had the app open, nothing. You’ve already seen your day.</li><li>“Do this one now” comes twice a day at most.</li><li>If you’ve been away a full day, V invites you back once. A few days later it tries once more, softer. After that it leaves you alone.</li><li>It doesn’t count your streaks or the days you missed.</li></ul>
+<p>I don’t let the AI decide any of this. The timing is plain code, so I can see exactly why V texted you or why it didn’t.</p>
 </section>
 <section data-scene="first">
 <h2>It learns your morning</h2>
-<p>The first note starts at 8. If you usually look later than that, it drifts towards you, a little at a time, up to 8:30.</p>
+<p>The first note starts at 8. If you usually look later than that, it moves towards you a little at a time, up to 8:30. You can turn that off, and then it deletes the times it learned.</p>
 </section>
 <section data-scene="memory">
-<h2>It remembers, but not everything</h2>
+<h2>What it remembers</h2>
 <p>Tell V you’re vegetarian or that the gym takes you an hour, and it keeps that. Some facts expire by themselves, and anything sensitive needs your yes first. You can see all of it and make it forget.</p>
-<p>When you ask something, my code scores every memory against your message and sends the model 20 at most. That’s cheaper, and the answers are better, because the model isn’t reading your whole life to tell you about lunch.</p>
+<p>When you ask something, my code scores every memory against your message and sends the model 20 at most. The answers are better too, because the model isn’t reading your whole life to tell you about lunch.</p>
 <div class="demo" data-memory><ul class="facts"></ul><div class="chips"></div></div>
 </section>
 <section data-scene="push">
-<h2>Reminders don’t follow these rules</h2>
-<p>If you asked to be reminded at 5:30, that’s not V being chatty. That’s a promise. It has its own system that only does that, and it goes off with the app closed and with no AI involved.</p>
-<p>Mixing those two up would’ve been the easy mistake. One should be shy. The other should never be.</p>
+<h2>Reminders are separate</h2>
+<p>If you asked for 5:30 it has to come at 5:30. So reminders have their own system that only does that, and it works with the app closed and with no AI.</p>
 </section>
 <section data-scene="v">
-<h2>What isn’t solved</h2>
-<p>The hours are my guess at a normal day. Someone who works nights gets a “good morning” that isn’t one. V learns a small shift in your morning, not a whole different life.</p>
-<p>And quiet has a price. Every rule here means V sometimes had something useful and didn’t say it. I’m okay with that. You can always open the app and ask.</p>
+<h2>What it gets wrong</h2>
+<p>The hours are my guess at a normal day. If you work nights, you get a “good morning” that isn’t one. V can learn a small shift in your morning, but not a whole different life.</p>
+<p>Sometimes it also has something useful and doesn’t say it. I’m okay with that. You can always open the app and ask.</p>
 </section>
-    <footer class="onward"><p>Next: <a href="one-message">What happens to one message</a>, 3 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p></footer>
+    <footer class="onward"><p>Next: <a href="feed">The maths behind my feed</a>, 2 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#v-first">Close</a></p></footer>
   </article>
 </main>
 </body>

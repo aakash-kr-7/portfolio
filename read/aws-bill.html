@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>I built it big, then took it apart | Aakash Kumar</title>
-<meta name="description" content="I designed my AWS setup for 10,000 users, ran it for nine days, saw the estimate, and cut it from about $158 a month to about $40.">
+<title>How I put it on AWS and cut the bill | Aakash Kumar</title>
+<meta name="description" content="My first real deploy on AWS, what broke on the way, and how I got it from about $158 a month to about $40.">
 <meta name="author" content="Aakash Kumar">
-<meta property="og:title" content="I built it big, then took it apart">
-<meta property="og:description" content="I designed my AWS setup for 10,000 users, ran it for nine days, saw the estimate, and cut it from about $158 a month to about $40.">
+<meta property="og:title" content="How I put it on AWS and cut the bill">
+<meta property="og:description" content="My first real deploy on AWS, what broke on the way, and how I got it from about $158 a month to about $40.">
 <meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/aws-bill.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -17,9 +17,9 @@
 <link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/aws-bill">
 <meta name="theme-color" content="#fbf8ef">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="../assets/glass-DshOauFe.js"></script>
-  <script type="module" crossorigin src="../assets/read-BaJosYks.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/read-CZ-4BHm2.css">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
 </head>
 <body class="reading">
 <a class="skip" href="#story">Skip to the story</a>
@@ -27,41 +27,37 @@
 <main id="story">
   <article class="sheet">
     <p class="where">Floor 1, AWS. A 2 minute read.</p>
-    <h1>I built it big, then took it apart.</h1>
+    <h1>How I put it on AWS and cut the bill.</h1>
     <figure class="still"><img src="../media/read/aws-bill.jpg" width="1200" height="630" alt="The bottom floor of the building, a server cabinet with its drawer open and one server inside."><figcaption><a href="../#aws">See it in the building</a></figcaption></figure>
 <section data-scene="cloud">
-<p>I’d never deployed anything like this before. So I learned AWS and built it properly, designed for 10,000 users.</p>
-<p>Then I looked at what it would cost. About $158 a month. The pilot was planned for about 50 people.</p>
+<p>I’d never deployed anything like this before. I wanted to learn AWS properly, so I built it the way you’re supposed to for a big app. Then I saw what it would cost.</p>
 </section>
 <section data-scene="big">
-<h2>What “properly” meant</h2>
-<p>There was a load balancer in front, which shares visitors out between servers. There were network gateways, so the servers could reach the internet without being on it. There were extra copies of things, so one could fail and another would carry on.</p>
-<p>All of that is what you’re supposed to do. I still think it’s a good design. It just wasn’t for the app I had.</p>
-</section>
-<section data-scene="big">
-<h2>Nine days</h2>
-<p>I ran the big version for nine days. It worked. Nothing was wrong with it except the size.</p>
-<p>But a load balancer that shares visitors between servers is a strange thing to pay for when one server is nearly asleep.</p>
+<h2>The big version</h2>
+<p>It had two copies of the API on Fargate, a load balancer to split people between them, and two small servers so everything inside could reach the internet without being on it.</p>
+<p>It didn’t go up in one go. For those two small servers I’d picked a type called <code>t4g.micro</code>, and that part of Mumbai was out of them for hours. AWS can just run out of a type of computer. So now the code has a second and a third choice.</p>
+<p>Then the database changes stopped halfway. On my laptop I’m the superuser, so I can do anything. On RDS the main login isn’t a superuser, and it can’t touch things owned by a role it made itself. So it borrows that role, does the one change, and gives it back.</p>
 </section>
 <section data-scene="small">
-<h2>Taking it apart</h2>
-<p>For every line on that bill the question was the same. What happens to 50 people if this isn’t here?</p>
+<h2>The bill</h2>
+<p>The estimate for all of that was about $158 a month. The pilot was planned for about 50 people.</p>
 <div class="demo receipt two"><table><caption class="sr">Estimated cost a month, before and after</caption><thead><tr><td></td><th scope="col">Big</th><th scope="col">Now</th></tr></thead><tbody><tr><th scope="row">Servers, logs, addresses</th><td>$92</td><td>$22</td></tr><tr><th scope="row">Database</th><td>$33</td><td>$18</td></tr><tr class="gone"><th scope="row">Load balancer</th><td>$17</td><td>$0</td></tr><tr class="gone"><th scope="row">Network gateways</th><td>$16</td><td>$0</td></tr></tbody><tfoot><tr><th scope="row">Est. per month</th><td>$158</td><td>$40</td></tr></tfoot></table></div>
-<p>The load balancer went. The gateways went. The extra copies went. The app moved to one ARM server, which is cheaper for the same work.</p>
-<p>The database is the one thing I didn’t move onto that server to save more. It stayed on RDS, where backups are looked after. If a server dies, I can make a new one. If the data’s gone, it’s gone.</p>
-<p>These are estimates from the Mumbai price list, before credits and tax, and the $40 isn’t from a real bill yet.</p>
+<p>So I went through it and asked what happens to 50 people if this isn’t here. For the load balancer and the two small servers, nothing happens to them.</p>
+<p>I moved everything onto one ARM server. A program called Caddy sits in front of it and handles the certificate, and if the API restarts it holds your request for up to 30 seconds. The database is the one thing I didn’t put on there to save more, because AWS looks after it for me and I can’t get lost data back.</p>
+<p>It now costs me about $1.3 to $1.5 a day for everything, so about $40 a month.</p>
 </section>
 <section data-scene="small">
-<h2>What it cost me</h2>
-<p>One server means one thing that can go down. If the API restarts, the proxy in front holds your request for up to 30 seconds, so you probably won’t notice. If the whole machine goes, the app goes with it until a new one is up.</p>
-<p>I decided that’s okay for a pilot, and it wouldn’t be for 10,000 people.</p>
+<h2>What I gave up</h2>
+<p>If that one server dies, the app is down until a new one is up. I’m okay with that for now. I wouldn’t be for thousands of people.</p>
+<p>The big version is still there in the code, so I can go back to it. And I can practise the whole setup in Docker on my laptop, firewall and everything, before I touch AWS.</p>
 </section>
-<section data-scene="big">
-<h2>I didn’t throw the big one away</h2>
-<p>Everything is written as code, in TypeScript. Both versions are in Git. If people show up, I can deploy the big one again without having to remember how I did it.</p>
-<p>That’s the part I’d tell someone starting out. I don’t regret building it big, because that’s how I learned what each piece is for. I’d just check the price before switching it on, not after.</p>
+<section data-scene="cloud">
+<h2>Backups, and people who left</h2>
+<p>A locked copy of the database leaves AWS every night. The tricky part is what happens after you restore one. If somebody deleted their account last week and I bring back a copy from before that, they’re in there again.</p>
+<p>So I also keep a list of deletions, and after a restore my code runs all of them again. I tried it for real. I deleted an account, restored it from a backup, and deleted it again.</p>
+<p>I don’t regret building it big, because that’s how I learned what each piece is for. I’d just check the price first next time.</p>
 </section>
-    <footer class="onward"><p>Next: <a href="meno-twice">I built MENO twice</a>, 3 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p></footer>
+    <footer class="onward"><p>Next: <a href="meno-twice">Why I built my own memory for AI agents</a>, 4 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#aws">Close</a></p></footer>
   </article>
 </main>
 </body>

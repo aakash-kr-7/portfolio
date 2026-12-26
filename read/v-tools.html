@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How I got an AI to run a planner | Aakash Kumar</title>
+<meta name="description" content="You can text V pretty badly and it still sorts out your day. How I gave an AI real tools, cut down how often I call it, and stopped it from saying things it hadn’t done.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="How I got an AI to run a planner">
+<meta property="og:description" content="You can text V pretty badly and it still sorts out your day. How I gave an AI real tools, cut down how often I call it, and stopped it from saying things it hadn’t done.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/v-tools.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/v-tools">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/v-tools">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 10, V, the planner. A 3 minute read.</p>
+    <h1>How I got an AI to run a planner.</h1>
+    <figure class="still"><img src="../media/read/v-tools.jpg" width="1200" height="630" alt="V, the planner, on its floor of the building."><figcaption><a href="../#v-talk">See it in the building</a></figcaption></figure>
+<section data-scene="v">
+<p>You can text V “gym, dsa n lab record dun” and it ticks off three tasks. That message never even goes to an AI. My own code reads it.</p>
+<p>Getting there took three things: giving the AI real tools, calling it a lot less, and not believing what it says.</p>
+</section>
+<section data-scene="receipt">
+<h2>Real tools</h2>
+<p>The first V could only talk. That’s fine for a chatbot, but this is a planner, so when I say “move gym to 6” I want gym to be at 6.</p>
+<p>So now V works through tools. There’s one that changes tasks, one that remembers something and one that forgets it. V fills in what it wants, my API checks every field, and then the normal planner code makes the change. It’s the same code that runs when you do it by hand, so V can’t do anything you couldn’t.</p>
+<p>One call can carry up to 20 changes. “Gym at 6, move dentist to Friday and add milk” is three things, and I didn’t want three trips to the AI for it. If one of them fails, the others still go through. If it wants to change more than five, it asks you first. And you can undo it.</p>
+</section>
+<section data-scene="rules">
+<h2>Calling the AI less</h2>
+<p>“Done with gym” isn’t a hard sentence, and I was sending it to a big model anyway. That costs tokens, and you sit there waiting.</p>
+<p>So I wrote a part that goes first. It knows the ways people spell tomorrow (tmrw, 2moro, tomorow), it reads your open tasks, and it works out what you mean. If it’s sure, it uses the same tools as V does. If it isn’t sure, it doesn’t guess. It passes your message to the AI exactly as you wrote it.</p>
+<div class="demo" data-rules><div class="row"><div class="switch" role="group" aria-label="The AI"><button type="button" aria-pressed="true">AI on</button><button type="button" aria-pressed="false">AI off</button></div></div><div class="chips"></div><p class="verdict" role="status"></p></div>
+<p>About a quarter of my test messages get handled there, without a single token. For reminders it’s more than half. And if the AI is down, this part keeps working.</p>
+<p>When a message does need the AI, I try not to waste the trip. V gets your day and at most 20 of the things it remembers about you, picked by how well they match what you said. It gets four rounds at most, and then it has to answer.</p>
+<div class="demo" data-memory><ul class="facts"></ul><div class="chips"></div></div>
+<p>One thing I learned about Gemini: if you force it to use a tool, it refuses when that tool’s rules have number or length limits in them. So I took the limits out of what Gemini sees. My API was checking all of that anyway.</p>
+</section>
+<section data-scene="evals">
+<h2>Not believing it</h2>
+<p>A model is really good at saying “done”. In my early tests V would tell me it had set a reminder, and there’d be no reminder.</p>
+<p>It had the tools, but I’d left it up to the model whether to use them (<code>tool_choice</code> was on <code>auto</code>). So a lot of the time it just wrote back something friendly.</p>
+<p>Now if you’re clearly asking for a change, V has to call a tool. And my server writes down every change that really happens. Before you see V’s reply, my code compares the two. If V says it did something and there’s no record of it, that sentence gets thrown out and V has to try again.</p>
+<p>It changed how I test it too. I don’t read the replies. Each test starts a new account, sends a message through the real API, and then opens the planner to see what got saved. I’ve got 368 of those messages now, and a lot of them are spelled the way people really text.</p>
+</section>
+<section data-scene="v">
+<h2>What it still can’t do</h2>
+<p>It only does English. Sometimes it asks you something a person would’ve just known. And it needs my server, so with no signal there’s no V.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="planner">How the planner works out your day</a>, 1 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#v-talk">Close</a></p></footer>
+  </article>
+</main>
+</body>
+</html>
