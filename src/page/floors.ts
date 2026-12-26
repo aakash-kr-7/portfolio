@@ -2,31 +2,29 @@ import type { Focus } from '../world/tower';
 
 /**
  * What opens when a floor is clicked: everything on that floor, each with a way to the place on the page where it runs,
- * and then one engineering problem from it, told by Aakash. Facts come from the Asweare repo and its build records
+ * then the stories from stories/ that happened there, or one short engineering problem where there isn't a long one. Facts come from the Asweare repo and its build records
  * (December 25 and 26, 2026). Check again before changing one. `code` names a slip in slips.ts and says what it is.
  */
 export type Role = 'ai' | 'backend' | 'mobile' | 'cloud';
 /** What it is, one line about it, and the id it lives at on the page. */
 type Show = [string, string, string];
 interface Story { title: string; problem: string; fix: string; cost: string; result: string }
-export interface Floor { id: Exclude<Focus, 'm0' | 'm1' | 'm2' | 'm3'>; no: number; name: string; title: string; roles: Role[]; shows: Show[]; story: Story; stack: string; code?: [slip: string, label: string] }
+export interface Floor { id: Exclude<Focus, 'm0' | 'm1' | 'm2' | 'm3'>; no: number; name: string; title: string; roles: Role[]; shows: Show[]; /** left out where a long story from stories/ tells it better */ story?: Story; stack: string; code?: [slip: string, label: string] }
 
 /** From the top of the tower down. */
 export const FLOORS_DOWN: Floor[] = [
   { id: 'phone', no: 11, name: 'The app', title: 'I built every screen in the app.', roles: ['mobile'],
-    shows: [['Liquid glass', 'on every bar, switch and button', 'front-glass'], ['Dynamic Island', 'the orange dot opens up and talks', 'front-island'], ['Offline and state', 'it still works with no signal', 'front-offline'], ['Colours and layout', 'one orange, light and dark, any screen size', 'front-look'], ['Settings', 'every switch really does something', 'front-settings']],
-    story: { title: 'My first version of the glass looked cheap.', problem: 'It had glass on every control, all the time. I’d put so much work into it and it just looked cheap. It was also spending frames on buttons that weren’t even moving.', fix: 'Now everything lies flat until you touch it. Then it lifts into glass, the front edge runs ahead, the back edge catches up, and it lands flat again. Each edge is its own spring.', cost: 'I had to draw every control more than once: real glass, a painted one for slower phones, and a plain one if you’ve turned motion off.', result: 'You only see the glass when you’re doing something, and the app feels a lot better for it. That’s the one I shipped.' },
+    shows: [['Liquid glass', 'on every bar, switch and button', 'front-glass'], ['Dynamic Island', 'the orange dot opens up and talks', 'front-island'], ['No waiting', 'it still works with no signal', 'front-offline'], ['Colours', 'one orange, light and dark', 'front-look']],
     stack: 'Flutter, Dart, Riverpod, Drift, SQLite, Kotlin, GLSL', code: ['glass', 'See the spring code'] },
   { id: 'v', no: 10, name: 'V, the planner', title: 'Text it and it updates your day.', roles: ['ai'],
-    shows: [['Talk to it', 'it adds, moves and finishes real tasks', 'v-talk'], ['It texts first', 'and knows when to stay quiet', 'v-first'], ['Notifications', 'on time, with the app closed', 'v-push'], ['Plans your day', 'my code does the maths, not the AI', 'v-plan'], ['Remembers you', 'and forgets when you ask', 'v-memory'], ['Works without AI', 'because models go down', 'v-rules'], ['Can’t fake it', 'it has to show proof', 'v-proof']],
-    story: { title: 'My own AI was lying to me.', problem: 'V would say “I’ll remind you” and sound so sure about it. Then I went and looked, and there was no reminder at all.', fix: 'Now V can’t change anything without using a real tool, and my code looks for the receipt. If V says it’s done and there’s no receipt, that reply gets thrown out and V gets one more try.', cost: 'The second try takes time and money. I also had to line up each person’s messages, or “move it to six” could run before the reminder even exists.', result: 'In my November test, reminders that were really saved went from 4 out of 18 to 15 out of 18. I also threw 200 requests at the queue at once, on my own machine with a simulated model, and it didn’t lose one.' },
+    shows: [['Talk to it', 'it adds, moves and finishes real tasks', 'v-talk'], ['It texts first', 'and knows when to stay quiet', 'v-first'], ['Plans your day', 'my code does the maths, not the AI', 'v-plan'], ['Works without AI', 'because models go down', 'security'], ['Can’t fake it', 'it has to show proof', 'v-proof']],
     stack: 'Gemini, tool calling, JSON Schema, spending limits', code: ['v', 'See how V talks about itself'] },
   { id: 'evals', no: 9, name: 'V’s tests', title: '368 requests, all trying to catch V out.', roles: ['ai'],
-    shows: [['Before and after', '4 of 18 saved, then 15 of 18', 'v-proof'], ['The AI switched off', 'the planner has to survive that too', 'v-rules'], ['All the other tests', '3,137 of them, on every part of the app', 'github-tests']],
+    shows: [['Before and after', '4 of 18 saved, then 15 of 18', 'v-proof'], ['The AI switched off', 'the planner has to survive that too', 'security'], ['All the other tests', '3,137 of them, on every part of the app', 'github']],
     story: { title: 'V sounds right even when it’s wrong.', problem: 'If I only read what V says, I’d pass it every time.', fix: 'So I check the planner. Every test gets a fresh account, I send the message through the real API, and then I read back the tasks and reminders to see what actually changed.', cost: 'It’s slow, because these are live models. In the November run I only reran what had failed, so that score includes earlier passes.', result: 'Making up a change now costs V far more points than an awkward sentence. I started with 200 requests. Now it’s 368.' },
     stack: 'Node.js, live model evals, API tests' },
   { id: 'live', no: 8, name: 'People, live', title: 'Updates from your people, live.', roles: ['backend', 'mobile', 'cloud'],
-    shows: [['The feed', 'ranked so nobody gets buried', 'people-feed'], ['Discover', 'my own algorithm, and it can explain itself', 'people-discover'], ['No waiting', 'posts are there before the network answers', 'people-instant'], ['Real time', 'every open phone hears the bell', 'people-chat'], ['Private alerts', 'the push never carries the message', 'people-private']],
+    shows: [['The feed', 'ranked so nobody gets buried', 'people-feed'], ['Real time', 'every open phone hears the bell', 'people-chat'], ['Private alerts', 'the push never carries the message', 'people-private']],
     story: { title: 'One phone on bad signal could eat my server.', problem: 'When something changes, every open phone gets told. But if one of them can’t keep up, its updates pile up in my server’s memory. One person in a lift and everyone feels it.', fix: 'I gave every phone a limit. More than 64 KiB waiting, or 32 jobs queued, and I hang up on that one phone. It reconnects and catches up by itself.', cost: 'I only send “something changed”, so the phone makes one more trip to get the message. That’s fine by me, because that’s when I check you’re still allowed to read it.', result: 'I ran 150 people against it for an hour on my own machine. 147,909 requests, and 99.96% of them worked.' },
     stack: 'WebSockets, LISTEN/NOTIFY, Firebase Cloud Messaging, Kotlin', code: ['up', 'See what the phone does with a push'] },
   { id: 'door', no: 7, name: 'Sign-in', title: 'Sign out actually signs you out.', roles: ['backend', 'cloud'],
@@ -35,7 +33,6 @@ export const FLOORS_DOWN: Floor[] = [
     stack: 'TypeScript, Fastify, Amazon Cognito, Google sign-in, Caddy', code: ['door', 'See the check'] },
   { id: 'api', no: 6, name: 'API', title: '300+ endpoints, and one way in.', roles: ['backend', 'ai'],
     shows: [['Safe retries', 'send it ten times, it’s saved once', 'api'], ['Tools for V', 'the AI goes through the same checks', 'v-talk'], ['Attack it', 'uploads, bad photos, a restart', 'security']],
-    story: { title: 'A retry looks just like a second tap.', problem: 'Your message gets saved but the reply never reaches you, so your phone sends it again. If I compare the words, I delete things you meant to say twice. If I compare the time, I miss slow retries.', fix: 'The phone makes an ID before it sends, and I keep a receipt for that ID. If I see it again, you get the first answer back.', cost: 'The phone has to hold on to the ID and I have to store the receipts. Even with a receipt, I still check you’re allowed to see that message.', result: 'I tried it with someone who’d already hit the rate limit. The retry got its original message back, and a new message got refused.' },
     stack: 'TypeScript, Node.js, Fastify, REST, JSON Schema', code: ['db', 'See the receipt code'] },
   { id: 'seal', no: 5, name: 'Encryption', title: 'Every message is locked with its own key.', roles: ['backend'],
     shows: [['Copy the database', 'then try to read what you stole', 'security'], ['Access rules', '823 of them, inside PostgreSQL', 'data'], ['Private alerts', 'nothing readable goes through Google', 'people-private']],
@@ -43,28 +40,25 @@ export const FLOORS_DOWN: Floor[] = [
     stack: 'AES-256-GCM, HKDF, AWS Secrets Manager, Node.js crypto', code: ['seal', 'See how a message gets locked'] },
   { id: 'queue', no: 4, name: 'Photos', title: 'Photos get opened by a separate worker.', roles: ['backend', 'cloud'],
     shows: [['Flood it with uploads', 'the attack that worked', 'security'], ['Every size it needs', 'three copies, and no location tags', 'security']],
-    story: { title: '70 photos took down my whole API.', problem: 'I attacked my own server and it fell over. I didn’t even need an account. It was loading every photo into memory before asking who sent it, so it hit its 896 MiB limit and stopped.', fix: 'Now it checks who you are before it reads a photo. The API never opens them. A separate worker does that, with its own memory limit and 30 seconds to finish.', cost: 'Your photo takes a moment to show up. And I needed a place for the ones that keep failing, so I hear about them.', result: 'Next time I sent 200 anonymous uploads at once. The API sat at 97 MiB and carried on.' },
     stack: 'Amazon SQS, Python, Pillow, Docker, S3, CloudFront', code: ['photo', 'See how a photo gets cleaned'] },
   { id: 'db', no: 3, name: 'Database', title: '823 rules about who gets to see what.', roles: ['backend'],
-    shows: [['Access rules', 'and all 136 app tables, on a wheel', 'data'], ['The feed’s ranking', 'it runs right inside the database', 'people-feed'], ['Discover', 'posts, people and communities in one read', 'people-discover']],
+    shows: [['Access rules', 'and all 136 app tables, on a wheel', 'data'], ['The feed’s ranking', 'it runs right inside the database', 'people-feed']],
     story: { title: 'Making it safe made it slow.', problem: 'If I forget one filter in my API, someone could read a message that isn’t theirs. I put the rules in the database itself, and then every read had to pay for those checks.', fix: 'I found 14 functions that were being planned from scratch each time and made them reuse their plan. Then I tested the same load on the next size of database, so I’d know what more money buys.', cost: 'The small database still missed my target of 1.5 seconds with 100 people on it at once. The next size up adds about $15 a month.', result: 'On the small one, 95% of requests went from 3.2 seconds to 2.6. On the bigger one it’s 0.22. If more people come, I know what to do and what it’ll cost me.' },
     stack: 'PostgreSQL 17, PL/pgSQL, row-level security, 213 migrations' },
   { id: 'ship', no: 2, name: 'GitHub', title: 'Every change has to get past five checks.', roles: ['mobile', 'backend', 'cloud'],
-    shows: [['Pull requests', 'try sneaking a key past them', 'github-pr'], ['Testing', '3,137 tests, 1,432 of them on the app', 'github-tests']],
-    story: { title: '3,137 tests passed, and one feature would never have run.', problem: 'Deleting an account worked every time I ran it by hand. Then I checked what starts it in production, and there was nothing.', fix: 'I put it on a schedule and set up an alarm. If the job doesn’t check in, I get told.', cost: 'Now I have to test that things start, not only that they work. So I rehearse releases too: I run the migrations on a copy, stop them halfway and run them again.', result: 'On December 23 I rehearsed 212 migrations that way before the release. I trust that a lot more than a green tick.' },
+    shows: [['Five checks', 'try sneaking a key past them', 'github']],
     stack: 'GitHub Actions, Gitleaks, Semgrep, CodeRabbit, Sourcery, Dependabot, CloudWatch' },
   { id: 'cloud', no: 1, name: 'AWS', title: 'I built it big, then cut the bill.', roles: ['cloud'],
-    shows: [['The bill', 'about $158 a month down to $40', 'aws'], ['On time', 'the jobs that make V text you at 5:30', 'v-push'], ['Restart the API', 'and see who notices', 'security']],
-    story: { title: 'I was paying for users I didn’t have.', problem: 'I’d never deployed anything like this, so I learned AWS and built it properly, designed for 10,000 users. Then I saw the estimate. About $158 a month, for a pilot planned for about 50 people.', fix: 'I ran the big one for nine days, then took out the load balancer, the gateways and the extra copies. The app moved to one ARM server, and the database stayed on RDS where it’s looked after.', cost: 'One server means one thing that can go down. A quick restart is covered, but if the whole machine goes, the app goes with it until a new one is up.', result: 'It’s about $40 a month now. The big setup is still in Git as code, so if people show up, I can deploy it again.' },
+    shows: [['The bill', 'about $158 a month down to $40', 'aws'], ['On time', 'the jobs that make V text you at 5:30', 'v-first'], ['Restart the API', 'and see who notices', 'security']],
     stack: 'AWS CDK, EC2, ECS, RDS, SQS, CloudFront, EventBridge', code: ['server', 'See the server, as code'] },
 ];
 
 export const ROLES: Record<Role | 'all', { title: string; stack: string }> = {
-  all: { title: 'full-stack engineer', stack: '' },
-  ai: { title: 'full-stack and AI engineer', stack: 'I connected V to the planner, wrote 368 test requests to keep it honest, and built MENO so my coding tools share the same decisions.' },
-  backend: { title: 'full-stack engineer focused on backend systems', stack: 'I built the TypeScript API, wrote the PostgreSQL access rules, and moved the image processing out to Python workers.' },
-  mobile: { title: 'full-stack engineer focused on mobile', stack: 'I designed and built every screen in Flutter, wrote the native Android parts in Kotlin, and the iPhone version is almost 75% done. Every change goes through GitHub.' },
-  cloud: { title: 'full-stack engineer focused on cloud infrastructure', stack: 'I wrote the infrastructure in TypeScript, tested that I can recover the database, and set up alerts for the failures that stay quiet.' },
+  all: { title: 'Full-stack engineer', stack: '' },
+  ai: { title: 'Full-stack and AI engineer', stack: 'I connected V to the planner, wrote 368 test requests to keep it honest, and built MENO so my coding tools share the same decisions.' },
+  backend: { title: 'Full-stack engineer focused on backend systems', stack: 'I built the TypeScript API, wrote the PostgreSQL access rules, and moved the image processing out to Python workers.' },
+  mobile: { title: 'Full-stack engineer focused on mobile', stack: 'I designed and built every screen in Flutter, wrote the native Android parts in Kotlin, and the iPhone version is almost 75% done. Every change goes through GitHub.' },
+  cloud: { title: 'Full-stack engineer focused on cloud infrastructure', stack: 'I wrote the infrastructure in TypeScript, tested that I can recover the database, and set up alerts for the failures that stay quiet.' },
 };
 
 /** What the ride says as the message goes by, and the colour of the room. [until, name, note, room], in seconds of the trip. */

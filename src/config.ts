@@ -3,6 +3,8 @@
  * Elements in index.html that carry data-link="key" get their href from LINKS[key].
  * A link set to null is hidden, never left broken.
  */
+/** Where the page lives. The stories' own addresses, link previews and search results are made from it. Change it with the domain, and in index.html. */
+export const SITE = 'https://aakash-kr-7.github.io/portfolio/';
 const EMAIL = 'aakashkumar94303@gmail.com';
 /** Digits only, with the country code, like '91XXXXXXXXXX'. While it's null every WhatsApp link on the page is hidden. */
 const WHATSAPP: string | null = '917320048899';
@@ -10,7 +12,7 @@ const WHATSAPP: string | null = '917320048899';
 /** Opens a new message to him: Gmail in a tab on a computer, and the phone's own mail app on a phone. */
 export function mailTo(subject = '', body = ''): string {
   const s = encodeURIComponent(subject), b = encodeURIComponent(body);
-  if (matchMedia('(pointer: coarse)').matches) return `mailto:${EMAIL}?subject=${s}&body=${b}`;
+  if (typeof matchMedia === 'undefined' || matchMedia('(pointer: coarse)').matches) return `mailto:${EMAIL}?subject=${s}&body=${b}`;
   return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL)}&su=${s}&body=${b}`;
 }
 

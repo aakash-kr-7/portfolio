@@ -1,0 +1,10 @@
+/* A story on a page of its own. It's an ordinary page: it scrolls, it prints, and it needs no JavaScript */
+@import '@fontsource-variable/hubot-sans/wdth.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+@import './main.css';
+
+html:has(.reading) { background: var(--sheet); scroll-behavior: auto; } .reading main { pointer-events: auto; }
+.read-top { max-width: 760px; margin: 0 auto; padding: 18px 20px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; } .by { font-weight: 720; font-size: 1.15em; text-decoration: none; } .read-top .pill { padding: .62em 1.15em; }
+.reading .sheet { max-width: 760px; margin: 0 auto; padding: clamp(30px, 6vh, 70px) 20px 90px; font-size: clamp(17px, 1.25vw, 20px); line-height: 1.62; }
+.reading .sheet h1 { font-size: clamp(44px, 7vw, 84px); } .reading .sheet .still { display: block; margin: 1.6em 0 2em; } .still img { display: block; width: 100%; height: auto; border-radius: 12px; } .still figcaption { margin-top: .6em; font-weight: 640; }
+@media print { .read-top, .still, .demo button, .onward { display: none !important; } }

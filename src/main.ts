@@ -2,12 +2,14 @@ import '@fontsource-variable/hubot-sans/wdth.css';
 import '@fontsource-variable/geist-mono/wght.css';
 import './styles/main.css';
 import { Chat } from './page/chat';
-import { choice, demos, firstAgain, raceAgain, type Kit } from './page/demos';
+import { demos, firstAgain } from './page/demos';
 import { EMAIL_TEXT, LINKS, mailTo } from './config';
 import { FLOORS_DOWN, RIDE, ROLES, type Role } from './page/floors';
 import { Glass } from './page/glass';
 import { Island } from './page/island';
 import { Opening } from './page/opening';
+import { choice, type Kit } from './page/parts';
+import { BOOKS, bookOf, placeIn, sheet, type Book } from './page/reader';
 import { Tips } from './page/tips';
 import { open, seal, tamper, type Sealed } from './page/seal';
 import { CodeSlip, SLIPS, type Facts } from './page/slips';
@@ -24,7 +26,7 @@ const choose = (all: HTMLElement[], on: HTMLElement): void => { for (const b of 
 /** Every control on the page. Tracks are rows with a thumb; the rest are buttons. */
 const glass = new Glass();
 const isle = new Island($('.isle')), tips = new Tips(), DAY = '#a4cbe8', NIGHT = '#1a2440';
-const FLOOR_ROOM: Record<string, string> = { phone: '#9dc0d8', door: '#eebfb6', api: '#a9d3c0', seal: '#9dc0d8', v: '#a9d3c0', evals: '#ecdaa8', queue: '#e8b9b4', db: '#ecdaa8', live: '#9dc0d8', cloud: '#c5d0d1', ship: '#a9d3c0' };
+const FLOOR_ROOM: Record<string, string> = { phone: '#9dc0d8', door: '#eebfb6', api: '#a9d3c0', seal: '#9dc0d8', v: '#a9d3c0', evals: '#ecdaa8', queue: '#e8b9b4', db: '#ecdaa8', live: '#9dc0d8', cloud: '#c5d0d1', ship: '#a9d3c0', m2: '#b4c6e2' }; html.classList.add('js');
 
 // ---------------------------------------------------------------- links and facts from the config
 for (const a of $$<HTMLAnchorElement>('a[data-link]')) { const h = LINKS[a.dataset.link!]; if (!h) { a.hidden = true; continue; } a.href = h; if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; } }
@@ -46,46 +48,63 @@ for (const b of $$('[data-try]')) b.addEventListener('click', async () => {
 
 // ---------------------------------------------------------------- the parts: their labels, and who they matter to
 type Lens = Role | 'all'; let lens: Lens = (['ai', 'backend', 'mobile', 'cloud'] as const).find((r) => r === q.get('role')) ?? 'all', hover: Focus | null = null;
-const list = $('.labels'), labels = FLOORS_DOWN.map((f) => { const li = el('li'), b = el('button') as HTMLButtonElement; b.type = 'button'; b.append(el('span', '', f.name)); li.append(b); list.append(li); b.addEventListener('click', () => openSpec(f.id, b)); for (const [on, id] of [['pointerenter', f.id], ['focus', f.id], ['pointerleave', null], ['blur', null]] as const) b.addEventListener(on, () => point(id)); return { f, li, b }; });
+const list = $('.labels'), labels = FLOORS_DOWN.map((f) => { const li = el('li'), b = el('button') as HTMLButtonElement; b.type = 'button'; b.append(el('span', '', f.name)); if (BOOKS.some((x) => x.floor === f.id && x.id !== 'building')) { const mark = el('i', 'book'); mark.title = 'There’s a story on this floor'; b.append(mark); } li.append(b); list.append(li); b.addEventListener('click', () => openSheet({ floor: f.id }, b)); for (const [on, id] of [['pointerenter', f.id], ['focus', f.id], ['pointerleave', null], ['blur', null]] as const) b.addEventListener(on, () => point(id)); return { f, li, b }; });
 /** Lights one part and its name together, whichever of the two is pointed at. */
 function point(id: Focus | null): void { if (id === hover) return; hover = id; for (const { f, li } of labels) li.classList.toggle('on', f.id === id); }
 const roles = $$('[data-role]'), lensT = glass.track($('.lens .switch'), roles);
 const wanted = (roles: Role[]): boolean => lens === 'all' || roles.includes(lens);
 function setLens(l: Lens, tell = true): void {
   lens = l; lensT.go(roles.findIndex((b) => b.dataset.role === l)); for (const b of roles) b.setAttribute('aria-pressed', String(b.dataset.role === l)); for (const { f, li } of labels) li.classList.toggle('dim', !wanted(f.roles));
-  $('[data-role-title]').textContent = ROLES[l].title; $('.stackline').textContent = ROLES[l].stack; if (!tell) return; const u = new URL(location.href); if (l === 'all') u.searchParams.delete('role'); else u.searchParams.set('role', l); history.replaceState(null, '', u);
+  $('[data-role-title]').textContent = ROLES[l].title; $('.stackline').textContent = ROLES[l].stack; if (!tell) return; const u = new URL(location.href); if (l === 'all') u.searchParams.delete('role'); else u.searchParams.set('role', l); history.replaceState(null, '', u); $<HTMLBaseElement>('base').href = u.href.split('#')[0];
 }
 for (const b of roles) b.addEventListener('click', () => setLens(b.dataset.role as Lens)); lensT.onPick = (i) => setLens(roles[i].dataset.role as Lens); setLens(lens, false);
 
-// ---------------------------------------------------------------- the sheet for one part
-const spec = $('.spec'); let openId: Focus | null = null, from: HTMLElement | null = null, slipAt = 0;
-/** `brief`: only the story. For someone who's already on that floor and has seen the rest of it. */
-function fillSpec(id: Focus, brief = false): void {
-  const f = FLOORS_DOWN.find((x) => x.id === id)!; openId = id; spec.classList.toggle('brief', brief); spec.setAttribute('aria-labelledby', brief ? 'story-h' : 'spec-h'); $('.where b', spec).textContent = `Floor ${f.no}`; $('.where span', spec).textContent = f.name; $('#spec-h').textContent = f.title; $('.story h3', spec).textContent = f.story.title;
-  $('.shows', spec).replaceChildren(...f.shows.map(([name, note, to]) => { const li = el('li'), a = el('a') as HTMLAnchorElement; a.href = `#${to}`; a.append(el('b', '', name), el('span', '', note)); a.addEventListener('click', (e) => { e.preventDefault(); from = null; closeSpec(); history.replaceState(null, '', a.hash); goTo(to); }); li.append(a); return li; }));
-  $('dl', spec).replaceChildren(...([['The problem', f.story.problem], ['What I did', f.story.fix], ['The catch', f.story.cost], ['Now', f.story.result]] as const).map(([t, d]) => { const w = el('div'); w.append(el('dt', '', t), el('dd', '', d)); return w; }));
-  $('.tools', spec).textContent = f.stack; const see = $('.see', spec), box = $('.slip-box', spec); box.replaceChildren(); slip = null; see.hidden = !f.code; spec.classList.remove('coding'); see.setAttribute('aria-expanded', 'false'); see.textContent = f.code?.[1] ?? '';
-  if (f.code) { const s = el('div', 'slip'); box.append(s); slip = new CodeSlip(s, SLIPS[f.code[0]]); if (facts) slip.facts(facts); slip.at(calm ? 1 : 0); } $('.spec-in').scrollTop = 0; const tour = tourOf(); $<HTMLButtonElement>('[data-spec="up"]').disabled = tour[0] === id; $<HTMLButtonElement>('[data-spec="down"]').disabled = tour[tour.length - 1] === id;
+// ---------------------------------------------------------------- what opens over the building: one floor, or a story
+/** What's open is also a step in the browser's history, so Back closes it, and a story has its own address while it's open. */
+interface Open { floor?: Focus; story?: string }
+const spec = $('.spec'), paper = $('.spec-in'), narrow = matchMedia('(max-width: 860px), (max-aspect-ratio: 1/1)'), TITLE = document.title, rest_ = [$('main'), $('.top')];
+let openId: Focus | null = null, story: Book | null = null, from: HTMLElement | null = null, slipAt = 0, place = { scene: '', part: 0, k: 0 }, after: (() => void) | null = null, /** where the page was when something opened over it */ spot = 0, /** starts or stops the machine, depending on what covers it */ rest = (): void => {};
+const nowOpen = (): Open | null => (history.state as { sheet?: Open } | null)?.sheet ?? null, storyLink = (b: Book): HTMLAnchorElement => { const a = el('a', 'more', `${b.title}, ${b.minutes} min`) as HTMLAnchorElement; a.href = `read/${b.id}`; a.dataset.read = b.id; return a; };
+function fillFloor(id: Focus): void {
+  const f = FLOORS_DOWN.find((x) => x.id === id)!; openId = id; story = null; spec.classList.remove('reads', 'coding'); $('.leaf', spec).hidden = true; $('.floor', spec).hidden = false; spec.setAttribute('aria-labelledby', 'spec-h'); $('.floor .where b').textContent = `Floor ${f.no}`; $('.floor .where span').textContent = f.name; $('#spec-h').textContent = f.title;
+  $('.shows', spec).replaceChildren(...f.shows.map(([name, note, to]) => { const li = el('li'), a = el('a') as HTMLAnchorElement; a.href = `#${to}`; a.append(el('b', '', name), el('span', '', note)); a.addEventListener('click', (e) => { e.preventDefault(); from = null; closeSheet(() => { history.replaceState(null, '', `#${to}`); goTo(to); }); }); li.append(a); return li; }));
+  const books = BOOKS.filter((b) => b.floor === id && b.id !== 'building'), s = f.story; $('.shelf', spec).hidden = !books.length; $('.shelf', spec).replaceChildren(...books.map((b) => { const li = el('li'), a = storyLink(b); glass.add(a); li.append(a); return li; }));
+  $('.story h3').textContent = s?.title ?? 'Built with'; $('.story dl').replaceChildren(...(s ? [['The problem', s.problem], ['What I did', s.fix], ['The catch', s.cost], ['Now', s.result]] : []).map(([t, d]) => { const w = el('div'); w.append(el('dt', '', t), el('dd', '', d)); return w; }));
+  $('.tools', spec).textContent = f.stack; const see = $('.see', spec), box = $('.slip-box', spec); box.replaceChildren(); slip = null; see.hidden = !f.code; see.setAttribute('aria-expanded', 'false'); see.textContent = f.code?.[1] ?? '';
+  if (f.code) { const x = el('div', 'slip'); box.append(x); slip = new CodeSlip(x, SLIPS[f.code[0]]); if (facts) slip.facts(facts); slip.at(calm ? 1 : 0); } paper.scrollTop = 0; const tour = tourOf(); $<HTMLButtonElement>('[data-spec="up"]').disabled = tour[0] === id; $<HTMLButtonElement>('[data-spec="down"]').disabled = tour[tour.length - 1] === id;
 }
 /** The parts Up and Down walk through: the ones for the role that was picked, plus the one that's open. */
-const tourOf = (): Focus[] => FLOORS_DOWN.filter((f) => wanted(f.roles) || f.id === openId).map((f) => f.id), rest_ = [$('main'), $('.top')];
-function openSpec(id: Focus, by: HTMLElement | null = null, brief = false): void { from = by; stopRide(); fillSpec(id, brief); spec.hidden = false; $('.spec-in').scrollTop = 0; void spec.offsetWidth; html.classList.add('open'); for (const e of rest_) e.inert = true; $(brief ? '#story-h' : '#spec-h').focus({ preventScroll: true }); }
-function closeSpec(): void { if (!openId) return; openId = null; html.classList.remove('open'); for (const e of rest_) e.inert = false; setTimeout(() => { if (!openId) spec.hidden = true; }, calm ? 0 : 230); from?.focus({ preventScroll: true }); }
-const stepSpec = (d: number): void => { const t = tourOf(), i = t.indexOf(openId!) + d; if (t[i]) fillSpec(t[i]); };
-for (const b of $$('[data-spec]')) b.addEventListener('click', () => { if (b.dataset.spec === 'close') closeSpec(); else stepSpec(b.dataset.spec === 'up' ? -1 : 1); });
+const tourOf = (): Focus[] => FLOORS_DOWN.filter((f) => wanted(f.roles) || f.id === openId).map((f) => f.id), read_ = (): void => { const p = placeIn(paper); if (p.scene) place = p; };
+async function fillStory(b: Book): Promise<void> {
+  openId = b.floor as Focus; story = b; slip = null; place = { scene: b.scene ?? b.floor, part: 0, k: 0 }; spec.classList.add('reads'); spec.setAttribute('aria-labelledby', 'read-h'); document.title = `${b.title} | Aakash Kumar`; $('.floor', spec).hidden = true; const box = $('.leaf', spec); box.hidden = false; box.replaceChildren();
+  const page = await sheet(b.id, { ...kit, grown: read_ }, LINKS.email!); if (story !== b) return; box.replaceChildren(page); paper.scrollTop = 0; $('#read-h').focus({ preventScroll: true }); requestAnimationFrame(read_);
+}
+/** Puts it on the screen. What it is has already been written into the history. */
+function show(o: Open): void {
+  stopRide(); const b = o.story ? bookOf(o.story) : undefined, was = !!openId; document.title = TITLE; if (b) void fillStory(b); else if (o.floor) fillFloor(o.floor); else return;
+  if (!was) { spot = scrollY; spec.hidden = false; paper.scrollTop = 0; void spec.offsetWidth; html.classList.add('open'); for (const e of rest_) e.inert = true; } if (!b) $('#spec-h').focus({ preventScroll: true }); rest();
+}
+function hide(): void { if (!openId) return; openId = null; story = null; document.title = TITLE; html.classList.remove('open'); for (const e of rest_) e.inert = false; setTimeout(() => { if (!openId) spec.hidden = true; }, calm ? 0 : 230); history.scrollRestoration = 'auto'; const f = after, by = from, back = (): void => { scrollTo({ top: spot, behavior: 'instant' }); turn(); rest(); by?.focus({ preventScroll: true }); }; after = null; back(); /* right after this the browser goes to the #part in the address, which isn't always where you were */ setTimeout(() => { if (openId) return; back(); f?.(); }); }
+function openSheet(o: Open, by: HTMLElement | null = null): void { if (!openId) from = by; const to = o.story ? new URL(`read/${o.story}`, document.baseURI).href : undefined; if (nowOpen()) history.replaceState({ sheet: o }, '', to); else { history.scrollRestoration = 'manual'; history.pushState({ sheet: o }, '', to); } show(o); }
+function closeSheet(then: (() => void) | null = null): void { if (!openId) { then?.(); return; } after = then; if (nowOpen()) history.back(); else hide(); }
+addEventListener('popstate', () => { const o = nowOpen(); if (o) show(o); else hide(); }); /* a reload keeps the step but not what was open */ if (nowOpen()) history.replaceState(null, '');
+const stepSpec = (d: number): void => { const t = tourOf(), i = t.indexOf(openId!) + d; if (!story && t[i]) { history.replaceState({ sheet: { floor: t[i] } }, ''); fillFloor(t[i]); } };
+paper.addEventListener('scroll', () => { if (story) read_(); }, { passive: true });
+for (const b of $$('[data-spec]')) { let done = 0; b.addEventListener('click', async () => { const k = b.dataset.spec; if (k === 'close') closeSheet(); else if (k === 'copy') { const said = $('.spec-bar [role="status"]'); try { await navigator.clipboard.writeText(location.href); b.textContent = said.textContent = 'Link copied'; } catch { b.textContent = said.textContent = 'Copy it from the address bar'; } clearTimeout(done); done = window.setTimeout(() => { b.textContent = 'Copy link'; said.textContent = ''; }, 1800); } else stepSpec(k === 'up' ? -1 : 1); }); }
 $('.see', spec).addEventListener('click', (e) => { const b = e.currentTarget as HTMLElement, on = spec.classList.toggle('coding'); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Hide the code' : FLOORS_DOWN.find((f) => f.id === openId)?.code?.[1] ?? ''; slipAt = 0; if (on) $('.slip-box').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); });
-for (const b of $$('[data-open]')) b.addEventListener('click', () => openSpec(b.dataset.open as Focus, b, true));
+// a link to a story is an ordinary link. It only opens here when there's a building to open it over
+document.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest?.<HTMLElement>('a[data-read]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || html.classList.contains('still')) return; e.preventDefault(); openSheet({ story: a.dataset.read! }, a); });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closeSpec(); stopRide(); } if (!openId) return; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); stepSpec(e.key === 'ArrowUp' ? -1 : 1); }
-  if (e.key === 'Tab') { const all = $$('button, a', spec).filter((b) => b.offsetParent && !(b as HTMLButtonElement).disabled), first = all[0], last = all[all.length - 1], now = document.activeElement; if (e.shiftKey && (now === first || now === $('#spec-h') || now === $('#story-h'))) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && now === last) { e.preventDefault(); first.focus(); } }
+  if (e.key === 'Escape') { closeSheet(); stopRide(); } if (!openId) return; if (!story && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); stepSpec(e.key === 'ArrowUp' ? -1 : 1); }
+  if (e.key === 'Tab') { const all = $$('button, a', spec).filter((b) => b.offsetParent && !b.closest('[aria-hidden="true"]') && !(b as HTMLButtonElement).disabled), first = all[0], last = all[all.length - 1], now = document.activeElement; if (e.shiftKey && now === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && now === last) { e.preventDefault(); first.focus(); } }
 });
 
 // ---------------------------------------------------------------- where we are on the page
-const chapters = $$('[data-ch]').map((e) => ({ el: e, id: e.dataset.ch!, top: 0, h: 1, words: 0.45, flows: $$('.flow', e), at: -1, lift: null as ReturnType<Glass['track']> | null })), solids = $$('.took, .author'), top_ = $('.top'); type Chapter = (typeof chapters)[number]; let vh = innerHeight, heroEnd = 0;
+const chapters = $$('[data-ch]').map((e) => ({ el: e, id: e.dataset.ch!, top: 0, h: 1, words: 0.45, flows: $$('.flow', e), at: -1, lift: null as ReturnType<Glass['track']> | null })), solids = $$('.took, .author'), top_ = $('.top'); type Chapter = (typeof chapters)[number]; let vh = innerHeight, heroEnd = 0, /** how far ahead the building gets ready behind the orange page, in screens */ lead = 1;
 /** How much of the screen the words take up, from the bottom. On a phone the machine keeps clear of that. */
 const wordsOf = (c: Chapter): void => { const b = c.flows[Math.max(0, c.at)] ?? c.el.querySelector<HTMLElement>('.panel, .map-words, .end-in'); if (!b) return; const kids = [...b.children].filter((k) => (k as HTMLElement).offsetParent), last = c.id === 'tower' ? $('.labels') : kids[kids.length - 1]; if (kids.length) c.words = clamp((last.getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top + 14) / vh, 0.3, 0.86); };
-const measure = (): void => { vh = innerHeight; heroEnd = ($('.hero-in').getBoundingClientRect().bottom - $('.hero').getBoundingClientRect().top) / vh; for (const c of chapters) { const r = c.el.getBoundingClientRect(); c.top = r.top + scrollY; c.h = r.height; wordsOf(c); } };
-const chapterAt = (y: number): Chapter => { let c = chapters[0]; for (const x of chapters) if (y >= x.top - vh * 0.5) c = x; return c; };
+const measure = (): void => { vh = innerHeight; lead = clamp($('.jobs').offsetHeight / vh, 1, 1.25); heroEnd = ($('.hero-in').getBoundingClientRect().bottom - $('.hero').getBoundingClientRect().top) / vh; for (const c of chapters) { const r = c.el.getBoundingClientRect(); c.top = r.top + scrollY; c.h = r.height; wordsOf(c); } };
+const chapterAt = (y: number): Chapter => { let c = chapters[0]; for (const x of chapters) if (y >= x.top - vh * (/* the orange page before it covers everything else */ x.id === 'tower' ? lead : 0.5)) c = x; return c; };
 /** How far through a section we are, from the moment it arrives to the moment it leaves. */
 const through = (c: Chapter, y: number): number => clamp((y - c.top + vh * 0.5) / Math.max(1, c.h));
 /** Which feature of a section is up, counted from 0. Each one gets a screen's worth of scrolling. */
@@ -104,7 +123,15 @@ const links = $$<HTMLAnchorElement>('.bar a'), bar = glass.track($('.bar'), link
 function follow(): void { const y = scrollY; let i = 0; links.forEach((a, j) => { const e = document.getElementById(a.hash.slice(1))!; if (j && y >= e.getBoundingClientRect().top + y - vh * 0.5) i = j; }); if (bound) { if (links[i].hash === `#${bound}` || performance.now() - boundT > 1600) bound = ''; else return; } if (bar.carried) return; bar.go(i); links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
 /** Words that scroll up under the bar melt away before they reach it. */
 const melting = $$('.hero-in, .panel, .map-words, .break-in, .end-in'), masks = new Map<HTMLElement, string>();
-function melt(): void { if (html.classList.contains('still')) { for (const e of masks.keys()) e.style.maskImage = ''; masks.clear(); return; } const wide = innerWidth > 860, top = wide ? 66 : 50, soft = wide ? 46 : 22; for (const e of melting) { const r = e.getBoundingClientRect(); let m = ''; if (r.top < top - 20 && r.bottom > 0) m = `linear-gradient(transparent ${Math.round(top - r.top)}px, #000 ${Math.round(top + soft - r.top)}px)`; if (masks.get(e) === m || (!m && !masks.has(e))) continue; masks.set(e, m); e.style.maskImage = m; } }
+function melt(): void { if (html.classList.contains('still')) { for (const e of masks.keys()) e.style.maskImage = ''; masks.clear(); return; } const wide = innerWidth > 860, top = wide ? 66 : 50, soft = wide ? 46 : 22; for (const e of melting) { if (reveal && e.classList.contains('map-words')) continue; const r = e.getBoundingClientRect(); let m = ''; if (r.top < top - 20 && r.bottom > 0) m = `linear-gradient(transparent ${Math.round(top - r.top)}px, #000 ${Math.round(top + soft - r.top)}px)`; if (masks.get(e) === m || (!m && !masks.has(e))) continue; masks.set(e, m); e.style.maskImage = m; } }
+
+// ---------------------------------------------------------------- welcome: the words land in the dark, the lights come on from the ground up, and the day breaks
+/** Seconds into it, or null once it's over. It plays by itself, once, and anyone who keeps scrolling gets past it. */
+let reveal: number | null = null; const LIT = 2.05, DAWN = 4, SHOWN = 5.2, title = $('#map-h');
+const phase = (p: 'veil' | 'hail' | 'dawn' | ''): void => { for (const c of ['veil', 'hail', 'dawn']) html.classList.toggle(c, c === p); };
+/** Where the title has to go to fill the screen, measured from where it lives. */
+const enlarge = (): void => { const b = title.getBoundingClientRect(), t = getComputedStyle(title).transform, m = t === 'none' ? new DOMMatrix() : new DOMMatrix(t), w = b.width / m.a, h = b.height / m.a, x = b.left - m.e, y = b.top - m.f - $('.map-in').getBoundingClientRect().top, k = Math.min(innerWidth * 0.9 / w, vh * 0.78 / h); title.style.setProperty('--big', `translate(${((innerWidth - w * k) / 2 - x).toFixed(1)}px, ${((vh * 1.05 - h * k) / 2 - y).toFixed(1)}px) scale(${k.toFixed(3)})`); };
+const shown = (): void => { reveal = null; phase(''); }; $('.map').addEventListener('focusin', shown);
 
 // ---------------------------------------------------------------- the switches and buttons in each section
 let sends = 1, way: 'a' | 'b' = 'b', grown = 1, awsPicked = false, pick = -1;
@@ -127,8 +154,6 @@ void Promise.all([import('./data/schema.json')]).then(([s]) => { const C = ['#7c
 // ---------------------------------------------------------------- parts of the page that don't need the machine
 const chat = new Chat($('.text-v'), glass, calm, () => measure());
 tips.watch();
-// on a phone there's no room for how it's built next to the thing itself, so it opens in the same place
-for (const e of $$('.eng')) { const box = e.parentElement!, b = el('button', 'built-by', 'How I built this') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.addEventListener('click', () => { const on = box.classList.toggle('opened'); b.textContent = on ? 'Back' : 'How I built this'; b.setAttribute('aria-expanded', String(on)); measure(); }); e.after(b); }
 glass.plate($('.send > div'), $('.text-v .ask'), $('.name')); glass.extra = (dt) => { const p = isle.step(dt, glass.real && !top_.classList.contains('solid')); return p ? [p] : []; }; glass.add(...$$('.pill, .more, .tries button, .copier, .spec-bar button, .see, .ride-skip'));
 const films = new IntersectionObserver((es) => { for (const e of es) { const v = e.target as HTMLVideoElement; if (e.isIntersecting && !calm) { v.preload = 'auto'; void v.play().catch(() => {}); } else v.pause(); } }, { rootMargin: '120px' }); for (const v of $$('.phones video')) films.observe(v);
 
@@ -137,7 +162,7 @@ let chapter = chapters[0], riding = false, stopRide = (): void => {}, startRide 
 
 async function startWorld(): Promise<void> {
   const [{ World }, THREE, S, { AT, io, lerp }, L] = await Promise.all([import('./world/world'), import('three'), import('./page/shots'), import('./world/journey'), import('./world/light')]);
-  const low = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700, w = new World($<HTMLCanvasElement>('#room'), low, q.has('quality') ? Number(q.get('quality')) : null, low || weak), m = w.tower;
+  const low = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700, w = new World($<HTMLCanvasElement>('#room'), low, q.has('quality') ? Number(q.get('quality')) : null, low || weak, BOOKS.map((b) => b.id)), m = w.tower;
   // the phone in the tower runs real recordings of the app, one for each tab
   const film = document.createElement('video'); Object.assign(film, { src: `${base}media/app/feed.mp4`, muted: true, loop: true, playsInline: true, preload: 'none', crossOrigin: 'anonymous' }); const ft = new THREE.VideoTexture(film); ft.flipY = false; ft.colorSpace = THREE.SRGBColorSpace;
   await document.fonts.load('700 40px "Hubot Sans Variable"'); await w.load(base, ft); world = w; m.message = message; m.cipher = sealed?.text ?? '';
@@ -149,10 +174,9 @@ async function startWorld(): Promise<void> {
 
   // --- the agent: his first way, then the fix, unless the reader picks one
   m.fork.onSend = (x) => { choose(ways, ways[x === 'a' ? 0 : 1]); waysT.go(x === 'a' ? 0 : 1); saved.textContent = '…'; }; m.fork.onDone = (x) => { saved.textContent = x === 'a' ? '4 of 18' : '15 of 18'; }; let forked = false; for (const b of ways) b.addEventListener('click', () => { forked = true; });
-  choice(glass, $('[data-set="sparks"]'), (i) => { m.fx.on = i === 1; if (!i) m.fx.clear(); });
   // --- the ride: one message, top to bottom and back up
   const ride = $('.ride'), rideName = $('.ride-name'), rideNote = $('.ride-note'); let rideStep = -1, rideEnd = 0, startY = 0;
-  startRide = () => { closeSpec(); riding = true; startY = scrollY; rideStep = -1; rideEnd = 0; m.setMode('idle'); m.stage = S.stage({ mode: 'trip', want: 0.01 }); m.setMode('trip'); m.trip.jump(0.01); html.classList.add('riding'); };
+  startRide = () => { riding = true; startY = scrollY; rideStep = -1; rideEnd = 0; m.setMode('idle'); m.stage = S.stage({ mode: 'trip', want: 0.01 }); m.setMode('trip'); m.trip.jump(0.01); html.classList.add('riding'); };
   stopRide = () => { if (!riding) return; riding = false; html.classList.remove('riding'); };
   $('.ride-skip').addEventListener('click', () => stopRide()); addEventListener('scroll', () => { if (riding && Math.abs(scrollY - startY) > 60) stopRide(); }, { passive: true });
 
@@ -166,42 +190,61 @@ async function startWorld(): Promise<void> {
   html.addEventListener('pointerleave', () => { point(null); html.classList.remove('aim'); });
   addEventListener('pointerdown', (e) => { if (!m.stage.glass || m.stage.only || openId || riding || e.button || !bare(e.target)) return; if (!m.controls.down(w.sight(e.clientX, e.clientY))) return; pins.used('glass'); pins.used('bar'); html.classList.add('grabbing'); getSelection()?.removeAllRanges(); });
   for (const t of ['pointerup', 'pointercancel'] as const) addEventListener(t, () => { if (m.controls.held) { m.controls.up(); html.classList.remove('grabbing'); } }); addEventListener('touchmove', (e) => { if (m.controls.held) e.preventDefault(); }, { passive: false });
-  addEventListener('click', (e) => { if (!bare(e.target) || openId || riding || covering(e.clientY)) return; if (chapter.id === 'tower') { const f = floorUnder(e); if (f) openSpec(f, labels.find((l) => l.f.id === f)?.b ?? null); return; } const hit = w.pick(e.clientX, e.clientY); if (hit) { m.poke(hit); pins.used(hit); } });
+  addEventListener('click', (e) => { if (!bare(e.target) || openId || riding || covering(e.clientY)) return; if (chapter.id === 'tower') { const f = floorUnder(e); if (f) openSheet({ floor: f }, labels.find((l) => l.f.id === f)?.b ?? null); return; } const hit = w.pick(e.clientX, e.clientY); if (hit?.startsWith('book:')) { const id = hit.slice(5); openSheet({ story: id }, $(`main a[data-read="${id}"]`)); } else if (hit) { m.poke(hit); pins.used(hit); } });
 
   const spot = new THREE.Vector3(); let attack: Attack | null = null, broke = false, since = 0; const showOf = (): number[] => L.FLOORS.map((id) => { const f = FLOORS_DOWN.find((x) => x.id === id), on = f ? wanted(f.roles) : lens === 'all' || lens === 'ai'; return hover ? (hover === id ? 1 : on ? 0.5 : 0.1) : on ? 1 : 0.14; });
   const labelY = L.FLOORS.slice(0, 11).map((_, i) => L.FLOOR_Y[i] + Math.min(L.FLOOR_H[i], 4.5) / 2);
   // --- arrows on the things in the building that can be pressed
   const pins = tips.pins([
-    { id: 'glass', text: 'Grab this', on: ['front-glass', 'front-settings'], at: () => m.you.point(1.06, 1.12, 0.8, spot), side: 'right' },
+    { id: 'glass', text: 'Grab this', on: ['front-glass'], at: () => m.you.point(1.06, 1.12, 0.8, spot), side: 'right' },
     { id: 'bar', text: 'Slide this', on: ['front-glass'], at: () => m.you.point(-1.1, -1.74, 0.7, spot), side: 'left' },
-    { id: 'V', text: 'Poke V', on: ['v-first', 'v-plan', 'v-memory'], at: () => spot.set(-0.85, L.Y.v + 0.75, 1.2), side: 'right' },
+    { id: 'V', text: 'Poke V', on: ['v-first', 'v-plan'], at: () => spot.set(-0.85, L.Y.v + 0.75, 1.2), side: 'right' },
     { id: 'bell', text: 'Ring it', on: ['people-feed', 'people-chat', 'people-private'], at: () => spot.set(-0.5, L.Y.live + 2.55, 1.35), side: 'right' },
+    // a notebook on the floor, for the sections that have a story
+    ...BOOKS.filter((b) => b.id !== 'v-lied').map((b) => ({ id: `book:${b.id}`, text: 'The story', on: [b.back], at: () => m.books.above(b.id, spot), side: 'up' as const })),
   ], w);
   const placeLabels = (): void => { const wide = innerWidth > 860 && innerWidth > innerHeight; list.classList.toggle('pinned', wide); if (!wide) return; for (const { f, li } of labels) { const p = w.toPage(spot.set(-3.95, labelY[L.FLOORS.indexOf(f.id)], 1.6)); li.style.transform = `translate(${(p.x - 14).toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-100%, -50%)`; } };
+
+  /** The extra servers leave one after another, in their own time. */
+  const strip = (load: 0 | 1, dt: number): Stage['cloud'] => { fold += (1 - load - fold) * Math.min(1, dt * 1.5); return { up: 1, load, gone: fold }; };
+  /** The building acts out the part of the story that's being read. */
+  let acted = ''; const LINES = { receipt: { text: 'Okay. I’ll remind you to leave today at 5:30 PM.', tool: 'change_tasks', result: 'Saved', ok: true }, ask: { text: 'Do you mean 6 AM or 6 PM?', tool: 'change_tasks', result: 'ambiguous', ok: false } } as const;
+  const perform = (b: Book, tall: boolean, dt: number): { shot: Cue['shot']; st: Stage; room: string; night: number; hour: number | null } => {
+    const x = S.SCENES[place.scene], f = place.scene as Focus, at = `${b.id}/${place.part}`, fresh = at !== acted; acted = at; if (!x) return { shot: S.FOCUS[f], st: S.stage({ focus: f, share: 15 / 18 }), room: FLOOR_ROOM[f] ?? DAY, night: 0, hour: null };
+    const e = place.k * place.k * (3 - 2 * place.k), [a, z] = tall && x.tall ? x.tall : [x.a, x.b], shot = x.chase && m.mode === 'trip' ? S.chase(m.hero, m.trip.t) : S.between(a, z, e), st = S.stage(x.stage(place.k)); if (x.load !== undefined) st.cloud = strip(x.load, dt); if (place.scene === 'rules') st.brain = kit.set.brain;
+    if (fresh) { if (x.does === 'send a' || x.does === 'send b') m.fork.send([x.does === 'send a' ? 'a' : 'b']); else if (x.does) m.talk.send(LINES[x.does]); } return { shot: { ...shot, x: Math.max(shot.x ?? 0, 0.2) }, st, room: x.room, night: x.night ? 1 : 0, hour: x.hour ? x.hour[0] + (x.hour[1] - x.hour[0]) * place.k : null };
+  };
 
   const cue = (dt: number): void => {
     const y = scrollY, asp = innerWidth / innerHeight, tall = asp < 1, was = chapter; chapter = chapterAt(y); turn(); const ch = chapter.id, key = keyOf(chapter, y), k = chapter.flows.length ? clamp((y - chapter.top) / vh - chapter.at) : through(chapter, y), act = S.ACTS[key]; if (key !== read) { read = key; since = 0; if (ch !== 'data') pick = -1; if (chapter !== was) kit.set.dark = kit.set.dark && ch === 'front'; } since += dt; follow();
     let shot: Cue['shot'] = S.HERO, st: Stage = S.stage({}), room = act?.room ?? DAY, night = 0, quick = 3.4, up = clamp(chapter.words * 0.46, 0.12, 0.34), side = 0, right = 0;
     if (ch === 'top' || ch === 'tower') side = tall ? 0 : 0.8; if (ch === 'top') up = tall ? (/* in the space under the words */ 0.5 - (clamp(heroEnd - (y - chapter.top) / vh, 0.05, 1.2) + 1.0) / 2) : -0.24;
-    if (ch === 'tower') { shot = tall ? S.MAP_TALL : S.MAP; st = S.stage({ show: showOf() }); room = '#93c1ec'; quick = 2.6; if (tall) { up = clamp(chapter.words * 0.5, 0.16, 0.3); side = 1; } }
-    if (act) { const [a, b] = tall && act.tall ? act.tall : [act.a, act.b], e = chapter.flows.length ? clamp(k) : clamp((k - 0.12) / 0.76); shot = S.between(a, b, e * e * (3 - 2 * e)); st = S.stage(act.stage(k)); st.pick = pick; side = 1; if (key === 'v-rules') st.brain = kit.set.brain; if (key === 'front-look' && kit.set.dark) { night = 1; room = NIGHT; }
-      if (key === 'v-talk' && since > 0.9) chat.hello(); if (key === 'v-first' && since > 1.1 && spoke !== key) { spoke = key; firstAgain(); } if (key === 'v-memory' && spoke !== key && since > 1.1) { spoke = key; $('[data-memory] .chips button').click(); } if (key === 'people-instant' && spoke !== key && since > 1) { spoke = key; raceAgain(); } if (key === 'front-island' && spoke !== key && since > 1.4) { spoke = key; m.controls.onScene('planner'); $('[data-isle] button').click(); } if (key.startsWith('front-') && key !== 'front-island' && spoke === 'front-island') spoke = '';
+    if (reveal === 0 && chapter !== was && (ch === 'tower' || was.id === 'tower')) { /* behind the orange page, so nobody sees it change */ w.jump = true; L.shared.uOnF.value.fill(0); }
+    if (ch === 'tower') { shot = tall ? S.MAP_TALL : S.MAP; st = S.stage({ show: showOf() }); room = '#93c1ec'; quick = 2.6; if (tall) { up = clamp(chapter.words * 0.5, 0.16, 0.3); side = 1; }
+      if (reveal !== null && !openId && !riding) {
+        const was = reveal, in_ = y - chapter.top; if (was > 0 || in_ > -vh * 0.3) reveal += dt; const t = reveal, hit = (at: number): boolean => was < at && t >= at;
+        if (was === 0 && t > 0) { enlarge(); phase('hail'); } if (hit(0.78)) m.thud = 0.5; if (hit(LIT)) { m.powerOn(); phase('dawn'); } if (t >= SHOWN || in_ > chapter.h - vh * 1.3) { if (t < LIT) m.powerOn(); shown(); }
+        else if (t < DAWN) { const k = clamp((t - LIT + 0.1) / (DAWN - LIT)); shot = t < LIT ? (tall ? S.FOOT_TALL : S.FOOT) : S.between(S.CLIMB[0], S.CLIMB[1], k); room = NIGHT; night = 1; quick = t < LIT ? 1 : 3.6; if (t < LIT) { side = 0; st = S.stage({ glow: L.FLOORS.map(() => 0) }); up = 0; } /* a phone has no room beside the building, so for the climb it has the screen to itself */ if (tall) { side = 0; up = 0; } } else { quick = 2.1; if (hit(DAWN)) phase(''); }
+      } } else if (reveal !== null && chapters.indexOf(chapter) > 1) shown();
+    if (act) { const [a, b] = tall && act.tall ? act.tall : [act.a, act.b], e = chapter.flows.length ? clamp(k) : clamp((k - 0.12) / 0.76); shot = S.between(a, b, e * e * (3 - 2 * e)); st = S.stage(act.stage(k)); st.pick = pick; side = 1; if (key === 'front-look' && kit.set.dark) { night = 1; room = NIGHT; }
+      if (key === 'v-talk' && since > 0.9) chat.hello(); if (key === 'v-first' && since > 1.1 && spoke !== key) { spoke = key; firstAgain(); } if (key === 'front-island' && spoke !== key && since > 1.4) { spoke = key; m.controls.onScene('planner'); $('[data-isle] button').click(); } if (key.startsWith('front-') && key !== 'front-island' && spoke === 'front-island') spoke = '';
       if (key === 'v-proof' && !forked && since > 0.9 && !m.fork.busy) { forked = true; m.fork.send(['a', 'b']); }
-      if (ch === 'aws') { if (!awsPicked) { const g = k < 0.52 ? 1 : 0; if (g !== grown) { grown = g; bill(g ? 0 : 1); } } fold += ((grown ? 0 : 1) - fold) * Math.min(1, dt * 1.5); st.cloud = { up: 1, load: grown ? 1 : 0, gone: fold }; } }
+      if (ch === 'aws') { if (!awsPicked) { const g = k < 0.52 ? 1 : 0; if (g !== grown) { grown = g; bill(g ? 0 : 1); } } st.cloud = strip(grown ? 1 : 0, dt); } }
     if (ch === 'security') { shot = attack ? S.ATTACKS[attack] : S.ATTACKS.server; st = S.stage({ mode: 'break' }); room = NIGHT; night = 1; side = 0.9; up = tall ? -0.03 : 0.02; }
     if (ch === 'end') { shot = tall ? S.END_TALL : S.END; st = S.stage({}); room = '#f0b79c'; night = 0.3; up = 0.3; side = 0.92; if (tall) { up = 0.2; side = 1; } }
     // between two sections: leave with the message, and ride down with it
     let away = 0; const hide = (c: Chapter | undefined, a: number): void => { const b = c?.el.querySelector<HTMLElement>('.panel'), o = a > 0.995 ? '' : a.toFixed(3); if (b && b.style.opacity !== o) { b.style.opacity = o; b.inert = a < 0.05; } }; { const n = chapters.indexOf(chapter); let left: Chapter | undefined, next: Chapter | undefined, gone = 1, here = 1; const pair = ([[chapters[n - 1], chapter], [chapter, chapters[n + 1]]] as const).find(([, b]) => b && y > b.top - vh && y < b.top); if (pair?.[0] && !openId && !riding) { const [A, B] = pair, u = (y - B.top + vh) / vh, leg = S.LEGS[`${A.id}>${B.id}`], a = S.ACTS[A.flows.length ? A.flows[A.flows.length - 1].id : A.id], b = S.ACTS[B.flows[0]?.id ?? B.id]; if (leg && a && b) { left = A; next = B; gone = 1 - clamp(u * 4.2); here = clamp((u - 0.74) * 3.9); away = io(clamp(u * 3.4)) * io(clamp((1 - u) * 3.4)); const t = lerp(leg[0], leg[1], io(u)), p = a.tall && tall ? a.tall[1] : a.b, q = b.tall && tall ? b.tall[0] : b.a; st = S.stage({ mode: 'trip', want: t, from: leg[0], loom: u > 0.7 ? st.loom : 0 }); if (m.mode === 'trip') { const c = S.chase(m.hero, m.trip.t); shot = S.between(S.between(p, q, io(u)), { ...c, x: 0 }, away); } quick = 3.4 + away * 3; side *= 1 - away; right *= 1 - away; since = 0; } } for (const c of chapters) if (c !== left && c !== next) hide(c, 1); hide(left, gone); hide(next, here); }
-    if (openId) { shot = S.FOCUS[openId]; st = S.stage({ focus: openId, share: 15 / 18 }); room = FLOOR_ROOM[openId]; night = 0; side = 1; right = 0; up = 0.24; quick = 3.4; slipAt += dt; slip?.at(clamp((slipAt % 9) / 7)); }
+    let hour: number | null = null; if (!openId) acted = ''; else if (story) { ({ shot, st, room, night, hour } = perform(story, tall, dt)); side = 1; right = 0; up = 0.24; quick = 3; }
+    else { shot = S.FOCUS[openId]; st = S.stage({ focus: openId, share: 15 / 18 }); room = FLOOR_ROOM[openId]; night = 0; side = 1; right = 0; up = 0.24; quick = 3.4; slipAt += dt; slip?.at(clamp((slipAt % 9) / 7)); }
     if (riding) {
       const t = m.trip.t; if (!rideEnd) startY = y; st = S.stage({ mode: 'trip', want: Math.min(AT.end, t + 1.75) }); shot = S.chase(m.ahead(Math.min(t + 0.42, AT.arrive), spot), t); night = 0; side = 1; right = 0; quick = 6; up = 0.12; const i = RIDE.findIndex(([until]) => t < until); room = RIDE[i][3];
       if (i !== rideStep) { rideStep = i; ride.classList.remove('new'); void ride.offsetWidth; rideName.textContent = RIDE[i][1]; rideNote.textContent = RIDE[i][2]; ride.classList.add('new'); } if (t > AT.arrive + 0.6 && (rideEnd += dt) > 2.6) stopRide();
     }
-    const [h0, h1] = S.DAY[ch] ?? [9, 9]; w.cue = { stage: st, shot: S.fit(shot, asp, up), room, night, quick, hour: h0 + (h1 - h0) * through(chapter, y) }; w.post.side = side; w.post.right = right; w.post.tall = tall; w.post.edge = tall ? (openId ? 0.64 : clamp(chapter.words + 0.045)) : ch === 'security' ? 0.27 : openId ? 0.4 : ch === 'tower' ? 0.465 : ch === 'end' ? 0.43 : 0.36;
+    const [h0, h1] = S.DAY[ch] ?? [9, 9]; w.cue = { stage: st, shot: S.fit(shot, asp, up), room, night, quick, hour: hour !== null ? hour : ch === 'tower' && reveal !== null && reveal < DAWN ? 7.2 : h0 + (h1 - h0) * through(chapter, y) }; w.post.side = side; w.post.right = right; w.post.tall = tall; w.post.edge = tall ? (openId ? 0.64 : clamp(chapter.words + 0.045)) : ch === 'security' ? 0.27 : openId ? 0.4 : ch === 'tower' ? 0.465 : ch === 'end' ? 0.43 : 0.36;
     if (ch !== 'security') { broke = false; if (attack) stopAttack(); } else if (!broke && since > 0.7) { broke = true; startAttack('flood'); }
-    html.classList.toggle('night', night > 0.5 && !riding && !openId); html.classList.toggle('broken', ch === 'security' && !openId && !riding); html.classList.toggle('mapped', ch === 'tower' && !openId && !riding); if (ch === 'tower' && !openId) placeLabels(); pins.step(openId || riding || since < 0.7 ? '' : key);
-    glass.dark = html.classList.contains('night'); glass.real = w.quality < 2 && !flatGlass; html.classList.toggle('lite', w.quality > 1); melt(); w.post.panes = glass.step(dt);
-    const filming = openId === 'phone' || (ch === 'front' && key !== 'front-look' && !openId); if (filming === film.paused) { if (filming) void film.play().catch(() => {}); else film.pause(); }
+    html.classList.toggle('night', night > 0.5 && !riding && !openId); html.classList.toggle('broken', ch === 'security' && !openId && !riding); html.classList.toggle('mapped', ch === 'tower' && !openId && !riding && (reveal === null || reveal > SHOWN - 0.3)); if (ch === 'tower' && !openId) placeLabels(); pins.step(openId || riding || since < 0.7 || covering(vh * 0.5) || covering(vh * 0.8) ? '' : key);
+    glass.dark = html.classList.contains('night'); glass.real = w.quality < 2; html.classList.toggle('lite', w.quality > 1); melt(); w.post.panes = glass.step(dt);
+    const filming = st.glass || st.focus === 'phone' || (ch === 'front' && key !== 'front-look' && !openId); if (filming === film.paused) { if (filming) void film.play().catch(() => {}); else film.pause(); }
   }; let fold = 0, read = '', spoke = '';
 
   const buttons = $$('[data-attack]'), attacksT = glass.track($('.attacks'), buttons); attacksT.onPick = (i) => buttons[i].click();
@@ -209,16 +252,16 @@ async function startWorld(): Promise<void> {
   function stopAttack(): void { attack = null; m.stop(); say.textContent = ''; for (const b of buttons) b.setAttribute('aria-pressed', 'false'); for (const d of $$('[data-why]')) d.classList.remove('on'); }
   for (const b of buttons) b.addEventListener('click', () => { broke = true; startAttack(b.dataset.attack as Attack); if (innerWidth < 861) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
 
-  w.onLost = () => { world = null; stopRide(); closeSpec(); for (const s of $$('.unread')) s.classList.remove('unread'); html.classList.remove('lit', 'night', 'broken', 'mapped'); plain(); }; measure(); w.onFrame = cue; cue(1); let tint = ''; const meta = $<HTMLMetaElement>('meta[name="theme-color"]');
+  w.onLost = () => { world = null; stopRide(); closeSheet(); for (const s of $$('.unread')) s.classList.remove('unread'); html.classList.remove('lit', 'night', 'broken', 'mapped'); shown(); plain(); }; measure(); w.onFrame = cue; cue(1); let tint = ''; const meta = $<HTMLMetaElement>('meta[name="theme-color"]');
   setInterval(() => { const s = covering(vh / 2), act = S.ACTS[keyOf(chapter, scrollY)], c = s ? (s.id === 'contact' ? '#26301c' : s.id === 'stack' ? '#ff5a1f' : s.id === 'extras' ? '#e9e5fa' : '#f3f1ea') : openId || riding ? w.cue.room : html.classList.contains('night') ? '#141b33' : act?.edge ?? '#8db4d2'; if (c !== tint) { tint = c; meta.content = c; html.style.backgroundColor = c; html.style.setProperty('--room', act?.room ?? DAY); } }, 250);
   // the machine rests while something solid is in front of it
-  const rest = (): void => { const hid = solids.some((s) => { const r = s.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }); if (!openId && (hid || document.hidden)) w.stop(); else { if (!w.running) w.jump = true; w.start(); } };
-  addEventListener('scroll', rest, { passive: true }); document.addEventListener('visibilitychange', rest);
+  rest = (): void => { const hid = solids.some((s) => { const r = s.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight * (s.id === 'stack' ? lead : 1); }); if (document.hidden || (openId ? !!story && /* a phone reads on a whole page of paper */ narrow.matches : hid)) w.stop(); else { if (!w.running) w.jump = true; w.start(); } };
+  addEventListener('scroll', () => rest(), { passive: true }); document.addEventListener('visibilitychange', () => rest());
   w.tune();
   // the words of a section wait until it's really on screen, then settle in one after another. Anything reached by keyboard shows at once
   { const boxes = '.panel, .break-head, .end-in', seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.remove('unread'); seen.unobserve(e.target); } }, { rootMargin: '0px 0px -38% 0px' }); for (const s of $$('.act, .break, .end')) { for (const box of $$(boxes, s)) [...box.children].forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 8)))); if (s.getBoundingClientRect().top > innerHeight * 0.62) { s.classList.add('unread'); s.addEventListener('focusin', () => s.classList.remove('unread'), { once: true }); seen.observe(s); } } }
   rest(); requestAnimationFrame(() => requestAnimationFrame(() => { html.classList.add('lit'); performance.mark('lit'); void opening.done.then(() => opening.clear()); })); addEventListener('resize', () => w.size());
-  if (import.meta.env.DEV || q.has('debug')) Object.assign(window, { world: w, acts: S.ACTS, startAttack, openSpec, closeSpec, startRide: () => startRide(), chapters });
+  if (import.meta.env.DEV || q.has('debug')) Object.assign(window, { world: w, acts: S.ACTS, startAttack, openSheet, closeSheet, startRide: () => startRide(), chapters });
 }
 
 // ---------------------------------------------------------------- moving around
@@ -232,7 +275,6 @@ $('#msg').addEventListener('input', (e) => { if (world) world.tower.message = (e
 const header = (): void => { top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); } }; addEventListener('scroll', header, { passive: true });
 /** Over a plain page there's no picture to bend, so the glass is drawn the quiet way. */
 glass.over = (e) => !e.closest('.took, .author, .spec, .report') && !(e.closest('.top') && top_.classList.contains('solid'));
-let flatGlass = false; choice(glass, $('[data-set="glass"]'), (i) => { flatGlass = i === 0; }); choice(glass, $('[data-set="arrows"]'), (i) => html.classList.toggle('no-tips', i === 0));
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(measure, 120); }); new ResizeObserver(() => measure()).observe(document.body); measure(); header();
 // while the machine rests, the controls keep their own time
 let last = performance.now(); const idle = (t: number): void => { const dt = Math.min(0.03, (t - last) / 1000); last = t; if (!world?.running) { follow(); glass.dark = false; glass.real = false; glass.step(dt); } requestAnimationFrame(idle); }; requestAnimationFrame(idle);
@@ -243,8 +285,8 @@ const [gl, weak] = ((): [boolean, boolean] => { try { const g = document.createE
 const plain = (): void => { html.classList.add('still'); measure(); const room = $('.room'); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id; if (n === shown) return; shown = n; const i = new Image(), src = `${base}media/still/${n}.webp`; i.onload = () => { if (shown === n) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); turn(); };
 /** Data saver or a 2G connection: the still pictures instead of the machine, which is several megabytes. */
 const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection, thin = !!net?.saveData || /2g/.test(net?.effectiveType ?? '');
-const flat = calm || !gl || thin || q.has('still'), opening = new Opening(!flat && html.classList.contains('rolling'), base); if (flat) plain(); else {
+const flat = calm || !gl || thin || q.has('still'), opening = new Opening(!flat && html.classList.contains('rolling'), base); if (flat) plain(); else { reveal = 0; phase('veil');
   // the big files start now, next to the code that will ask for them, not after it
   const sfx = weak || matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 ? '_s' : ''; for (const [f, as] of [['machine.glb', 'fetch'], ...['set_key', 'set_sky', 'set_lamp', 'land_sky'].map((n) => [`${n}${sfx}.webp`, 'image'])]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as, href: `${base}world/${f}`, crossOrigin: 'anonymous' }));
-  /* the code comes in right away, the heavy lifting waits until the film is past its cuts */ void opening.moving.then(() => import('./world/world')); opening.calm.then(startWorld).then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); plain(); });
+  /* the code comes in right away, the heavy lifting waits until the film is past its cuts */ void opening.moving.then(() => import('./world/world')); opening.calm.then(startWorld).then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); shown(); plain(); });
 }

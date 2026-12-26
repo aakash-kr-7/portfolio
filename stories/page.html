@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}} | Aakash Kumar</title>
+<meta name="description" content="{{ABOUT}}">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{ABOUT}}">
+<meta property="og:image" content="{{PIC}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="{{URL}}">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{URL}}">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/src/styles/read.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="{{MAIL}}">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">{{WHERE}}. A {{MIN}} minute read.</p>
+    <h1>{{TITLE}}.</h1>
+    <figure class="still"><img src="{{STILL}}" width="1200" height="630" alt="{{ALT}}"><figcaption><a href="{{BACK}}">See it in the building</a></figcaption></figure>
+{{BODY}}
+    <footer class="onward"><p>Next: <a href="{{NEXT}}">{{NEXT_TITLE}}</a>, {{NEXT_MIN}} min.</p><p>Or tell me what you’re building: <a data-link="email" href="{{MAIL}}">Email me</a>.</p></footer>
+  </article>
+</main>
+<script type="module" src="/src/read.ts"></script>
+</body>
+</html>

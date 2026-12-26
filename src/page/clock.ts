@@ -38,9 +38,13 @@ export function when(said: string, now: Now, about = said): When {
 /** What the sentence is about, once "remind me to" and the time are taken out of it. */
 const subject = (said: string): string => { const s = said.replace(/^.*?\bremind me\b/i, '').replace(DELAY, ' ').replace(DAY, ' ').replace(PART, ' '), c = clockIn(s); return (c ? s.replace(c[0], ' ') : s).replace(/^\s*(?:to|about|that|of)\b/i, '').replace(/[.?!]+$/, '').replace(/\s+/g, ' ').trim(); };
 
+/** Bad spelling gets fixed before anything reads the time, and without asking a model. */
+const SPELL: Array<[RegExp, string]> = [[/\b(?:tmrw|tmr|tmrrw|tmmrw|tomo|tomorow|tommorow|tommorrow|tomorro|tomorrw|2moro|2mrw)\b/gi, 'tomorrow'], [/\b(?:2day|tday)\b/gi, 'today'], [/\b(?:tonite|2nite)\b/gi, 'tonight'], [/\b(\d{1,3}) ?(?:minuts?|minuets?|mintues?|mins?)\b/gi, '$1 minutes'], [/\b(in \d{1,3}) ?m\b/gi, '$1 minutes'], [/\b(in \d{1,3}) ?h\b/gi, '$1 hours'], [/\b(?:wensday|wednsday)\b/gi, 'Wednesday'], [/\b(?:thurday|thrusday)\b/gi, 'Thursday'], [/\b(?:tusday|teusday)\b/gi, 'Tuesday'], [/\b(?:saterday|satruday)\b/gi, 'Saturday'], [/\bfirday\b/gi, 'Friday']];
+export const tidy = (s: string): string => SPELL.reduce((x, [a, b]) => x.replace(a, b), s);
+
 /** One message to V. `open` is a reminder still waiting for its time. */
 export function ask(said: string, now: Now, open: string | null = null): Turn & { open: string | null } {
-  const text = said.trim(), wipe = /\b(?:delete|clear|remove|wipe)\b(.*)/i.exec(text);
+  const text = tidy(said.trim()), wipe = /\b(?:delete|clear|remove|wipe)\b(.*)/i.exec(text);
   if (/^(?:yes|yep|do it|yes, delete it)\b/i.test(text)) return { open: null, call: null, out: { kind: 'done', says: 'Deleted.', note: 'Your yes did that, not the model.' } }; if (/^(?:no|keep)\b/i.test(text)) return { open: null, call: null, out: { kind: 'done', says: 'Okay, I left it alone.', note: 'Nothing changed.' } };
   if (wipe) return { open: null, call: { tool: 'change_tasks', args: [['action', 'delete'], ['title', wipe[1].trim().replace(/[.?!]+$/, '') || 'that']] }, out: { kind: 'wait', error: 'needs_confirmation', says: `Delete ${wipe[1].trim().replace(/[.?!]+$/, '') || 'that'}?`, note: 'Deleting waits for your yes. Nothing has happened yet.', answers: ['Yes, delete it', 'Keep it'] } };
   const reminder = /\bremind me\b/i.test(text); if (!reminder && open === null) return { open: null, call: null, out: { kind: 'model', says: 'That one needs the real V.', note: 'This demo has the rules but no model behind it. It only understands reminders and deleting.' } };

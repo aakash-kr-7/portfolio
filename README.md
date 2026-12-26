@@ -1,6 +1,6 @@
 # Aakash Kumar, portfolio
 
-I build the whole app, from the screen to the servers. [Asweare](https://www.asweare.app) is the proof: a live social app I designed, built, secured and run on AWS. This page is that system as one marble building, a floor for each part, in the order the page tells it. Send a message through it, jump to any feature, then try to break it.
+I build the whole app, from the screen to the servers. [Asweare](https://www.asweare.app) is the proof: a live social app I designed, built, secured and run on AWS. This page is that system as one marble building, a floor for each part, in the order the page tells it. Send a message through it, jump to any feature, then try to break it. The page keeps it short. Ten longer stories, about what went wrong and what I did, open as a sheet of paper on the floor they happened on, and each has its own address, like `/read/v-lied`.
 
 Live at https://aakash-kr-7.github.io/portfolio/.
 
@@ -18,17 +18,19 @@ Add `?role=ai`, `backend`, `mobile` or `cloud` to the address and the page point
 | The liquid glass | Every bar, switch and button. A shader bends the finished 3D picture through each one, and the springs are the app's own, ported from Dart |
 | The sundial | The app plans a day, so the page is one. The building is the hand, and its shadow reaches 6 pm at the end. There's no shadow map: the shadow is worked out for each pixel from a few boxes, sharp at its foot and soft at its tip |
 | Hits | When two things touch there's a ring, sparks or dust, and a flash that lights the room. Four fixed pools draw all of it |
-| The arrows | Everything you can press has one, on the page and in the building. Settings turns them off |
+| The arrows | Everything you can press has one, on the page and in the building. They fade once you’ve used the thing |
 | The demos | The feed's ranking, V's day, its planner, its memory and its spelling all run the app's own rules, written again for the browser |
 | The Dynamic Island | The full stop after my name, with the app's order of importance |
 | The marbles | Real glass: the ray bends going in and walks through twisted ribbons of colour. The idea is from Matt Rossman's [Magical Marbles](https://tympanus.net/codrops/2021/08/02/magical-marbles-in-three-js/) |
 | Texting V | The app's real rules about unclear times, in the browser, with no model behind them |
 | The threads on the database wheel | The real schema: 137 pins for tables, 230 threads for foreign keys, drawn in one call |
 | V's two boards | 18 reminder tests, before and after a fix. The ball rolls by gravity, polishes the rail it uses, and the other one tarnishes |
-| Four product decisions | Undo one and the app changes in front of you. The crowd is up to 1,100 balls and about forty lines of physics |
+| The stories | One Markdown file each. A small Vite plugin turns it into the sheet over the building and a plain page that works without JavaScript. While you read, the building acts the story out |
+| The notebooks | Every floor with a story has one lying on it. Click it |
 | Your message | Really encrypted in your browser, with HKDF and AES-256-GCM, the way Asweare does it. The result is what's printed round the anvil |
 | V in the extras | One springy body you can poke, throw and shake. No recorded animation |
-| The opening | His name with him behind it, then the full stop opens into a film in one unbroken camera move, shot inside this same building, frame by frame, by `tools/film.ts`. Its last frame is the first view of the live one, so the swap doesn't show. The words on it are real text |
+| The opening | My name fills the screen, its letters turn into windows, and the page falls through the full stop into a film: one unbroken camera move, shot inside this same building, frame by frame, by `tools/film.ts`. Its last frame is the first view of the live one, so the swap doesn't show. The words on it are real text |
+| Welcome to my world | It starts in the dark with only the title. Then the lights come on floor by floor, the camera climbs past them and the day breaks. It plays once |
 | The photo of chai in the building | By Amit Sharma, Pexels |
 | Type | Hubot Sans, with digits from Mona Sans and code in Geist Mono, all under the SIL Open Font License. Asweare's name is its own wordmark |
 | Everything else | Vite and TypeScript. No framework, no animation library |
