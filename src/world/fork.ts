@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Kit } from './floors';
+import { FRONT } from './fx';
 import { back, clamp, io, lerp, R } from './journey';
 import { lamp, printed, solid, worn, Y } from './light';
 import { slab } from './phone';
@@ -12,7 +13,6 @@ import { slab } from './phone';
  * Rails behave like real ones: a rail that's used is polished bright by what runs on it, and one nobody uses tarnishes.
  */
 export type Way = 'a' | 'b';
-export type ForkSound = 'tip' | 'claim' | 'press' | 'note' | 'land';
 /** Reminders that were really saved, out of 18. tooling/acceptance/REPORT.md in the Asweare repo, group remind-soon. */
 export const SAVED: Record<Way, number> = { a: 4, b: 15 };
 const TESTS = 18, Z = 2.75, V0 = Y.v, E0 = Y.evals;
@@ -58,8 +58,8 @@ function board(w: number, h: number, holes: Array<[number, number]>, r: number):
 type Leg = 'in' | 'fall' | 'rest' | Way | 'gone';
 export class Fork {
   readonly root = new THREE.Group(); /** invisible, for pointing at: the left and right half of the cradle */ readonly halves: THREE.Mesh[] = [];
-  onSound: (s: ForkSound, i: number) => void = () => {}; /** the cradle has just been tipped */ onSend: (w: Way) => void = () => {}; /** V says it did something */ onClaim: () => void = () => {}; /** one side has run and its board is up */ onDone: (w: Way) => void = () => {};
-  /** what the score gauge should read */ share = 0; /** how fast the ball is rolling, for the sound */ speed = 0; readonly ball = new THREE.Vector3();
+  /** the cradle has just been tipped */ onSend: (w: Way) => void = () => {}; /** V says it did something */ onClaim: () => void = () => {}; /** one side has run and its board is up */ onDone: (w: Way) => void = () => {};
+  /** what the score gauge should read */ share = 0; private speed = 0; private tail: THREE.Vector3[] = []; readonly ball = new THREE.Vector3();
   /** the ball is on its way somewhere */ get busy(): boolean { return this.doing !== null || this.plan.length > 0; }
   private line = { in: new Line(LINE.in), a: new Line(LINE.a), b: new Line(LINE.b) }; private rail = {} as Record<Way, THREE.ShaderMaterial>; private cradle = new THREE.Group(); private ram = new THREE.Group(); private bubble: THREE.Mesh; private light: THREE.ShaderMaterial;
   private leg: Leg = 'gone'; private s = 0; private v = 0; private spin = 0; private t = 0; private from = new THREE.Vector3(); private to = new THREE.Vector3(); private next: Leg = 'rest'; private T = 0.2;
@@ -82,7 +82,7 @@ export class Fork {
     for (const x of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 0.8)); m.visible = false; m.position.set(PIVOT.x + x * 0.58, PIVOT.y, Z); this.root.add(m); this.halves.push(m); }
 
     // the tool: the only thing here that can change the database
-    const tx = 2.3, ty = V0 + 0.74; fix(slab(1.62, 0.44, 0.12, 0.62, 0.06), green, [tx, ty, Z]); const name = k.sign('set_reminder', 1.36, 0.27, '', '#fff'); name.position.set(tx, ty, Z + 0.32); this.root.add(name);
+    const tx = 2.3, ty = V0 + 0.74; fix(slab(1.62, 0.44, 0.12, 0.62, 0.06), green, [tx, ty, Z]); const name = k.sign('change_tasks', 1.36, 0.27, '', '#fff'); name.position.set(tx, ty, Z + 0.32); this.root.add(name);
     for (const x of [-0.68, 0.68]) rod([tx + x, ty, Z - 0.34], [tx + x, V0 - 0.1, 2.12], 0.045, brass);
     const shaft = new THREE.CylinderGeometry(0.1, 0.1, 0.5, 24), pad = new THREE.CylinderGeometry(0.2, 0.24, 0.12, 32); add(shaft, steel, [0, 0.16, 0], this.ram); add(pad, wine, [0, -0.1, 0], this.ram); this.ram.position.set(tx, ty - 0.24, Z); this.root.add(this.ram);
     this.light = lamp('#ffb03a', 0.15); add(new THREE.SphereGeometry(0.06, 18, 12), this.light, [tx + 0.64, ty + 0.1, Z + 0.31]);
@@ -122,9 +122,9 @@ export class Fork {
     this.said += ((this.saying > 0 ? 1 : 0) - this.said) * (1 - Math.exp(-dt * 12)); this.bubble.visible = this.said > 0.03; this.bubble.scale.setScalar(Math.max(0.01, back(clamp(this.said))));
     for (const w of ['a', 'b'] as const) {   // the rail in use is polished by the ball; the other one is left to the air
       const used = this.doing === w || this.filling?.w === w; if (!used && this.doing) this.age[w] = Math.min(1, this.age[w] + dt * 0.34); if (!used && this.front[w] >= 1) { this.front[w] = 0; this.age[w] = 0.02; } this.rail[w].uniforms.uAge.value = this.age[w]; this.rail[w].uniforms.uFront.value = this.front[w];
-      this.pop[w].forEach((x, i) => { const e = this.pop[w][i] = Math.min(1, x + dt * 4.5); this.p.set(BOARD[w] + this.holes[i][0] + this.root.position.x, BY + this.holes[i][1], BZ - 0.01); this.k.put(this.p, 0.17 * back(e), 0, 0, 0, false); });
+      this.pop[w].forEach((x, i) => { const e = this.pop[w][i] = Math.min(1, x + dt * 4.5); this.p.set(BOARD[w] + this.holes[i][0] + this.root.position.x, BY + this.holes[i][1], BZ - 0.01); this.k.put(this.p, 0.17 * back(e), 4, i * 1.7, 0, false); });
     }
-    if (this.leg === 'gone') { this.speed = 0; return; } this.p.copy(this.ball).x += this.root.position.x; this.k.put(this.p, R, 0, this.spin);
+    if (this.leg === 'gone') { this.speed = 0; this.tail = []; return; } this.p.copy(this.ball).x += this.root.position.x; this.k.put(this.p, R, 4, this.spin); this.tail.unshift(this.p.clone()); if (this.tail.length > 26) this.tail.pop(); { const step = Math.max(dt, 0.004); this.k.fx.trail((ago, out) => { const i = Math.round(ago / step); if (!this.tail[i]) return false; out.copy(this.tail[i]); return true; }, R * 0.9, clamp(this.speed / 1.8)); }
   }
 
   private tick(h: number): void {
@@ -132,21 +132,21 @@ export class Fork {
     this.leanV += ((this.want - this.lean) * 190 - this.leanV * 11) * h; this.lean += this.leanV * h; if (this.saying > 0) this.saying -= h;
     if (this.leg === 'fall') {
       this.t += h; const k = Math.min(1, this.t / this.T); this.ball.lerpVectors(this.from, this.to, k); this.ball.y = this.from.y + (this.to.y - this.from.y) * k * k; if (k < 1) return;
-      if (this.next === 'gone') { this.leg = 'gone'; this.filling = { w: 'b', t: 0 }; return; } this.leg = this.next; if (this.leg === 'rest') { this.s = 0; this.v = 0.5; } else { this.s = 0; this.v = Math.max(0.7, Math.abs(this.v) * 0.7); } this.onSound('land', 0);
+      if (this.next === 'gone') { this.leg = 'gone'; this.filling = { w: 'b', t: 0 }; return; } this.leg = this.next; if (this.leg === 'rest') { this.s = 0; this.v = 0.5; } else { this.s = 0; this.v = Math.max(0.7, Math.abs(this.v) * 0.7); } this.k.fx.hit(this.q.copy(this.ball).setY(this.ball.y - R), 'steel', 0.45);
     } else if (this.leg === 'in') {
       this.roll(this.line.in, h); if (this.s >= this.line.in.length) this.fall(this.ball, PIVOT, 'rest');
     } else if (this.leg === 'rest') {
       const dy = 2 * DIP * this.s / HALF ** 2; this.v += (-ROLL * G * Math.sin(Math.atan(dy) - this.lean) - this.v * 2.2 * (this.want ? 0.2 : 1)) * h; this.s += this.v * h; this.spin -= this.v * h / R; this.speed = Math.abs(this.v) * 0.3;
       const c = Math.cos(this.lean), n = Math.sin(this.lean), y = DIP * (this.s / HALF) ** 2; this.ball.set(PIVOT.x + this.s * c + y * n, PIVOT.y - this.s * n + y * c, Z);
-      if (!this.want && this.plan.length && this.saying <= 0) { this.doing = this.plan.shift()!; this.want = this.doing === 'a' ? -TIP : TIP; this.struck = false; this.onSound('tip', 0); this.onSend(this.doing); }
+      if (!this.want && this.plan.length && this.saying <= 0) { this.doing = this.plan.shift()!; this.want = this.doing === 'a' ? -TIP : TIP; this.struck = false; this.onSend(this.doing); }
       if (Math.abs(this.s) > HALF) { const w: Way = this.s < 0 ? 'a' : 'b'; this.fall(this.ball, this.line[w].at(0, this.q), w); }
     } else if (this.leg === 'a' || this.leg === 'b') {
       const w = this.leg, L = this.line[w]; this.roll(L, h); this.front[w] = Math.max(this.front[w], this.s / L.length); if (this.want && this.s > 0.4) this.want = 0;
-      if (w === 'b' && !this.struck && this.ball.x < 2.62 && this.ball.y < V0) { this.struck = true; this.hit = 1; this.v *= 0.35; this.onSound('press', 0); }
-      if (this.s >= L.length) { this.front[w] = 1.01; if (w === 'b') this.fall(this.ball, FUNNEL, 'gone'); else if (this.v > 0.9) { this.v *= -0.3; this.s = L.length - 0.001; } else if (!this.filling) { this.v = 0; this.speed = 0; this.s = L.length; this.saying = 2.6; this.onSound('claim', 0); this.onClaim(); this.filling = { w: 'a', t: -1.15 }; } else this.v = 0; }
+      if (w === 'b' && !this.struck && this.ball.x < 2.62 && this.ball.y < V0) { this.struck = true; this.hit = 1; this.v *= 0.35; this.q.set(2.3, V0 + 0.12, Z); this.k.fx.hit(this.q, 'good', 1.1); this.k.fx.wave(this.q.set(2.3, V0 + 0.74, Z + 0.35), 1.2, 'good', 2); }
+      if (this.s >= L.length) { this.front[w] = 1.01; if (w === 'b') this.fall(this.ball, FUNNEL, 'gone'); else if (this.v > 0.9) { this.v *= -0.3; this.s = L.length - 0.001; } else if (!this.filling) { this.v = 0; this.speed = 0; this.s = L.length; this.saying = 2.6; this.onClaim(); this.filling = { w: 'a', t: -1.15 }; } else this.v = 0; }
     }
     const F = this.filling; if (!F) return; F.t += h;   // after a claim, nothing happens for a moment. That's the point.
-    if (F.t > 0) this.share += (SAVED[F.w] / TESTS - this.share) * 4 * h; while (this.count[F.w] < SAVED[F.w] && F.t > this.count[F.w] * 0.075) { this.pop[F.w].push(0); this.onSound('note', this.count[F.w]++); }
+    if (F.t > 0) this.share += (SAVED[F.w] / TESTS - this.share) * 4 * h; while (this.count[F.w] < SAVED[F.w] && F.t > this.count[F.w] * 0.075) { this.pop[F.w].push(0); const h_ = this.holes[this.count[F.w]++]; this.k.fx.ring(this.q.set(BOARD[F.w] + h_[0], BY + h_[1], BZ + 0.12), 0.42, F.w === 'b' ? 'good' : 'hot', FRONT, 0.45, 0.9); }
     if (this.count[F.w] === SAVED[F.w] && F.t > SAVED[F.w] * 0.075 + 0.45) { this.share = SAVED[F.w] / TESTS; this.filling = null; const w = F.w; this.doing = null; this.saying = Math.min(this.saying, 0.9); this.drop(); this.onDone(w); }
   }
   private roll(L: Line, h: number): void { this.v = clamp(this.v + (ROLL * G * L.slope(this.s) - DRAG * this.v) * h, -TOP, TOP); this.s += this.v * h; L.at(this.s, this.ball); this.spin -= this.v * h / R; this.speed = Math.abs(this.v) * 0.55; }

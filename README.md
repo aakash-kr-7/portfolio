@@ -1,8 +1,8 @@
 # Aakash Kumar, portfolio
 
-I build the whole app, from the screen to the servers. [Asweare](https://www.asweare.app) is the proof: a live social app I designed, built, secured and run on AWS. This page is that system as a tower of working machines. Send a message through it, see how each part works, then try to break it.
+I build the whole app, from the screen to the servers. [Asweare](https://www.asweare.app) is the proof: a live social app I designed, built, secured and run on AWS. This page is that system as one marble building, a floor for each part, in the order the page tells it. Send a message through it, jump to any feature, then try to break it.
 
-A second tower next door is [MENO](https://github.com/aakash-kr-7/meno), project memory for coding agents.
+The building next door is [MENO](https://github.com/aakash-kr-7/meno), one memory for all my coding agents.
 
 Add `?role=ai`, `backend`, `mobile` or `cloud` to the address and the page points itself at that job.
 
@@ -10,15 +10,22 @@ Add `?role=ai`, `backend`, `mobile` or `cloud` to the address and the page point
 
 | Piece | How |
 | --- | --- |
-| The towers | Modelled from Python in Blender. Its bounce light is path traced once, in colour, and saved as three pictures: key light, sky and night lamps |
+| The buildings | Modelled from Python in Blender. Its bounce light is path traced once, in colour, and saved as three pictures: key light, sky and night lamps |
 | Steel, brass and glass | Hand-written shaders in Three.js. Each floor has a picture of its own inside, and every reflection is bent to where the object really stands. The glass refracts what's behind it |
 | The motion | One function describes a message's whole trip, second by second. Scrolling only sets where it should get to; the ball travels there on its own clock, with weight. At rest, six of them run at once |
-| The liquid glass | A lens you can drag over the phone. Its springs are the app's own, ported from Dart |
+| The liquid glass | Every bar, switch and button. A shader bends the finished 3D picture through each one, and the springs are the app's own, ported from Dart |
+| The sundial | The app plans a day, so the page is one. The building is the hand, and its shadow reaches 6 pm at the end. There's no shadow map: the shadow is worked out for each pixel from a few boxes, sharp at its foot and soft at its tip |
+| Hits | When two things touch there's a ring, sparks or dust, and a flash that lights the room. Four fixed pools draw all of it |
+| The arrows | Everything you can press has one, on the page and in the building. Settings turns them off |
+| The demos | The feed's ranking, V's day, its planner, its memory and its spelling all run the app's own rules, written again for the browser |
+| The Dynamic Island | The full stop after my name, with the app's order of importance |
+| The marbles | Real glass: the ray bends going in and walks through twisted ribbons of colour. The idea is from Matt Rossman's [Magical Marbles](https://tympanus.net/codrops/2021/08/02/magical-marbles-in-three-js/) |
+| Texting V | The app's real rules about unclear times, in the browser, with no model behind them |
 | The threads on the database wheel | The real schema: 137 pins for tables, 230 threads for foreign keys, drawn in one call |
 | V's two boards | 18 reminder tests, before and after a fix. The ball rolls by gravity, polishes the rail it uses, and the other one tarnishes |
 | Four product decisions | Undo one and the app changes in front of you. The crowd is up to 1,100 balls and about forty lines of physics |
 | Your message | Really encrypted in your browser, with HKDF and AES-256-GCM, the way Asweare does it. The result is what's printed round the anvil |
-| Sound | The machine's sounds are made live with Web Audio. |
+| V in the extras | One springy body you can poke, throw and shake. No recorded animation |
 | Everything else | Vite and TypeScript. No framework, no animation library |
 
 It steps its quality down by itself on slower machines. With reduced motion or no WebGL, the same words sit over still pictures of the machine, one for each part of the page.

@@ -22,17 +22,17 @@ export interface Pose { p: THREE.Vector3; kind: 0 | 1; r: number; /** put away: 
  * in both directions, and the machine at rest just runs a few of them spaced apart.
  */
 export const AT = {
-  deck: 0.7, hole: 2.1, door: 2.55, pins: [3.0, 3.9, 4.8], wait: 0.45, doorEnd: 6.0,
-  api: 6.35, table: 7.25, stamp: 7.7, stamped: 8.3, off: 8.75, tray: 8.97, apiEnd: 10.2,
-  seal: 10.6, lip: 11.6, cup: 11.82, down: 12.18, up: 12.5, out: 13.05, exit: 14.3,
-  land: 15.6, slot: 16.5, stored: 16.68, turn: 16.85, turned: 17.65, wire: 17.7, ring: 18.15, fan: 18.25, launch: 18.5, arrive: 21.6, end: 22.8,
+  deck: 0.7, hole: 2.1, door: 3.25, pins: [3.7, 4.6, 5.5], wait: 0.45, doorEnd: 6.7,
+  api: 7.05, table: 7.95, stamp: 8.4, stamped: 9.0, off: 9.45, tray: 9.67, apiEnd: 10.9,
+  seal: 11.3, lip: 12.3, cup: 12.52, down: 12.88, up: 13.2, out: 13.75, exit: 15.0,
+  land: 15.85, slot: 16.75, stored: 16.93, turn: 17.1, turned: 17.9, wire: 17.95, ring: 19.05, fan: 19.15, launch: 19.4, arrive: 21.6, end: 22.8,
 };
 
 export class Journey {
   private stops: number[]; readonly pocket = new THREE.Vector3(); readonly start = new THREE.Vector3(-1.3, Y.phone + 2.8, 0.72);
   private a = new THREE.Vector3(); private b = new THREE.Vector3();
   constructor(private r: Rails, private spots: Spots, wheel: [number, number, number], hole: [number, number]) { this.stops = [1.3, 0, -1.3].map((x) => r.door.nearX(x + 0.105 + R)); this.pocket.set(wheel[0] + hole[0], wheel[1] + hole[1], wheel[2]); }
-  private fall(from: THREE.Vector3, to: THREE.Vector3, k: number, out: THREE.Vector3): void { const h = Math.min(1, k * 1.25); out.set(from.x + (to.x - from.x) * h, from.y + (to.y - from.y) * k * k, from.z + (to.z - from.z) * h); }
+  private fall(from: THREE.Vector3, to: THREE.Vector3, k: number, out: THREE.Vector3): void { /* it leaves with the speed it had on the rail, so there's no corner where the rail ends */ const h = 1 - (1 - k) ** 1.7; out.set(from.x + (to.x - from.x) * h, from.y + (to.y - from.y) * k * (0.16 + 0.84 * k), from.z + (to.z - from.z) * h); }
   /** A few small, dying bounces after a drop. */
   private settle(t: number, landed: number, p: THREE.Vector3, power = 0.13): void { const x = t - landed; if (x > 0 && x < 0.7) p.y += power * Math.abs(Math.sin(x * 12.5)) * Math.exp(-x * 7); }
   /** How far round the turntable a message is: 0 where it arrives, a half turn where it leaves. */

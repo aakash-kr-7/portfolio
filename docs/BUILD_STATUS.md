@@ -1,17 +1,26 @@
 # Build status and handover
 
-Version 9, December 25, 2026. On `main`. It's version 7's tower with version 8's plain words, told as one trip. The live site at https://aakash-kr-7.github.io/portfolio/ still serves version 3 until this is deployed. Tags: `version-7` is the old tower page, `version-8` is the app taken apart into layers.
+Version 13, December 26, 2026, on the branch `complex`. Version 12 was "perfect" apart from its background: castles had nothing to do with the app. Now the building stands on a sundial, because the app plans a day. The live site at https://aakash-kr-7.github.io/portfolio/ still serves version 3 until this is deployed. Tags: `version-7`, `version-8`, `version-10` (the complex), `version-11` (the clouds) and `version-12` (the kingdom).
 
 ## The idea
 
-One message goes through the whole app, and the reader follows it. Each section is one part of the tower: what went wrong or could, what Aakash built, one thing to press, and "How it works" for the people who want more. The order is his: front end, API, AI, database, real time, testing, security, AWS, real people, then "built with AI agents", which leads into MENO.
+The whole app is one building and scrolling takes you down it: the app on the roof, then V, V's tests, people, sign-in, API, encryption, photos, database, GitHub, and AWS holding it all up. MENO is next door, joined to the GitHub floor, because its notes live in the repo.
 
-The orange ball rolling down the left edge is the same message. It marks where you are, and each tick is a link. The idea of one object tying the story together comes from [One Thread](https://www.awwwards.com/sites/yogi-suria-one-thread), an Awwwards Site of the Day.
+Five sections have several features: the app (5), V (7), people (5), GitHub (2) and MENO (4). Each feature gets a screen of scrolling, its own camera and usually its own demo. A glass menu on the right jumps to any of them, and every one has its own address, like `#v-plan`.
+
+A feature is always told the same way: what it does, what it's built with (`.stack`), something to press, and how it's built (`.eng`). On a phone the last part opens in place from "How I built this".
+
+Everything that can be pressed has an arrow on it. An arrow fades once its thing has been used.
 
 ## Rules that keep it good
 
 - **The heading says what it does,** in words anyone who knows tech would say out loud. No "Topic: claim" headings.
-- **Then the problem, then what he built.** One thing to press in each section, never a stack of panels.
+- **Then the problem, the stack, one thing to press, and the engineering.** Nobody should have to click to find out what the tech is.
+- **If two things touch, it shows.** A ring, sparks or dust, and a flash that lights the room. See `src/world/fx.ts`. Small hits stay small.
+- **Nothing outside that doesn't mean something.** The hours, the shadow, still water and sky. No scenery.
+- **No sound.** The only sounds are the app's own, in their box in the extras.
+- **If it can be pressed, it has an arrow.** In the page that's a `.tip` right after it; in the building it's a pin in `main.ts`.
+- **White marble and brass are the building, colour and steel are the machines.** One wall colour to a room.
 - **Orange is the message,** or the thing that just changed. Don't use it for decoration.
 - **The mechanism has to be true.** 137 pins because there are 137 tables. If the app changes, change the machine.
 - **Numbers carry their conditions.** Estimated, local test, dated: say so.
@@ -21,19 +30,27 @@ The orange ball rolling down the left edge is the same message. It marks where y
 | Part | File |
 | --- | --- |
 | The words of every section | `index.html` |
-| The sheets behind "How it works", the roles, the ride's captions | `src/page/floors.ts` |
+| What opens when a floor is clicked (everything on it, then one problem he solved), the roles, the ride's captions | `src/page/floors.ts` |
 | Where the camera stands and what the machine does in each section | `src/page/shots.ts` |
-| Scrolling, the ball on the left, buttons, the ride | `src/main.ts` |
-| Links and email | `src/config.ts` |
-| The liquid glass on the phone, and its springs ported from Dart | `src/world/drop.ts`, `src/world/liquid.ts` |
+| Scrolling, the camera between sections, buttons, the ride | `src/main.ts` |
+| How every bar, switch and button moves | `src/page/glass.ts` |
+| Texting V: what's shown, and V's rules about time | `src/page/chat.ts`, `src/page/clock.ts` |
+| Every other demo | `src/page/demos.ts` |
+| The island by the name, and the arrows | `src/page/island.ts`, `src/page/tips.ts` |
+| The sundial: stone, hours, moving shadow, water | `src/world/land.ts`, modelled by `sundial()` in `tooling/machine/build.py`. What time each section is: `DAY` in `src/page/shots.ts`. The sky is `dome` in `src/world/light.ts` |
+| Rings, sparks, dust, light trails, and the light from a hit | `src/world/fx.ts`. What a message sets off on its way is `score()` in `src/world/tower.ts` |
+| The bad photo coming apart | `src/world/shards.ts` |
+| V in the extras, to poke, throw and shake | `src/page/play.ts` |
+| Links, email (opens Gmail) and WhatsApp (hidden until `WHATSAPP` has his full number) | `src/config.ts` |
+| The app's controls floating off the phone, and the springs ported from Dart | `src/world/controls.ts`, `src/world/liquid.ts` |
+| V answering, and the sign with the tool it used | `src/world/talk.ts` |
 | The schema strung on the database wheel | `src/world/loom.ts`, `src/data/schema.json` |
-| MENO's notes and their wires | `src/world/notes.ts` |
+| MENO's building: three agents, the notes, the note beside its code | `Meno` in `src/world/floors.ts` |
 | V and the two boards of 18 tests | `src/world/fork.ts` |
-| The camera, the polished floor and the order things are drawn in | `src/world/world.ts` |
-| Focus, camera blur, contact shade, the wall behind the words, colour | `src/world/post.ts` |
+| The camera, and the order things are drawn in | `src/world/world.ts` |
+| Focus, camera blur, contact shade, the wall behind the words, colour, and the glass lens for the page's controls | `src/world/post.ts` |
 | Everything else in the tower | `src/world/tower.ts`, `src/world/floors.ts`, `src/world/light.ts` |
-| MENO's real check, below the tower | `src/page/memory.ts`, with `src/page/meno/engine.js` copied unchanged from its repo |
-| The four product decisions | `src/page/calls.ts` |
+| MENO's real check, in "Old notes" | `src/page/meno/engine.js`, copied unchanged from its repo, called from `stale` in `src/page/demos.ts` |
 
 Switches: `?role=ai`, `backend`, `mobile` or `cloud` aims the page at a job. `?still` is the version without 3D, `?fast` skips the opening, `?quality=0` to `3` forces a quality level, `?debug` puts `world` on `window`.
 
@@ -45,27 +62,34 @@ node tooling/stills.mjs
 
 ## How a frame is made
 
-1. The empty room, small. Behind the words the machine fades away and leaves this real wall.
-2. The towers upside down, only when their feet are in view, for the polished floor. Not on phones.
-3. Everything solid, then a copy of that for the glass to bend, then the glass. The scene is drawn once, not twice.
+1. The sundial with no building on it, small. Behind the words the building fades away and leaves this, softened.
+2. Everything solid, then rings, sparks, dust and trails.
+3. A copy of that for the glass to bend, then the glass.
 4. Contact shade, focus, glow, camera blur, colour, smooth edges.
+5. The page's glass. `page/glass.ts` says where each control is, and `post.ts` bends the finished picture through it. First the bars and buttons, then the thumbs that lie on them. The words on top are ordinary HTML.
 
-Quality level 0 has all of it. Level 1 drops focus and contact shade, level 2 drops real refraction, the floor and camera blur, and level 3 drops the glow. If the graphics context is lost, the page switches to the still pictures.
+The glass is only real over the 3D picture. Over a plain page, or from level 2 down, CSS draws a quieter version of it.
 
-Anything with weight uses `Spring1` from `src/world/liquid.ts`: the drawer, the gauges, the gate, V's lean and the friend's phone when a message lands. Set `tower.thud` when something heavy lands and the camera feels it.
+Between two sections (`LEGS` in `shots.ts`) the camera leaves with the message and rides down with it, and the words fade out while it does.
+
+Quality level 0 has all of it. Level 1 drops focus and contact shade, level 2 drops real refraction and camera blur, and level 3 drops the glow. If the graphics context is lost, the page switches to the still pictures.
+
+Anything with weight uses `Spring1` from `src/world/liquid.ts`: the drawer, the gauges, the gate, V's lean and the friend's phone when a message lands. Set `tower.thud` when something heavy lands and the camera feels it, and call `fx.hit(where, look, power)` for the rest. Nothing is made for a floor nobody's looking at, and the four pools have a fixed size, so a busy second costs the same as a quiet one.
 
 ## Changing the tower's model
 
-`tooling/machine/build.py` makes it in Blender and `all.sh` exports and bakes it. After a new bake, clean the light maps, or the lettering gets smudges and the shelves get dotted lines:
+`tooling/machine/build.py` makes it in Blender and `all.sh` does everything after that, in about five minutes on an RTX 4060. `sh run.sh land 1024 256` bakes only the soft shade on the stone. The first step keeps the finished model, so the bakes don't build it again. `sh run.sh look v` renders one floor in half a minute. Floor heights and their order are in both `build.py` (`Z`) and `src/world/light.ts` (`FLOORS`, `Y`), and the seconds of a message's trip are in `AT` in `journey.ts`. After a new bake, clean the light maps:
 
 ```bash
+export BPY=path/to/python-3.11-with-bpy
+sh tooling/machine/all.sh 256
 node tooling/machine/dump.mjs
-python tooling/machine/clean.py
+"$BPY" tooling/machine/clean.py
 ```
 
 ## What was checked
 
-Headless Chrome on an RTX 4060 laptop, at 1920 x 1080 and full quality: 3.4 to 5.1 ms a frame (median, script and graphics together) in the hero, tower, database, testing and AWS sections. Looked at in 1440 x 900 and 390 x 844, plus reduced motion, quality levels 2 and 3, and a lost graphics context. Before the December 25, 2026 visual pass, 1280 x 720 and 1920 x 1080 were looked at too.
+Headless Chrome on an RTX 4060 laptop, at 1920 x 1080 and full quality, script and graphics together, median: 5.3 ms a frame in the hero, 4.4 at V, 5.2 with the whole building in view, 4.9 at AWS and 4.7 at MENO. With the clouds those were 6.4, 6.1, 10.8 and 5.0. Looked at in 1920 x 1080, 1600 x 900 and 390 x 844, plus the version without 3D and the opening. A script pressed every demo, followed nine links, rode the whole ride, and measured that all 26 panels fit at 1920 x 1080, 1536 x 864, 1440 x 900 and 1280 x 720.
 
 **Not checked:** a real phone, a laptop without its own graphics card, Safari, Firefox, a screen reader.
 
@@ -88,6 +112,28 @@ Everything is in the private Asweare repo unless it says otherwise.
 | Every message has its own key | `messaging-service.ts` derives it from the message's ID |
 | $158 a month for the first version | `P20261214-01-PASS-D-DEPLOY`, an estimate |
 | About $40 a month now | **Worked out for this page, not from a bill.** See below |
+| Discover: people you know last, then a topic you turned down, shared interest, shared community, everyone else, new before old | `control.discovery_candidates_before_trends` in `202611250008_discover_known_last.sql`. "Not interested" lasts 7 days: `control.discovery_not_interested` |
+| Discover never uses the planner, messages or V | `TETHER_SPEC/03_SOCIAL/Search_and_Discovery.md`, and the function reads none of those tables |
+| Machine learning is next for Discover | His plan, December 26, 2026. **Nothing is built yet**, and the page says so |
+| Discover is one database read | `control.discover_today` in `202611290003_discover_page.sql` |
+| The feed opens from an encrypted saved page, and taps show at once | `feed_controller.dart`, `RecoverySlot.feedCache` and `pulseIntents` |
+| Settings saves carry a revision | `services/api/src/settings-service.ts`, `expected_revision` |
+| V's moods: a hop, ticklish, a leap, dizzy on the fourth, asleep when left alone, the shake, "Hey. That was high." | `v_figure.dart` (`VTap`), `v_director.dart` (`shaken`, `huff`) |
+| V asks when a time is unclear, and can't make one up | `services/api/src/time-phrases.ts` (`decideWhen`), `heard-time.ts` (`settleClock`, `inventedTime`), `assistant-actions.ts`. The page's `clock.ts` is a smaller copy: it only knows reminders and deleting |
+| The feed: only people you know, newest first, at most two in a row and three on a page while somebody else is waiting | `control.feed_page` in `database/migrations/202612160001_hot_reads.sql` |
+| V's moments in the day, 45 minutes apart, quiet if the app was just open, two invitations and then nothing, a learned morning time | `services/api/src/checkin-rules.ts`. V's lines on the page are its own, with sample tasks filled in |
+| The planner's arithmetic | `day-planner.ts`: 10 minutes between things, 15 round an appointment, a break after 90, lunch at 1 |
+| At most 20 memories for a message | `memory-ranking.ts`, `MEMORY_LIMIT` |
+| Simple messages never reach a model | `fast-path.ts` |
+| V's claims are checked against receipts | `reply-claims.ts` |
+| Pushes carry no words | `push-notice.ts`, `NoticeMessagingService.kt` |
+| The island's order | `island.dart`, `IslandKind` |
+| Gitleaks and tests in GitHub Actions | `.github/workflows/foundation.yml` |
+| CodeRabbit and Sourcery | Their reviews on the repo's pull requests, 3 to 16 |
+| Semgrep | The `nosemgrep` notes in the code, each with a reason. It isn't a step in the workflow, so don't write that it is |
+| Sounds from two notes | `tooling/generate_asweare_sounds.py`. The six on the page are the app's own files, made smaller |
+| Claude, ChatGPT and Antigravity | His own words, December 26, 2026 |
+| Glass on the bar, switches, week strip, create button and island | `packages/design_system/lib/src/components/glass` |
 | MENO | `README.md` and `docs/DESIGN.md` in the public [meno repo](https://github.com/aakash-kr-7/meno) |
 
 ### The AWS numbers

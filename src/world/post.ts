@@ -5,9 +5,18 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 const V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, extra: Partial<THREE.ShaderMaterialParameters> = {}): THREE.ShaderMaterial => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra });
 
+/** One piece of liquid glass on the page. Places and sizes are in CSS pixels, from the top left of the window. */
+export interface Pane {
+  /** its middle, and half its size */ x: number; y: number; w: number; h: number; r: number;
+  /** what it's stained with, and how much of the picture that hides */ tint: readonly [number, number, number]; mix: number;
+  /** 0 lies flat, 1 is a full drop: how hard it bends */ lift: number; /** 0 clear, 1 ground */ frost: number; alpha: number;
+  /** a finger's light: where, and how bright */ gx: number; gy: number; glow: number; /** 0 lies on the picture, 1 lies on that glass */ layer: 0 | 1;
+}
+const PANES = 26;
+
 /** The lens: shallow focus like a photo of something small, a short shutter, a little glow, and gentle film tone. */
 export class Post {
-  private main: THREE.WebGLRenderTarget; private blur: THREE.WebGLRenderTarget; private flat: THREE.WebGLRenderTarget; /** the empty room, small */ private wall: THREE.WebGLRenderTarget; private shade: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget]; readonly back: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private quad = new FullScreenQuad();
+  private main: THREE.WebGLRenderTarget; private blur: THREE.WebGLRenderTarget; private flat: THREE.WebGLRenderTarget; /** the land without the building, small */ private wall: THREE.WebGLRenderTarget; private shade: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget]; readonly back: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private quad = new FullScreenQuad();
   level = 0; aperture = 1; focus = 20; /** how much the words' side of the picture melts into the room, on the left and on the right */ side = 0; right = 0; tall = false; edge = 0.5; private now = [0, 0]; private w = 2; private h = 2;
   /** set after a cut, so the jump itself doesn't smear */ cut = true; private vp = new THREE.Matrix4(); private was = new THREE.Matrix4(); private inv = new THREE.Matrix4();
   private dof = mat(/* glsl */ `
@@ -56,9 +65,9 @@ export class Post {
          float l = length(go * uSize), most = uSize.y * 0.022;
         if (l > 0.8 && h.w > 0.0) { go *= min(1.0, most / l); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5; for (float i = -3.0; i <= 3.0; i++) if (i != 0.0) c += texture2D(tC, vUv + go * (i + j) / 7.0).rgb; c /= 7.0; } }
       c = opened(c) + texture2D(tB, vUv).rgb * uBloom;
-      // behind the words the machine fades away and leaves the real wall, which then evens out so the words read well
+      // behind the words the machine fades away and leaves the land, softened and evened out so the words read well
       float x = uTall > 0.5 ? vUv.y : vUv.x, w = (1.0 - smoothstep(uEdge - 0.05, uEdge + 0.12, x)) * uSide, wr = uTall > 0.5 ? 0.0 : (1.0 - smoothstep(uEdge - 0.05, uEdge + 0.12, 1.0 - vUv.x)) * uRight, far = max((1.0 - smoothstep(uEdge - 0.32, uEdge + 0.06, x)) * uSide, uTall > 0.5 ? 0.0 : (1.0 - smoothstep(uEdge - 0.32, uEdge + 0.06, 1.0 - vUv.x)) * uRight);
-      c = mix(c, mix(opened(texture2D(tW, vUv).rgb), uFlood * (0.93 + 0.12 * vUv.y), uTall > 0.5 ? 0.6 + 0.38 * far : 0.12 + 0.68 * far), max(w, wr)); vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * uVig;
+      float cover = max(w, wr); if (cover > 0.0) { vec3 back = vec3(0.0); for (float i = 0.5; i < 12.0; i++) { float t = i * 2.39996; back += opened(texture2D(tW, vUv + vec2(cos(t) * uSize.y / uSize.x, sin(t)) * sqrt(i / 12.0) * 0.011).rgb); } c = mix(c, mix(back / 12.0, uFlood * (0.93 + 0.12 * vUv.y), uTall > 0.5 ? 0.6 + 0.38 * far : 0.24 + 0.52 * far), cover); } vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * uVig;
       c = tone(c * 0.97); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, 1.05), 0.0); c *= mix(vec3(0.97, 1.0, 1.035), vec3(1.012, 1.0, 0.982), smoothstep(0.0, 0.55, l));   // cool shade, warm light
       c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); gl_FragColor = vec4(c, dot(c, vec3(0.299, 0.587, 0.114))); }`, { tC: { value: null }, tB: { value: null }, tW: { value: null }, tD: { value: null }, uShut: { value: 0 }, uSize: { value: new THREE.Vector2() }, uStar: { value: new THREE.Vector3(0, 0, 0) }, uWas: { value: new THREE.Matrix4() }, uBloom: { value: 0.5 }, uVig: { value: 0.28 }, uSide: { value: 0 }, uRight: { value: 0 }, uTall: { value: 0 }, uEdge: { value: 0.5 }, uFlood: { value: new THREE.Color() } });
   /**
@@ -81,18 +90,56 @@ export class Post {
     }
     void main() { gl_FragColor = vec4(look() + (h(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.022, 1.0); }`, { tC: { value: null }, uPx: { value: new THREE.Vector2() }, uTime: { value: 0 } });
 
+  /**
+   * Liquid glass, over the finished picture. Each pane is a distance field; panes that nearly touch run together, the way
+   * drops do. The rim bends what's behind it back towards the middle and splits it a little into colours, light catches
+   * the edge that faces it and the edge that faces away, and there's a soft shade under the whole thing.
+   */
+  private lens = mat(/* glsl */ `varying vec2 vUv; uniform sampler2D tC, tS; uniform vec2 uSize; uniform float uK, uN; uniform vec4 uA[${PANES}], uB[${PANES}], uT[${PANES}]; uniform vec3 uG[${PANES}];
+    float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r; }
+    vec2 slope(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r, s = sign(p + 1e-4); return s * (q.x > 0.0 && q.y > 0.0 ? normalize(q) : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0)); }
+    vec3 pic(vec2 p) { return texture2D(tC, vec2(p.x, uSize.y - p.y) / uSize).rgb; }
+    vec3 soft(vec2 p) { return texture2D(tS, vec2(p.x, uSize.y - p.y) / uSize).rgb; }
+    void main() {
+      vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uSize; vec3 back = texture2D(tC, vUv).rgb; float sum = 0.0, low = 0.0, near = 1e5; vec4 B = vec4(0.0), T = vec4(0.0); vec3 G = vec3(0.0); vec2 n = vec2(0.0), mid = vec2(0.0), size = vec2(0.0); float k = 0.34 / uK;
+      for (int i = 0; i < ${PANES}; i++) { if (float(i) >= uN) break; vec4 a = uA[i], b = uB[i]; vec2 q = p - a.xy; float d = box(q, a.zw, b.x); near = min(near, d); if (d > 34.0 * uK) continue;
+        float w = exp(-k * max(d, -44.0 * uK)); sum += w; low += exp(-0.09 / uK * max(box(q - vec2(0.0, 5.0 * uK), a.zw, b.x), 0.0)) * b.w * (0.5 + 0.5 * b.y); B += b * w; T += uT[i] * w; G += uG[i] * w; n += slope(q, a.zw, b.x) * w; mid += a.xy * w; size += a.zw * w; }
+      if (near > 34.0 * uK || sum <= 0.0) { gl_FragColor = vec4(back, 1.0); return; }
+      float d = -log(sum) / k; B /= sum; T /= sum; G /= sum; mid /= sum; size /= sum; n = normalize(n + 1e-5); float lift = B.y, a = smoothstep(0.7, -0.7, d) * B.w;
+      vec3 under = back * (1.0 - 0.20 * min(low, 1.0) * (1.0 - smoothstep(-1.0, 1.0, -d)));
+      if (a < 0.002) { gl_FragColor = vec4(under, 1.0); return; }
+      // a thick, round edge: the picture is squeezed and pulled round it, and the colours come apart
+      float deep = min(min(size.x, size.y), mix(19.0, 34.0, lift) * uK), t = clamp(-d / deep, 0.0, 1.0), rim = 1.0 - t, curve = 1.0 - sqrt(max(1.0 - rim * rim, 0.0)), bend = (curve * 1.25 + pow(rim, 5.0) * 0.5) * deep * mix(1.05, 1.9, lift);
+      vec2 at = mix(p, mid, 0.17 * lift * (1.0 - rim * rim)) - n * bend; float split = 0.10 + 0.14 * lift;
+      vec3 sharp = vec3(pic(at - n * bend * split).r, pic(at).g, pic(at + n * bend * split).b), blur = vec3(soft(at - n * bend * split).r, soft(at).g, soft(at + n * bend * split).b), c = mix(sharp, blur, B.z * (1.0 - 0.8 * pow(rim, 2.0)));
+      // clear where the words can be read anyway, and only as stained as it has to be where they couldn't
+      float lum = dot(blur, vec3(0.3, 0.59, 0.11)), want = dot(T.rgb, vec3(0.3, 0.59, 0.11)), help = smoothstep(0.10, 0.62, abs(lum - want));
+      c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.32); c = mix(c, T.rgb, clamp(T.a + (T.a < 0.5 ? 0.62 * help : 0.0), 0.0, 0.94) * (1.0 - 0.45 * pow(rim, 3.0)));
+      vec2 L = normalize(vec2(-0.45, -0.9)); float face = dot(n, L), line = smoothstep(1.9, 0.0, abs(d + 1.1 * uK) / uK), inner = smoothstep(4.5, 0.0, abs(d + 4.6 * uK) / uK), shine = 0.20 + 0.80 * pow(max(face, 0.0), 1.6) + 0.62 * pow(max(-face, 0.0), 2.2);
+      c *= 1.0 - 0.20 * pow(rim, 3.0) * (0.45 + 0.55 * lift) * (1.0 - 0.6 * max(face, 0.0)); c += (1.0 - c) * line * shine * mix(0.88, 1.0, lift); c += (1.0 - c) * inner * (0.05 + 0.20 * pow(max(-face, 0.0), 2.0) + 0.10 * pow(max(face, 0.0), 3.0));
+      c += (1.0 - c) * (T.a > 0.5 ? 0.20 : 0.13) * smoothstep(0.25, -1.0, (p.y - mid.y) / size.y) * (1.0 - 0.5 * rim);
+      vec2 g = (p - G.xy) / uK; c += (1.0 - c) * G.z * (0.30 * exp(-dot(g, g) / 1500.0) + 0.5 * line * exp(-dot(g, g) / 5200.0));
+      gl_FragColor = vec4(mix(under, c, a), 1.0); }`, { tC: { value: null }, tS: { value: null }, uSize: { value: new THREE.Vector2() }, uK: { value: 1 }, uN: { value: 0 }, uA: { value: Array.from({ length: PANES }, () => new THREE.Vector4()) }, uB: { value: Array.from({ length: PANES }, () => new THREE.Vector4()) }, uT: { value: Array.from({ length: PANES }, () => new THREE.Vector4()) }, uG: { value: Array.from({ length: PANES }, () => new THREE.Vector3()) } });
+  /** what the page wants made of glass this frame, and how many canvas pixels there are to a CSS pixel */ panes: Pane[] = []; scale = 1; private pic: THREE.WebGLRenderTarget; private pic2: THREE.WebGLRenderTarget; private soft: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+  private glaze(layer: 0 | 1, from: THREE.WebGLRenderTarget, to: THREE.WebGLRenderTarget | null): void {
+    const u = this.lens.uniforms, k = this.scale; let n = 0;
+    for (const p of this.panes) { if (p.layer !== layer || n >= PANES) continue; u.uA.value[n].set(p.x * k, p.y * k, p.w * k, p.h * k); u.uB.value[n].set(Math.min(p.r, p.w, p.h) * k, p.lift, p.frost, p.alpha); u.uT.value[n].set(...p.tint, p.mix); u.uG.value[n].set(p.gx * k, p.gy * k, p.glow); n++; }
+    u.uN.value = n; u.uK.value = k; u.tC.value = from.texture; u.tS.value = this.soft[0].texture; u.uSize.value.set(this.w, this.h); this.pass(this.lens, to);
+  }
+
   constructor(private r: THREE.WebGLRenderer, samples: number) {
     const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
     this.main = new THREE.WebGLRenderTarget(2, 2, { ...o, samples, depthTexture: new THREE.DepthTexture(2, 2, THREE.UnsignedIntType) }); this.blur = new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false }); this.flat = new THREE.WebGLRenderTarget(2, 2, { ...o, type: THREE.UnsignedByteType, depthBuffer: false });
     this.wall = new THREE.WebGLRenderTarget(2, 2, { ...o }); this.back = new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false }); this.shade = [0, 1].map(() => new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false })) as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+    const flat = (): THREE.WebGLRenderTarget => new THREE.WebGLRenderTarget(2, 2, { ...o, type: THREE.UnsignedByteType, depthBuffer: false }); this.pic = flat(); this.pic2 = flat(); this.soft = [flat(), flat(), flat()];
     for (let i = 0; i < 5; i++) this.mips.push(new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false }));
   }
-  size(w: number, h: number): void { this.w = w; this.h = h; this.main.setSize(w, h); this.blur.setSize(w, h); this.flat.setSize(w, h); this.wall.setSize(w >> 2, h >> 2); for (const s of this.shade) s.setSize(this.level ? 2 : w >> 1, this.level ? 2 : h >> 1); const g = this.level ? 0.5 : 0.75; this.back.setSize(Math.round(w * g), Math.round(h * g)); let a = w, b = h; for (const m of this.mips) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); m.setSize(a, b); } }
+  size(w: number, h: number): void { this.w = w; this.h = h; this.main.setSize(w, h); this.blur.setSize(w, h); this.flat.setSize(w, h); this.wall.setSize(w >> 2, h >> 2); const glassy = this.level < 2; this.pic.setSize(glassy ? w : 2, glassy ? h : 2); this.pic2.setSize(glassy ? w : 2, glassy ? h : 2); this.soft.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); for (const s of this.shade) s.setSize(this.level ? 2 : w >> 1, this.level ? 2 : h >> 1); const g = this.level ? 0.5 : 0.75; this.back.setSize(Math.round(w * g), Math.round(h * g)); let a = w, b = h; for (const m of this.mips) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); m.setSize(a, b); } }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null, clear = true): void { this.quad.material = m; this.r.setRenderTarget(to); this.r.autoClear = clear; this.quad.render(this.r); this.r.autoClear = true; }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, time: number, dt = 1 / 60): void {
-    const { r } = this, flood = this.now[0] + this.now[1] > 0.01 || this.side + this.right > 0, mirror = shared.uMirror.value;
-    // the room with nothing in it
-    if (flood) { shared.uMirror.value = 0; cam.layers.set(WALL); r.setRenderTarget(this.wall); r.render(scene, cam); shared.uMirror.value = mirror; }
+    const { r } = this, flood = this.now[0] + this.now[1] > 0.01 || this.side + this.right > 0;
+    // the sundial with no building on it
+    if (flood) { cam.layers.set(WALL); r.setRenderTarget(this.wall); r.render(scene, cam); }
     // everything solid, then a copy of that for the glass to bend, then the glass on top. The scene is only drawn once
     cam.layers.set(0); if (!shared.uClear.value) cam.layers.enable(GLASS); r.setRenderTarget(this.main); r.render(scene, cam);
     if (shared.uClear.value) { this.copy.uniforms.tC.value = this.main.texture; this.pass(this.copy, this.back); cam.layers.set(GLASS); r.autoClear = false; r.setRenderTarget(this.main); r.render(scene, cam); r.autoClear = true; } cam.layers.set(0); let src = this.main.texture;
@@ -104,6 +151,10 @@ export class Post {
       for (let i = 0; i < n; i++) { const d = this.down.uniforms; d.tC.value = s; d.uPx.value.set(1 / w, 1 / h); d.uCut.value = i ? 0 : 1.35; this.pass(this.down, this.mips[i]); s = this.mips[i].texture; w = this.mips[i].width; h = this.mips[i].height; }
       for (let i = n - 1; i > 0; i--) { const d = this.up.uniforms; d.tC.value = this.mips[i].texture; d.uPx.value.set(1 / this.mips[i].width, 1 / this.mips[i].height); this.pass(this.up, this.mips[i - 1], false); }
     }
-    const f = this.final.uniforms; f.tC.value = src; f.tW.value = this.wall.texture; f.tD.value = this.main.depthTexture; f.uSize.value.set(this.w, this.h); this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); f.uWas.value.multiplyMatrices(this.was, this.inv.copy(this.vp).invert()); f.uShut.value = this.cut || this.level > 1 ? 0 : 0.5; this.was.copy(this.vp); this.cut = false; f.tB.value = this.mips[0].texture; f.uBloom.value = this.level < 3 ? 0.1 + 0.12 * shared.uNight.value : 0; const q = this.now, tall = this.tall; /* clears the way for the words faster than it gives the space back */ const go = (i: number, to: number): void => { q[i] += (to - q[i]) * (1 - Math.exp(-dt * (to > q[i] ? 8 : 4.4))); }; go(0, tall ? Math.max(this.side, this.right) : this.side); go(1, tall ? 0 : this.right); f.uSide.value = q[0]; f.uRight.value = q[1]; f.uTall.value = this.tall ? 1 : 0; f.uEdge.value += (this.edge - f.uEdge.value) * (1 - Math.exp(-dt * 6.3)); const W = shared.uW.value; f.uFlood.value.copy(shared.uRoom.value).multiplyScalar(W.x * 1.9 + W.y * 0.74 + W.z * 0.002); this.pass(this.final, this.flat); const e = this.smooth.uniforms; e.tC.value = this.flat.texture; e.uPx.value.set(1 / this.w, 1 / this.h); e.uTime.value = time; this.pass(this.smooth, null);
+    const f = this.final.uniforms; f.tC.value = src; f.tW.value = this.wall.texture; f.tD.value = this.main.depthTexture; f.uSize.value.set(this.w, this.h); this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); f.uWas.value.multiplyMatrices(this.was, this.inv.copy(this.vp).invert()); f.uShut.value = this.cut || this.level > 1 ? 0 : 0.5; this.was.copy(this.vp); this.cut = false; f.tB.value = this.mips[0].texture; f.uBloom.value = this.level < 3 ? 0.1 + 0.12 * shared.uNight.value : 0; const q = this.now, tall = this.tall; /* clears the way for the words faster than it gives the space back */ const go = (i: number, to: number): void => { q[i] += (to - q[i]) * (1 - Math.exp(-dt * (to > q[i] ? 8 : 4.4))); }; go(0, tall ? Math.max(this.side, this.right) : this.side); go(1, tall ? 0 : this.right); f.uSide.value = q[0]; f.uRight.value = q[1]; f.uTall.value = this.tall ? 1 : 0; f.uEdge.value += (this.edge - f.uEdge.value) * (1 - Math.exp(-dt * 6.3)); const W = shared.uW.value; f.uFlood.value.copy(shared.uRoom.value).multiplyScalar(W.x * 1.9 + W.y * 0.74 + W.z * 0.002); this.pass(this.final, this.flat); const e = this.smooth.uniforms; e.tC.value = this.flat.texture; e.uPx.value.set(1 / this.w, 1 / this.h); e.uTime.value = time;
+    if (!this.panes.length || this.level > 1) { this.pass(this.smooth, null); return; }
+    // the page's own controls: smooth the picture, soften a copy for ground glass, then lay the panes on it
+    this.pass(this.smooth, this.pic); { let s: THREE.WebGLRenderTarget = this.pic, w = this.w, h = this.h; const d = this.down.uniforms, u = this.up.uniforms; for (const t of this.soft) { d.tC.value = s.texture; d.uPx.value.set(1 / w, 1 / h); d.uCut.value = 0; this.pass(this.down, t); s = t; w = t.width; h = t.height; } for (const i of [1, 0]) { const f = this.soft[i + 1]; u.tC.value = f.texture; u.uPx.value.set(1.4 / f.width, 1.4 / f.height); this.pass(this.up, this.soft[i]); } }
+    const top = this.panes.some((p) => p.layer); this.glaze(0, this.pic, top ? this.pic2 : null); if (top) this.glaze(1, this.pic2, null);
   }
 }

@@ -3,8 +3,20 @@
  * Elements in index.html that carry data-link="key" get their href from LINKS[key].
  * A link set to null is hidden, never left broken.
  */
+const EMAIL = 'aakashkumar94303@gmail.com';
+/** Digits only, with the country code, like '91XXXXXXXXXX'. While it's null every WhatsApp link on the page is hidden. */
+const WHATSAPP: string | null = null;
+
+/** Opens a new message to him: Gmail in a tab on a computer, and the phone's own mail app on a phone. */
+export function mailTo(subject = '', body = ''): string {
+  const s = encodeURIComponent(subject), b = encodeURIComponent(body);
+  if (matchMedia('(pointer: coarse)').matches) return `mailto:${EMAIL}?subject=${s}&body=${b}`;
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL)}&su=${s}&body=${b}`;
+}
+
 export const LINKS: Record<string, string | null> = {
-  email: 'mailto:aakashkumar94303@gmail.com',
+  email: mailTo(),
+  whatsapp: WHATSAPP && `https://wa.me/${WHATSAPP}`,
   linkedin: 'https://www.linkedin.com/in/aakash-kumar-978671274',
   github: 'https://github.com/aakash-kr-7',
   asweare: 'https://www.asweare.app',
@@ -18,7 +30,7 @@ export const LINKS: Record<string, string | null> = {
   showcase: null,
 };
 
-export const EMAIL_TEXT = 'aakashkumar94303@gmail.com';
+export const EMAIL_TEXT = EMAIL;
 
 /** The release shown under the download button, from https://www.asweare.app/download/latest.json. */
 export const RELEASE = 'Version 1.0.1, 37 MB, Android.';
