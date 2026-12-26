@@ -1,5 +1,7 @@
 # Build status and handover
 
+Version 14, December 27, 2026, on `main` and live at https://aakash-kr-7.github.io/portfolio/. The sundial is gone: its numbers were confusing and did nothing. The building now casts the shadow of a phone, MENO got real rooms, and on phones the building has the top of the screen. The paragraph below is about the version before it.
+
 Version 13, December 26, 2026, on `main` and live at https://aakash-kr-7.github.io/portfolio/. Version 12 was "perfect" apart from its background: castles had nothing to do with the app. Now the building stands on a sundial, because the app plans a day. Tags: `version-7`, `version-8`, `version-10` (the complex), `version-11` (the clouds) and `version-12` (the kingdom).
 
 ## The idea
@@ -46,7 +48,7 @@ Everything that can be pressed has an arrow on it. An arrow fades once its thing
 | Texting V: what's shown, and V's rules about time | `src/page/chat.ts`, `src/page/clock.ts` |
 | Every other demo | `src/page/demos.ts` |
 | The island by the name, and the arrows | `src/page/island.ts`, `src/page/tips.ts` |
-| The sundial: stone, hours, moving shadow, water | `src/world/land.ts`, modelled by `sundial()` in `tooling/machine/build.py`. What time each section is: `DAY` in `src/page/shots.ts`. The sky is `dome` in `src/world/light.ts` |
+| The floor, the wall and both shadows | `src/world/land.ts`. What's on the phone in the shadow, for each floor: `SCREENS` in `src/world/shade.ts`, and its names are `SHADOWS` in `src/page/floors.ts`. Where the light pushes it in each section: `SHADE` in `src/page/shots.ts`. `ground()` in `build.py` only bakes the soft shade round the buildings' feet |
 | Rings, sparks, dust, light trails, and the light from a hit | `src/world/fx.ts`. What a message sets off on its way is `score()` in `src/world/tower.ts` |
 | The bad photo coming apart | `src/world/shards.ts` |
 | V in the extras, to poke, throw and shake | `src/page/play.ts` |
@@ -96,7 +98,7 @@ Where the facts come from, beyond the table below: The levels are `202611010014_
 
 ## How a frame is made
 
-1. The sundial with no building on it, small. Behind the words the building fades away and leaves this, softened.
+1. The floor and the wall with no building on them, small. Behind the words the building fades away and leaves this, softened.
 2. Everything solid, then rings, sparks, dust and trails.
 3. A copy of that for the glass to bend, then the glass.
 4. Contact shade, focus, glow, camera blur, colour, smooth edges.
