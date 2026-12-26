@@ -27,7 +27,7 @@ export const STOPS: Stop[] = [
   // the uploads
   { at: 6.7, go: 8.15, trip: [3.3, 3.6], mode: 'break', act: (w) => { w.tower.setMode('break'); w.tower.attack('flood'); }, from: on('door', [-3.4, 3.4, 14.2], [0.3, 1.5, 0.8], 33, 0.35), to: on('door', [-2.8, 3.1, 13.4], [0.3, 1.5, 0.8], 33, 0.35) },
   // the bill: everything AWS added, and then most of it gone
-  { at: 8.65, go: 10.05, trip: [AT.wire, AT.ring], stage: (t) => ({ cloud: { up: 1, load: 1 - clamp((t - 9.1) / 0.5), gone: clamp((t - 9.0) / 0.9) } }), from: on('cloud', [-3.8, 4.8, 17.8], [0, 2.5, 3], 34, 0.32), to: on('cloud', [-3.2, 4.6, 17.0], [0, 2.5, 3], 34, 0.32) },
+  { at: 8.65, go: 10.05, trip: [AT.wire, AT.ring], stage: (t) => ({ cloud: { up: 1, load: 1 - clamp((t - 9.0) / 0.5), gone: clamp((t - 8.95) / 1.0) } }), from: on('cloud', [-3.8, 4.8, 17.8], [0, 2.5, 3], 34, 0.32), to: on('cloud', [-3.2, 4.6, 17.0], [0, 2.5, 3], 34, 0.32) },
   // something's wrong, and the bell is for him
   { at: 10.45, go: 11.95, trip: [AT.wire, AT.ring], stage: () => ({ cloud: { up: 1, load: 0, gone: 1 } }), from: on('ship', [-4.0, 3.2, 12.8], [-0.2, 1.75, 0.5], 32, 0.35), to: on('ship', [-2.4, 2.7, 11.8], [-0.2, 1.7, 0.6], 32, 0.4) },
   // MENO, next door
