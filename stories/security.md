@@ -5,7 +5,7 @@ where: The whole building
 floor: door
 back: security
 next: missed
-about: I’m a Certified Ethical Hacker, so I attack my own app. What the server checks, how your messages are locked, and what happens to a bad photo.
+about: I’m a Certified Ethical Hacker, so I tested the security of my own app. What the server checks, how your messages are locked, and what happens to a bad photo.
 alt: The building at night, with uploads from nobody hitting the sign-in floor.
 ---
 I’m a Certified Ethical Hacker, so I try to break my own app. This is what’s in the way.

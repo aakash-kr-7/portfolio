@@ -52,13 +52,17 @@ export const FLOORS_DOWN: Floor[] = [
     stack: 'AWS CDK, EC2, ECS, RDS, SQS, CloudFront, EventBridge', code: ['server', 'See the server, as code'] },
 ];
 
-export const ROLES: Record<Role | 'all', { title: string; stack: string }> = {
-  all: { title: 'Full-stack engineer', stack: '' },
-  ai: { title: 'Full-stack and AI engineer', stack: 'I gave V real tools and cut down how often it needs the AI, I test it with 368 messages, and I built MENO, an open source memory system for AI agents.' },
-  backend: { title: 'Full-stack engineer focused on backend systems', stack: 'I built 312 API endpoints in TypeScript, 823 access rules in PostgreSQL, and a separate worker in Python for the photos.' },
-  mobile: { title: 'Full-stack engineer focused on mobile', stack: 'I designed and built about 40 screens in Flutter, plus the native Android parts in Kotlin. It runs on new phones and a 6-year-old Redmi.' },
-  cloud: { title: 'Full-stack engineer focused on cloud infrastructure', stack: 'I put the whole thing on AWS from code, got it from about $158 to about $40 a month, and set up alerts for jobs that never start.' },
+/** What the role picker says, and where on the page that work starts. */
+export const ROLES: Record<Role | 'all', { name: string; stack: string; go?: [text: string, to: string] }> = {
+  all: { name: 'Everything', stack: 'All 11 floors, and MENO next door.' },
+  ai: { name: 'AI', go: ['Start with V', 'v-talk'], stack: 'I gave V real tools and cut down how often it needs the AI, I test it with 368 messages, and I built MENO, an open source memory system for AI agents.' },
+  backend: { name: 'Backend', go: ['Start with the API', 'api'], stack: 'I built 312 API endpoints in TypeScript, 823 access rules in PostgreSQL, and a separate worker in Python for the photos.' },
+  mobile: { name: 'Mobile and UI', go: ['Start with the app', 'front-look'], stack: 'I designed and built about 40 screens in Flutter, plus the native Android parts in Kotlin. It runs on new phones and a 6-year-old Redmi.' },
+  cloud: { name: 'Cloud', go: ['Start with AWS', 'aws'], stack: 'I put the whole thing on AWS from code, got it from about $158 to about $40 a month, and set up alerts for jobs that never start.' },
 };
+
+/** What the shadow on the wall is showing, for each floor: see world/shade.ts. */
+export const SHADOWS: Record<Floor['id'], string> = { phone: 'Your day', v: 'Texting V', evals: 'V’s test run', live: 'The feed', door: 'The sign-in code', api: 'Sent four times, saved once', seal: 'Your messages, locked', queue: 'Your photos', db: 'Who gets to see what', ship: 'An update going out', cloud: 'The 5:30 reminder' };
 
 /** What the ride says as the message goes by, and the colour of the room. [until, name, note, room], in seconds of the trip. */
 export const RIDE: Array<[number, string, string, string]> = [
