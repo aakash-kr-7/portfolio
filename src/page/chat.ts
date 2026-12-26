@@ -21,7 +21,7 @@ export class Chat {
     this.log.replaceChildren(); const add = (e: HTMLElement): void => { this.log.append(e); this.grown(); }; add(el('p', 'me', text)); this.picks.classList.add('away'); const seen = this.onSay({ text: o.says, tool: r.call?.tool ?? '', result: good ? 'Saved' : 'error' in o ? o.error : '', ok: good });
     void (async () => {
       if (!(await wait(seen ? 1050 : 260))) return;
-      if (r.call) { const c = el('div', `call${good ? ' ok' : ''}`), args = el('code'); args.append(el('b', '', r.call.tool), ...r.call.args.flatMap(([k, v]) => [document.createTextNode('  '), el('i', '', `${k}: `), document.createTextNode(`"${v}"`)])); c.append(args, el('span', 'out', good ? 'saved' : 'error' in o ? o.error : '')); add(c); if (!(await wait(450))) return; }
+      if (r.call) { const c = el('div', `call${good ? ' ok' : ''}`), args = el('code'); args.append(el('b', '', r.call.tool), ...r.call.args.flatMap(([k, v]) => [document.createTextNode('  '), el('i', '', `${k}: `), document.createTextNode(`"${v}"`)])); c.append(args, el('span', 'out', good ? 'saved' : 'error' in o ? o.error : '')); add(c); }
       add(el('p', 'v', o.says)); add(el('p', 'note', o.note)); if (!(await wait(240))) return; this.offer('answers' in o ? o.answers : TRY.filter((t) => t !== text).slice(-2)); this.picks.classList.remove('away'); this.grown();
     })();
   }

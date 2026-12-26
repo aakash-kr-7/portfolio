@@ -7,13 +7,13 @@ type V3 = [number, number, number];
 /** A shot written from the floor it's on. x is where the subject sits: positive is right of the middle. */
 const s = (floor: keyof typeof Y, p: V3, t: V3, f = 32, a = 0.7, x = 0.2, back = 1.24): Shot => ({ p: [t[0] + (p[0] - t[0]) * back, t[1] + (p[1] - t[1]) * back + Y[floor], t[2] + (p[2] - t[2]) * back], t: [t[0], t[1] + Y[floor], t[2]], f, a: a / back, x });
 
-export const MAP: Shot = { p: [-21, 26, 99], t: [4.6, 20.9, 0], f: 31, x: 0.17, a: 0.02 };
+/** The whole building. The first screen and the one after it share this view, so nothing moves between them. */
+export const MAP: Shot = { p: [-22.5, 26.3, 105], t: [4.6, 20.9, 0], f: 31, x: 0.17, y: -0.03, a: 0.02 };
 /** On a phone the words sit under the building, so it stands further off. */
 export const MAP_TALL: Shot = { p: [-16, 30, 118], t: [5.2, 21.6, 0], f: 31, x: 0, a: 0.02 };
 
-
-/** The first view: the same building, further right, so what each floor is built with fits beside it. */
-export const HERO: Shot = { ...MAP, p: [-22.5, 26.3, 105], x: 0.27, y: -0.03 }, HERO_TALL: Shot = { ...MAP_TALL, t: [0, 20, 0], p: [-14, 27, 100] };
+/** The first screen on a phone: closer and further right, with MENO just off the screen and the stack beside it. It keeps its own x. */
+export const TOP_TALL: Shot = { ...MAP_TALL, t: [0, 20, 0], p: [-14, 27, 100], x: 0.33 };
 
 export const FOCUS: Record<Focus, Shot> = {
   phone: s('phone', [-3.4, 3.7, 12.4], [-0.35, 2.65, 0.8], 33, 0.35), door: s('door', [-2.9, 2.9, 10.6], [0, 1.75, 0.5], 31, 0.45), api: s('api', [-2.6, 3.0, 10.4], [0.05, 1.65, 0.4], 31, 0.45), seal: s('seal', [-2.3, 2.9, 9.8], [0, 1.8, 0.5], 31, 0.5),
@@ -38,21 +38,20 @@ export const off = (x: Shot, k: number): Shot => ({ ...x, p: x.p.map((v, i) => x
 export const ACTS: Record<string, Act> = {
   'front-glass': { ...BLUE, a: s('phone', [-4.6, 3.9, 15.2], [-0.1, 3.0, 4.0], 32, 0.3, X, 1.14), b: s('phone', [-1.5, 3.3, 13.8], [-0.25, 3.12, 4.1], 32, 0.36, X, 1.14), stage: () => ({ glass: true }) },
   'front-island': { ...BLUE, a: s('phone', [-2.6, 4.9, 12.6], [-0.2, 4.1, 4.0], 32, 0.4, X, 1.2), b: s('phone', [-1.2, 4.6, 11.6], [-0.2, 4.15, 4.0], 32, 0.45, X, 1.2), stage: () => ({ glass: true, only: 'island' }) },
-  'front-settings': { ...GOLD, a: s('phone', [-2.0, 3.6, 13.4], [-0.35, 2.65, 0.8], 33, 0.3, X, 1.24), b: s('phone', [-3.6, 3.9, 12.2], [-0.35, 2.7, 0.8], 33, 0.35, X, 1.24), stage: () => ({ focus: 'phone' }) },
+  'front-settings': { ...MINT, a: s('phone', [-3.0, 3.6, 13.2], [0.3, 2.65, 0.8], 33, 0.3, X, 1.24), b: s('phone', [-1.8, 3.4, 12.4], [0.3, 2.65, 0.8], 33, 0.35, X, 1.24), stage: () => ({ focus: 'phone' }) },
   'front-offline': { ...HAZE, a: s('phone', [-3.4, 3.7, 13.0], [-0.35, 2.65, 0.8], 33, 0.3, X, 1.24), b: s('phone', [-1.4, 3.3, 12.0], [-0.35, 2.65, 0.8], 33, 0.35, X, 1.24), stage: () => ({ focus: 'phone' }) },
   'front-look': { ...ROSE, a: { p: [-17, 43, 30], t: [0.2, 36.2, 0], f: 33, x: 0.17, a: 0.12 }, b: { p: [-11, 39, 32], t: [0.2, 35.4, 0], f: 33, x: 0.17, a: 0.12 }, stage: () => ({}) },
   'v-talk': { ...PINK, a: high(s('v', [-4.1, 3.5, 15.6], [-0.2, 1.9, 0.6], 32, 0.31, X, 1)), b: high(s('v', [-3.0, 3.1, 15.1], [-0.1, 1.85, 0.6], 32, 0.36, 0.18, 1)), stage: () => ({ talk: true }) },
   'v-first': { ...GOLD, a: high(s('v', [-4.9, 3.3, 14.2], [-0.4, 1.85, 0.6], 32, 0.36, X, 1)), b: high(s('v', [-3.7, 3.0, 13.8], [-0.4, 1.85, 0.6], 32, 0.38, 0.17, 1)), stage: () => ({ talk: true }) },
   'v-plan': { ...MINT, a: high(s('v', [-2.9, 3.0, 14.6], [-0.4, 1.9, 0.4], 32, 0.34, 0.17, 1)), b: high(s('v', [-1.6, 2.7, 14.2], [-0.3, 1.8, 0.4], 32, 0.38, 0.18, 1)), stage: () => ({ tools: true }) },
   'people-feed': { ...GOLD, a: s('live', [-5.2, 3.6, 13.6], [-0.2, 1.8, 0.2], 32, 0.35, X, 1.12), b: s('live', [-4.6, 3.4, 14.6], [-0.2, 1.8, 0.2], 32, 0.35, X, 1), stage: () => ({}) },
-  'people-add': { ...HAZE, a: s('live', [-2.9, 2.7, 14.6], [-0.2, 1.7, 0.4], 32, 0.38, 0.17, 1), b: s('live', [-2.0, 2.4, 14.1], [-0.2, 1.7, 0.4], 32, 0.4, 0.185, 1), stage: () => ({}) },
+  'people-add': { ...ROSE, a: s('live', [-4.4, 3.3, 14.2], [-0.2, 1.85, 0.2], 32, 0.35, X, 1.06), b: s('live', [-3.4, 3.0, 13.8], [-0.2, 1.8, 0.2], 32, 0.38, 0.17, 1.02), stage: () => ({}) },
   'people-chat': { ...BLUE, a: s('live', [-3.9, 3.1, 14.9], [-0.2, 1.85, 0.2], 32, 0.35, 0.17, 1), b: s('live', [-2.9, 2.7, 14.4], [-0.2, 1.8, 0.2], 32, 0.39, 0.185, 1), stage: () => ({ mode: 'trip', want: AT.launch - 0.05, slow: true, from: AT.wire }) },
   api: { ...MINT, a: s('api', [-4.4, 3.8, 14.2], [0.1, 1.7, 0.3], 32, 0.36, 0.175, 1), b: s('api', [-3.4, 3.3, 13.8], [0.15, 1.6, 0.3], 32, 0.4, 0.2, 1), stage: () => ({ mode: 'trip', want: AT.cup }) },
   data: { ...GOLD, a: s('db', [-4.6, 4.6, 14.4], [-0.1, 2.5, 0.5], 32, 0.35, X, 1.12), b: s('db', [-3.5, 3.8, 14.5], [-0.4, 2.45, 0.7], 32, 0.42, X, 1), stage: (k) => ({ mode: 'trip', want: AT.turned, loom: io(seg(k, 0.1, 0.62)) }) },
   github: { ...MINT, a: s('ship', [-4.4, 3.4, 12.6], [-0.2, 1.75, 0.5], 32, 0.35, X, 1.14), b: s('ship', [-3.6, 3.1, 13.9], [-0.2, 1.7, 0.6], 32, 0.38, 0.18, 1), stage: () => ({}) },
   aws: { ...BLUE, a: s('cloud', [-4.6, 5.8, 17.5], [0, 3.1, 3], 33, 0.3, X, 1.05), b: s('cloud', [-1.8, 4.6, 14.9], [0, 2.9, 3], 33, 0.4, X, 1.12), tall: [s('cloud', [-3.0, 4.0, 19], [0, 1.9, 3], 33, 0.3, 0, 1.1), s('cloud', [-1.2, 3.6, 17.5], [0, 1.5, 3], 33, 0.35, 0, 1.1)], stage: () => ({}) },
-  'meno-why': { ...ROSE, a: { p: [6.6, 9.6, 19.0], t: [13, 7.0, 0], f: 33, x: X, y: -0.05, a: 0.2 }, b: { p: [9.4, 8.8, 18.6], t: [13, 7.0, 0], f: 33, x: X, y: -0.05, a: 0.24 }, stage: () => ({ mode: 'meno' }) },
-  'meno-team': { ...HAZE, a: { p: [9.0, 11.4, 12.6], t: [13, 9.35, 0], f: 33, x: X, a: 0.34 }, b: { p: [11.4, 10.8, 11.6], t: [13, 9.3, 0], f: 33, x: X, a: 0.4 }, stage: () => ({ mode: 'meno', focus: 'm2' }) },
+  /* starts on the shelf, with the notes from the page before it in order, and rises to the agents */ 'meno-team': { ...HAZE, a: { p: [6.6, 9.6, 19.0], t: [13, 7.0, 0], f: 33, x: X, y: -0.05, a: 0.2 }, b: { p: [11.4, 10.8, 11.6], t: [13, 9.3, 0], f: 33, x: X, y: -0.04, a: 0.4 }, stage: () => ({ mode: 'meno', focus: 'm2' }) },
   'meno-stale': { ...PINK, a: { p: [10.0, 3.7, 11.6], t: [13, 2.1, 0.2], f: 33, x: 0.135, a: 0.34 }, b: { p: [10.8, 3.4, 11.4], t: [13, 2.05, 0.2], f: 33, x: 0.15, a: 0.38 }, stage: () => ({ mode: 'meno', focus: 'm0' }) },
 };
 export const ATTACKS: Record<Attack, Shot> = {
@@ -78,7 +77,7 @@ export const SCENES: Record<string, Scene> = {
   'm-phone': trip(1.7, BLUE.room), 'm-door': trip(5.0, ROSE.room), 'm-api': trip(8.7, MINT.room), 'm-seal': trip(13.0, BLUE.room), 'm-db': trip(AT.stored, ROSE.room), 'm-bell': trip(AT.launch - 0.1, GOLD.room), 'm-push': trip(AT.launch + 1.2, MINT.room), 'm-done': trip(AT.arrive + 0.9, BLUE.room),
   tests: { ...GOLD, a: s('ship', [-2.4, 2.8, 8.0], [-0.5, 1.75, 0.2], 32, 0.55, X, 1.2), b: s('ship', [-1.4, 2.5, 7.8], [-0.4, 1.75, 0.2], 32, 0.55, X, 1.2), stage: () => ({}) },
   big: { ...ACTS.aws, load: 1 }, small: { ...ACTS.aws, load: 0 },
-  'meno-team': ACTS['meno-team'], 'meno-stale': ACTS['meno-stale'], 'meno-notes': ACTS['meno-why'],
+  'meno-team': ACTS['meno-team'], 'meno-stale': ACTS['meno-stale'], 'meno-notes': { ...ROSE, a: { p: [6.6, 9.6, 19.0], t: [13, 7.0, 0], f: 33, x: X, a: 0.2 }, b: { p: [9.4, 8.8, 17.4], t: [13, 7.0, 0], f: 33, x: X, a: 0.24 }, stage: () => ({ mode: 'meno' }) },
 };
 /** The page is one day. When each section starts and ends on the sundial. The wide view of the building runs through an afternoon, to show what the shadow does. At night, in Security, it goes back to the morning unseen. */
 export const DAY: Record<string, [number, number]> = { top: [7.4, 8], tower: [12.7, 17.8], front: [9, 11], v: [11, 14], people: [14, 16], api: [16, 16.5], data: [16.5, 17.4], security: [8, 8], github: [8, 9.5], aws: [9.5, 11], meno: [13, 17] };
@@ -93,7 +92,7 @@ export function chase(h: { x: number; y: number; z: number }, t: number): Shot {
 }
 /** The same view on a taller or narrower screen: further back, with the machine above the words. */
 export function fit(x: Shot, aspect: number, up = 0.2): Shot {
-  const tall = aspect < 1, k = Math.max(1, (tall ? 1.42 : 1.6) / Math.max(aspect, 0.46)) ** (tall ? 0.52 : 0.8); return { ...x, p: [0, 1, 2].map((i) => Math.max(/* never under the floor */ i === 1 ? 0.7 : -Infinity, x.t[i] + (x.p[i] - x.t[i]) * k * (tall && i === 0 ? 0.6 : 1))) as V3, x: tall ? 0 : x.x, y: tall ? up : x.y };
+  const tall = aspect < 1, k = Math.max(1, (tall ? 1.42 : 1.6) / Math.max(aspect, 0.46)) ** (tall ? 0.52 : 0.8); return { ...x, p: [0, 1, 2].map((i) => Math.max(/* never under the floor */ i === 1 ? 0.7 : -Infinity, x.t[i] + (x.p[i] - x.t[i]) * k * (tall && i === 0 ? 0.6 : 1))) as V3, x: tall && x.x !== TOP_TALL.x ? 0 : x.x, y: tall ? up : x.y };
 }
 
 /**
