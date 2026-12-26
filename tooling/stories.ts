@@ -10,7 +10,7 @@ import { EMAIL_TEXT, SITE } from '../src/config.ts';
  * The format is a small piece of Markdown. "## Heading {scene}" starts a part and says what the building does while it's
  * being read (SCENES in src/page/shots.ts). "[[name]]" puts in stories/parts/name.html. <!-- Notes --> are never published.
  */
-export interface Story { id: string; no: number; title: string; where: string; floor: string; /** what the building does first, if it isn’t just that floor */ scene?: string; back: string; next: string; about: string; alt: string; minutes: number; body: string }
+export interface Story { id: string; no: number; title: string; where: string; floor: string; /** what the building does first, if it isn’t just that floor */ scene?: string; back: string; next: string; /** one more to offer at the end */ also?: string; about: string; alt: string; minutes: number; body: string }
 const ROOT = resolve(import.meta.dirname, '..'), DIR = join(ROOT, 'stories'), PAGE = /[\\/]read[\\/]([a-z0-9-]+)\.html$/;
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const inline = (s: string): string => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
@@ -29,11 +29,11 @@ function parse(file: string): Story {
 const all = (): Story[] => { const list = readdirSync(DIR).filter((f) => f.endsWith('.md')).map(parse).sort((a, b) => a.no - b.no); for (const s of list) if (!list.some((x) => x.id === s.next)) throw new Error(`stories/${s.id}.md: there's no story called "${s.next}" to go on to`); return list; };
 const find = (id: string): Story => { const s = all().find((x) => x.id === id); if (!s) throw new Error(`There's no stories/${id}.md`); return s; };
 const fill = (s: Story, base: string, level: string): string => s.body.replaceAll('%BASE%', base).replaceAll('%H%', level);
-const link = (s: Story): string => `<p class="foot"><a class="more" href="read/${s.id}" data-read="${s.id}">Read the full story: ${esc(s.title)}, ${s.minutes} min</a></p>`;
+const link = (s: Story): string => `<p class="foot"><a class="more" href="read/${s.id}" data-read="${s.id}"><span>Read the full story: </span><b>${esc(s.title)}, ${s.minutes} min</b></a></p>`;
 
 function page(id: string): string {
   const s = find(id), n = find(s.next), url = `${SITE}read/${s.id}`, mail = `mailto:${EMAIL_TEXT}?subject=${encodeURIComponent('Your portfolio')}`;
-  const map: Record<string, string> = { TITLE: esc(s.title), ABOUT: esc(s.about), WHERE: esc(s.where), ALT: esc(s.alt), MIN: String(s.minutes), URL: url, PIC: `${SITE}media/read/${s.id}.jpg`, STILL: `/media/read/${s.id}.jpg`, BACK: `../#${s.back}`, NEXT: n.id, NEXT_TITLE: esc(n.title), NEXT_MIN: String(n.minutes), MAIL: mail, BODY: fill(s, '/', 'h2') };
+  const map: Record<string, string> = { TITLE: esc(s.title), ABOUT: esc(s.about), WHERE: esc(s.where), ALT: esc(s.alt), MIN: String(s.minutes), URL: url, PIC: `${SITE}media/read/${s.id}.jpg`, STILL: `/media/read/${s.id}.jpg`, BACK: `../#${s.back}`, NEXT: n.id, NEXT_TITLE: esc(n.title), NEXT_MIN: String(n.minutes), ALSO: s.also ? `<p><a href="${s.also}">${esc(find(s.also).title)}</a>, ${find(s.also).minutes} min</p>` : '', MAIL: mail, BODY: fill(s, '/', 'h2') };
   return readFileSync(join(DIR, 'page.html'), 'utf8').replace(/\{\{(\w+)\}\}/g, (_, k: string) => { if (!(k in map)) throw new Error(`stories/page.html asks for ${k}`); return map[k]; });
 }
 

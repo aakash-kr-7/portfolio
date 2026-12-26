@@ -7,14 +7,15 @@ import { play } from './play';
 function offline({ glass, isle, grown, calm }: Kit): void {
   const root = $('[data-offline]'), list = $('.queue', root), run = runner(calm), turn = (all: string[]): (() => string) => { let n = 0; return () => all[n++ % all.length]; }; let on = true;
   const task = turn(['Tick off Lab record', 'Tick off Gym', 'Tick off Call Nani']), post = turn(['You felt Riya’s lab photo', 'You felt Kabir’s badminton score', 'You felt Ira’s new poster', 'You felt Dev’s chai rating']);
-  const settle = (li: HTMLElement): void => { li.classList.remove('waiting'); $('small', li).textContent = 'Sent'; };
-  choice(glass, $('.switch', root), (i) => { const was = on; on = i === 0; if (on === was) return; if (!on) { isle.say('offline', 'You’re offline. It’ll send when you’re back.'); return; } const wait = $$('.waiting', root); run(wait.map((li, k) => [k ? 340 : 700, () => settle(li)] as [number, () => void]).concat([[200, () => isle.say('news', wait.length ? `Back online. ${wait.length} sent.` : 'Back online.')]])); });
+  /* back online they go one by one, the oldest first */ const settle = (li: HTMLElement): void => { li.classList.remove('waiting'); $('small', li).textContent = 'Sent'; };
+  choice(glass, $('.switch', root), (i) => { const was = on; on = i === 0; if (on === was) return; if (!on) { isle.say('offline', 'You’re offline. It’ll send when you’re back.'); return; } const wait = $$('.waiting', root).reverse(); run(wait.map((li, k) => [k ? 250 : 500, () => settle(li)] as [number, () => void]).concat([[200, () => isle.say('news', wait.length ? `Back online. ${wait.length} sent.` : 'Back online.')]])); });
   const add = (text: string): void => { const li = el('li', 'waiting'); li.append(el('i'), el('span', '', text), el('small', '', on ? 'Sending' : 'Waiting for signal')); list.prepend(li); while (list.children.length > 4) list.lastElementChild!.remove(); if (on) setTimeout(() => settle(li), calm ? 0 : 520); grown(); };
   $('[data-tick]', root).addEventListener('click', () => add(task())); $('[data-react]', root).addEventListener('click', () => add(post())); add('Your new post');
 }
-/** One privacy switch, and what somebody else's phone gets because of it. */
-function suggest({ glass, grown }: Kit): void {
-  const root = $('[data-suggest]'), seen = $('.seen p', root); choice(glass, $('.switch', root), (i) => { seen.textContent = i ? 'Nothing. The server never sent it.' : 'You might know Aakash'; $('.seen', root).classList.toggle('none', i === 1); grown(); });
+/** One privacy switch, and what somebody else's phone gets because of it. Their side only changes once the choice has been to the server and back. */
+function suggest({ glass, grown, calm }: Kit): void {
+  const root = $('[data-suggest]'), card = $('.seen', root), seen = $('p', card), dot = $('.trip', root), run = runner(calm);
+  choice(glass, $('.switch', root), (i) => { dot.classList.remove('go'); void dot.offsetWidth; dot.classList.add('go'); run([[400, () => { seen.textContent = i ? 'Nothing. The server never sent it.' : 'You might know Aakash'; card.classList.toggle('none', i === 1); grown(); }]]); });
 }
 
 /** The island on the phone and the one by my name say the same thing. */
@@ -24,7 +25,9 @@ function island({ glass, isle, world }: Kit): void {
   for (const b of $$('[data-isle] button')) { glass.add(b); b.addEventListener('click', () => { if (b.dataset.say === 'burst') for (const k of ['news', 'sending', 'undo', 'error'] as const) say(k); else { say(b.dataset.say as keyof typeof LINES); if (b.dataset.say === 'sending') setTimeout(() => say('news'), 1900); } }); }
 }
 
-function look({ glass, world, set }: Kit): void { choice(glass, $('[data-paint]'), (i) => world()?.tower.repaint(i ? 'app' : 'building')); choice(glass, $('[data-dark]'), (i) => { set.dark = i === 1; }); }
+/** Puts the building's own colours back, for when somebody scrolls on. */
+export let unpaint = (): void => {};
+function look({ glass, world, set }: Kit): void { let painted = false; const all = $$('[data-paint] button'); choice(glass, $('[data-paint]'), (i) => { painted = i === 1; world()?.tower.repaint(i ? 'app' : 'building'); }); choice(glass, $('[data-dark]'), (i) => { set.dark = i === 1; }); unpaint = () => { if (painted) all[0].click(); }; }
 
 // ---------------------------------------------------------------- V
 interface Job { t: string; m: number; at?: number; lunch?: boolean; low?: boolean; c: string }
@@ -54,10 +57,15 @@ function feed({ glass, calm, grown }: Kit): void {
   const draw = (mine: boolean): void => { const was = new Map([...rows.values()].map((e) => [e, e.isConnected ? e.getBoundingClientRect().top : null])); list.replaceChildren(...(mine ? rank(posts, 6) : posts.slice(0, 6)).map((p) => rows.get(p)!)); if (!calm) for (const e of list.children as Iterable<HTMLElement>) { const a = was.get(e), b = e.getBoundingClientRect().top; e.animate(a === null ? [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: 'none' }] : [{ translate: `0 ${a! - b}px` }, { translate: 'none' }], { duration: 460, easing: 'cubic-bezier(.23, 1, .32, 1)' }); } grown(); };
   choice(glass, $('.switch', root), (i) => draw(i === 1)); draw(false);
 }
-/** A friend's post goes into your day, and only one line goes back to them. */
-function addToPlan({ isle, world, grown }: Kit): void {
-  const root = $('[data-add]'), both = $('.both', root), go = $<HTMLButtonElement>('button', root), set = (on: boolean): void => { both.classList.toggle('on', on); go.disabled = on; grown(); }; set(false);
-  go.addEventListener('click', () => { set(true); world()?.tower.ring(0.8); isle.say('undo', 'Added to your plan.', 'Undo', () => set(false)); });
+/** A friend's post goes into your day, and only one line goes back to them. Pressing it again takes it back. */
+function addToPlan({ isle, world, grown, calm }: Kit): void {
+  const root = $('[data-add]'), post = $('.friend p', root), [mine, hers] = $$('.both > div', root), go = $('button', root), run = runner(calm); let on = false;
+  const set = (x: boolean): void => {
+    on = x; go.setAttribute('aria-pressed', String(x)); if (!x) { run([]); mine.classList.remove('on'); hers.classList.remove('on'); grown(); return; }
+    /* a copy of the post slides down into your plan, and then the line reaches the other phone */ if (!calm) { const a = post.getBoundingClientRect(), b = mine.getBoundingClientRect(), copy = post.cloneNode(true) as HTMLElement; copy.className = 'copy'; copy.setAttribute('aria-hidden', 'true'); copy.style.width = `${a.width}px`; const r = root.getBoundingClientRect(); copy.style.left = `${a.left - r.left}px`; copy.style.top = `${a.top - r.top}px`; root.append(copy); void copy.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${b.left - a.left + 12}px, ${b.top - a.top + 18}px) scale(.86)`, opacity: 0.2 }], { duration: 420, easing: 'cubic-bezier(.23, 1, .32, 1)' }).finished.then(() => copy.remove(), () => copy.remove()); }
+    run([[320, () => { mine.classList.add('on'); grown(); }], [520, () => { hers.classList.add('on'); world()?.tower.ring(0.8); }]]);
+  };
+  go.addEventListener('click', () => { set(!on); if (on) isle.say('undo', 'Added to your plan.', 'Undo', () => set(false)); });
 }
 
 // ---------------------------------------------------------------- GitHub
@@ -77,8 +85,11 @@ function extras({ glass, calm }: Kit): void {
 function days({ glass, world, grown }: Kit): void {
   const root = $('[data-talk]'), box = $('.days', root); const line = (who: string, text: string, cls: string): HTMLElement => { const p = el('p', cls); p.append(el('b', '', who), text); return p; };
   const draw = (on: boolean): void => { const day = (d: string, tool: string, ...l: HTMLElement[]): HTMLElement => { const e = el('div', 'day'); e.append(el('small', '', `${d}, ${tool}`), ...l); return e; }; box.replaceChildren(day('Monday', 'Claude Code', line('You', 'Let’s stay on one server. The load balancer is $17 a month.', 'me'), line('Claude', 'Makes sense. One server.', '')), day('Thursday', 'ChatGPT', line('You', 'What should I fix next?', 'me'), line('ChatGPT', on ? 'Not the servers. You’re on one on purpose, to save $17 a month. I’d look at the database.' : 'You only have one server! Add a load balancer first.', on ? 'knows' : 'lost'))); const w = world(); if (w) w.tower.meno.memory = on; grown(); };
-  choice(glass, $('.switch', root), (i) => draw(i === 1)); draw(false);
+  const sw = $$('.switch button', root), tip = root.nextElementSibling; let touched = false; root.addEventListener('pointerdown', () => { touched = true; }); root.addEventListener('keydown', () => { touched = true; }); choice(glass, $('.switch', root), (i) => draw(i === 1)); draw(false);
+  /* once, so somebody who only scrolls sees it work */ remember = () => { if (touched) return; touched = true; sw[1].click(); tip?.classList.remove('used'); };
 }
+/** Turns MENO on by itself, unless the reader already has. */
+export let remember = (): void => {};
 /** V says its line in the tower when the section arrives. */
 export let firstAgain = (): void => {};
 export function demos(k: Kit): void { offline(k); suggest(k); island(k); look(k); firstAgain = first(k, $('[data-first]')); plan(k); feed(k); addToPlan(k); pulls(k); extras(k); days(k); stale(k, $('[data-stale]')); }

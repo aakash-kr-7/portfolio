@@ -5,19 +5,19 @@ import { LANDED, Name } from './name';
  * page falls through the full stop. What's behind it is a still of the first view, and the live building takes its place as
  * soon as it stands. Anything the reader does skips to the end.
  */
-/** long enough to read the line, in milliseconds */ const READ = LANDED + 1100, html = document.documentElement;
+/** how long the name stands still, in milliseconds */ const HOLD = 505, clamp = (x: number, most: number): number => Math.min(most, Math.max(0, x)), html = document.documentElement;
 export class Opening {
   /** the letters have landed, so the page can be busy for a moment */ readonly moving: Promise<void>; /** it's over, or never ran */ readonly calm: Promise<void>;
   private cover = document.querySelector<HTMLCanvasElement>('.cover')!; private line = document.querySelector<HTMLElement>('.hello')!; private over = false; private raf = 0; private settle = (): void => {}; private roll = (): void => {};
   constructor(play: boolean, base: string) {
     this.calm = new Promise((r) => { this.settle = r; }); this.moving = new Promise((r) => { this.roll = r; });
-    const room = document.querySelector<HTMLElement>('.room')!, view = new Image(); let there = false; view.onload = () => { there = true; room.style.backgroundImage = `url("${view.src}")`; }; view.src = `${base}media/still/${innerWidth < innerHeight ? 'tall/' : ''}top.webp`;
+    const behind = document.querySelector<HTMLElement>('.view')!, view = new Image(); let there = false; view.onload = () => { there = true; behind.style.backgroundImage = `url("${view.src}")`; }; view.src = `${base}media/still/${innerWidth < innerHeight ? 'tall/' : ''}top.webp`;
     if (!play) { this.end(); return; }
     const skip = (): void => this.end(); for (const t of ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const) addEventListener(t, skip, { once: true, passive: true }); addEventListener('scroll', () => { if (scrollY > 24) skip(); }, { passive: true });
-    const name = new Name(this.cover); let /* its own clock: when the page is busy for a moment, the name waits and nothing is missed */ t = 0, was = performance.now(), open: number | null = null;
+    const name = new Name(this.cover); /* on a slow connection the line has been up for a while already, so everything after it is shorter */ const late = performance.now() - 600, READ = LANDED + HOLD - clamp(late, HOLD), wait = 400 - clamp(late, 400), ahead = clamp(late - HOLD, 620); let /* its own clock: when the page is busy for a moment, the name waits and nothing is missed */ t = clamp(late - 900, 420), was = performance.now(), open: number | null = null;
     const tick = (): void => {
       if (this.over) return; this.raf = requestAnimationFrame(tick); const now = performance.now(); t += Math.min(34, now - was); was = now;
-      if (t > LANDED) this.roll(); if (open === null && t > READ && (there || t > READ + 2500)) { open = t; html.classList.add('inside'); }
+      if (t > LANDED) this.roll(); if (open === null && t > READ && (there || t > READ + wait)) { open = t - ahead; html.classList.add('inside'); }
       if (name.draw(t, open === null ? null : t - open)) this.end(); this.line.style.top = `${name.foot.toFixed(1)}px`;
     }; tick();
   }

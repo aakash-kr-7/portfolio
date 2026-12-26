@@ -85,5 +85,5 @@ export class World {
   private aim(x: number, y: number): void { this.cam.updateMatrixWorld(); this.ray.setFromCamera(new THREE.Vector2(x / this.w * 2 - 1, -(y / this.h) * 2 + 1), this.cam); }
   /** The line from the eye through the pointer. */
   sight(x: number, y: number): THREE.Ray { this.aim(x, y); return this.ray.ray; }
-  pick(x: number, y: number): string | null { this.aim(x, y); const P = this.tower.part; for (const [id, o] of this.tower.books.all) if (this.ray.intersectObject(o, true).length) return `book:${id}`; for (const [n, o] of [['bell', P.bell], ['V', P.V]] as const) if (o && this.ray.intersectObject(o, true).length) return n; if (this.tower.stage.fork) for (const [i, o] of this.tower.fork.halves.entries()) if (this.ray.intersectObject(o).length) return i ? 'b' : 'a'; return null; }
+  pick(x: number, y: number): string | null { this.aim(x, y); const P = this.tower.part; for (const [id, o] of this.tower.books.all) if (o.visible && this.ray.intersectObject(o, true).length) return `book:${id}`; for (const [n, o] of [['bell', P.bell], ['V', P.V]] as const) if (o && this.ray.intersectObject(o, true).length) return n; if (this.tower.stage.fork) for (const [i, o] of this.tower.fork.halves.entries()) if (this.ray.intersectObject(o).length) return i ? 'b' : 'a'; return null; }
 }

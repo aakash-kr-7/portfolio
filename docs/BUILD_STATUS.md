@@ -6,9 +6,9 @@ Version 13, December 26, 2026, on `main` and live at https://aakash-kr-7.github.
 
 The whole app is one building and scrolling takes you down it: the app on the roof, then V, V's tests, people, sign-in, API, encryption, photos, database, GitHub, and AWS holding it all up. MENO is next door, joined to the GitHub floor, because its notes live in the repo.
 
-The first screen is the whole building with what each floor is built with next to it. Four sections have several features: the app (5), V (3), people (3) and MENO (3). With API, database, security, GitHub and AWS that makes 19 screens. Read in order, the headings alone tell the whole story. Each feature gets a screen of scrolling, its own camera and usually its own demo. A glass menu on the right jumps to any of them, and every one has its own address, like `#v-plan`.
+The first screen is the whole building with what each floor is built with next to it. Four sections have several features: the app (5), V (3), people (3) and MENO (2). With API, database, security, GitHub and AWS that makes 18 screens. MENO starts on a page of its own, `#meno-why`: orange like the opening, with a pile of notes that grows as it's scrolled. Read in order, the headings alone tell the whole story. Each feature gets a screen of scrolling, its own camera and usually its own demo. A glass menu on the right jumps to any of them, and every one has its own address, like `#v-plan`.
 
-A feature is always told the same way, in about 65 words: the heading, one or two short sentences, what it's built with (`.stack`), something to press, two to four words that say so (`.tip`), and a link to a story if there is one. Anything longer goes in the story.
+A feature is always told the same way: the heading, one or two short sentences, what it's built with (`.stack`), the notebook that opens its story if there is one, something to press, and two to four words that say so (`.tip`). On a laptop the floor name is 13% down the window and the heading 18%, on every screen, always the same size. If a window is too short, the `.tip` goes first, then the `.stack`, then the demo gets shorter. The heading, the sentences and the notebook never go.
 
 Everything that can be pressed has an arrow on it. An arrow fades once its thing has been used.
 
@@ -16,7 +16,7 @@ Everything that can be pressed has an arrow on it. An arrow fades once its thing
 
 - **The heading says what it does,** in words anyone who knows tech would say out loud. No "Topic: claim" headings.
 - **What it does and what it's built with stay on the page. How and why open.** Nobody should have to click to find out what the tech is.
-- **A link to a story always reads the same:** "Read the full story: ", the title and the minutes. It's made in `link` in `tooling/stories.ts` and in `storyLink` in `src/main.ts`. It goes under the demo.
+- **A link to a story always reads the same:** "Read the full story: ", the title and the minutes. It's made in `link` in `tooling/stories.ts` and in `storyLink` in `src/main.ts`. It looks like a closed notebook and sits right above the demo.
 - **If two things touch, it shows.** A ring, sparks or dust, and a flash that lights the room. See `src/world/fx.ts`. Small hits stay small.
 - **Nothing outside that doesn't mean something.** The hours, the shadow, still water and sky. No scenery.
 - **No sound.** The only sounds are the app's own, in their box in the extras.
@@ -51,6 +51,7 @@ Everything that can be pressed has an arrow on it. An arrow fades once its thing
 | The bad photo coming apart | `src/world/shards.ts` |
 | V in the extras, to poke, throw and shake | `src/page/play.ts` |
 | The opening: the name, drawn from the letters' outlines, and the line under it. It opens onto `media/still/top.webp` | `src/page/name.ts`, `src/page/opening.ts` |
+| The orange page before MENO, and its pile of notes | `#meno-why` in `index.html`, `src/page/pile.ts` |
 | What each floor is built with, on the first screen | `.tech` in `index.html`, placed by `placeRows` in `src/main.ts` |
 | Links, email (opens Gmail) and WhatsApp | `src/config.ts` |
 | The app's controls floating off the phone, and the springs ported from Dart | `src/world/controls.ts`, `src/world/liquid.ts` |
@@ -81,7 +82,8 @@ One file in `stories/` makes both versions. Change it and both change, along wit
 - `[[rules]]` puts in `stories/parts/rules.html`. Its starting state has to make sense with no JavaScript.
 - `<!-- Aakash: … -->` is a note for him and never gets published. **These are the lines only he can write.** Find them with `grep -rn "Aakash:" stories`.
 - `next` is the story after this one, `back` is where "See it in the building" goes, `about` is the search description.
-- To add one: write the file, give another story's `next` its name, put `<!--read name-->` in `index.html`, add a place for its notebook in `src/world/books.ts` and a line in `READ` in `tooling/stills.mjs`.
+- To add one: write the file, give another story's `next` its name, put `<!--read name-->` in `index.html` right after the `.stack`, add a place for its notebook in `src/world/books.ts` (the app, V and People each keep all of theirs in one spot, and only the one for this screen shows) and a line in `READ` in `tooling/stills.mjs`.
+- `also` offers one more story at the end. That's the only way to `took-out`, apart from the People floor's panel.
 - To take one away: delete the file and give its old address a new one in `MOVED` in `tooling/stories.ts`.
 
 On a laptop it's paper on the left with the building moving on the right. On a phone it fills the screen and the building rests. With no 3D or no JavaScript, the link is an ordinary link. Opening one adds a step to the browser's history, so Back closes it and the page is where it was.
@@ -141,7 +143,7 @@ Everything is in the private Asweare repo unless it says otherwise.
 | 3.2 s, 2.6 s, 0.22 s | `P20261224-07-PHONE-CHECK`. The last is the next database size up, which isn't live |
 | Every message has its own key | `messaging-service.ts` derives it from the message's ID |
 | $158 a month for the first version | `P20261214-01-PASS-D-DEPLOY`, an estimate |
-| About $40 a month now | **Worked out for this page, not from a bill.** See below |
+| About $40 a month now | Checked against the real bill on December 26, 2026. See below |
 | Discover: people you know last, then a topic you turned down, shared interest, shared community, everyone else, new before old | `control.discovery_candidates_before_trends` in `202611250008_discover_known_last.sql`. "Not interested" lasts 7 days: `control.discovery_not_interested` |
 | Discover never uses the planner, messages or V | `TETHER_SPEC/03_SOCIAL/Search_and_Discovery.md`, and the function reads none of those tables |
 | Machine learning is next for Discover | His plan, December 26, 2026. **Nothing is built yet**, and the page says so |
@@ -180,14 +182,13 @@ Everything is in the private Asweare repo unless it says otherwise.
 | Servers, logs, secrets, addresses | $92, what's left of $158 | $22: server $8, disk $3, address $4, about $7 for secrets and alarms |
 | Total | $158 | $40 |
 
-Check it against the real bill in AWS Billing, then change the numbers in `index.html` (section `aws` and the hero) and `src/page/floors.ts`.
+**Checked against the real bill on December 26, 2026** (AWS Cost Explorer, before tax and credits). The big setup cost $4.44 to $4.51 on a full day, December 17 to 22, which is about $135 a month, or $160 with 18% tax. The small one cost $1.25 on December 24 and $1.09 on December 25. On those two days the server was free (AWS charged $0 for the t4g.small) and a credit paid for the database. Without them: database about $18 a month, everything else about $24. If the bill changes, change the numbers in `index.html` (section `aws` and the hero) and `src/page/floors.ts`.
 
 ## Not done
 
 1. **Resume.** Put it at `public/resume.pdf` and set `resume` in `src/config.ts`. The links appear by themselves.
 2. **A frame-rate recording of Asweare on a real phone,** so 60 can be a result and not a budget.
-3. **The real AWS bill,** to replace the $40 estimate.
-4. **Real numbers from the admin console.** The picture still uses sample data.
+3. **Real numbers from the admin console.** The picture still uses sample data.
 
 ## Run and deploy
 
@@ -219,6 +220,8 @@ Not registered yet on December 26, 2026. Don't add the `CNAME` file before it is
 
 ## The opening
 
-The name lands, waits long enough for the line to be read, and the page falls through the full stop onto `public/media/still/top.webp` (`tall/top.webp` on a phone). The live building fades in over that picture, so remake it with `node tooling/stills.mjs top` after moving `HERO` in `src/page/shots.ts`. The longer film that used to play here is in the history, at 789e905.
+About four seconds. The name lands, stands still long enough for the line to be read, its letters turn into windows, and the page falls through the full stop onto `public/media/still/top.webp` (`tall/top.webp` on a phone). The live building fades in over that picture. The wide one is 2400 x 1200 on purpose, and `.view` in `main.css` lines it up at 67%, which is `MAP.x` plus a half, so nothing jumps on any screen shape. Remake it with `node tooling/stills.mjs top` after moving `MAP` or `TOP_TALL` in `src/page/shots.ts`. On a slow connection the pauses get shorter: measured at 1.6 Mbit/s, the first screen can be read after about 4 to 4.5 seconds.
 
-The link preview, `public/media/og.jpg`, is the opening at 1200 x 630 while the letters are windows. `?fast` opens the page without it.
+The first screen and the building screen share one camera, `MAP`. The longer film that used to play here is in the history, at 789e905.
+
+The link preview, `public/media/og.jpg`, is the first screen at 1200 x 630: `node tooling/stills.mjs og`. `?fast` opens the page without the opening.

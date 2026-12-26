@@ -6,6 +6,7 @@ floor: live
 scene: feed
 back: people-feed
 next: add-to-plan
+also: took-out
 about: I wrote my own ranking for the feed in PostgreSQL. It doesn’t look at likes, the maths is simple, and it only ever has to look at 25 people.
 alt: The people floor of the building, with a row of phones round a brass bell.
 ---

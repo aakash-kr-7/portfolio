@@ -2,13 +2,14 @@ import '@fontsource-variable/hubot-sans/wdth.css';
 import '@fontsource-variable/geist-mono/wght.css';
 import './styles/main.css';
 import { Chat } from './page/chat';
-import { demos, firstAgain } from './page/demos';
+import { demos, firstAgain, remember, unpaint } from './page/demos';
 import { EMAIL_TEXT, LINKS, mailTo } from './config';
 import { FLOORS_DOWN, RIDE, ROLES, type Role } from './page/floors';
 import { Glass } from './page/glass';
 import { Island } from './page/island';
 import { Opening } from './page/opening';
-import { choice, type Kit } from './page/parts';
+import type { Kit } from './page/parts';
+import { pile } from './page/pile';
 import { BOOKS, bookOf, placeIn, sheet, type Book } from './page/reader';
 import { Tips } from './page/tips';
 import { open, seal, tamper, type Sealed } from './page/seal';
@@ -55,7 +56,7 @@ const roles = $$('[data-role]'), lensT = glass.track($('.lens .switch'), roles);
 const wanted = (roles: Role[]): boolean => lens === 'all' || roles.includes(lens);
 function setLens(l: Lens, tell = true): void {
   lens = l; lensT.go(roles.findIndex((b) => b.dataset.role === l)); for (const b of roles) b.setAttribute('aria-pressed', String(b.dataset.role === l)); for (const { f, li } of labels) li.classList.toggle('dim', !wanted(f.roles));
-  $('[data-role-title]').textContent = ROLES[l].title.replace('Full', 'full'); $('.stackline').textContent = ROLES[l].stack; if (!tell) return; const u = new URL(location.href); if (l === 'all') u.searchParams.delete('role'); else u.searchParams.set('role', l); history.replaceState(null, '', u); $<HTMLBaseElement>('base').href = u.href.split('#')[0];
+  $('.stackline').textContent = ROLES[l].stack; if (!tell) return; const u = new URL(location.href); if (l === 'all') u.searchParams.delete('role'); else u.searchParams.set('role', l); history.replaceState(null, '', u); $<HTMLBaseElement>('base').href = u.href.split('#')[0];
 }
 for (const b of roles) b.addEventListener('click', () => setLens(b.dataset.role as Lens)); lensT.onPick = (i) => setLens(roles[i].dataset.role as Lens); setLens(lens, false);
 
@@ -64,11 +65,11 @@ for (const b of roles) b.addEventListener('click', () => setLens(b.dataset.role 
 interface Open { floor?: Focus; story?: string }
 const spec = $('.spec'), paper = $('.spec-in'), narrow = matchMedia('(max-width: 860px), (max-aspect-ratio: 1/1)'), TITLE = document.title, rest_ = [$('main'), $('.top')];
 let openId: Focus | null = null, story: Book | null = null, from: HTMLElement | null = null, slipAt = 0, place = { scene: '', part: 0, k: 0 }, after: (() => void) | null = null, /** where the page was when something opened over it */ spot = 0, /** starts or stops the machine, depending on what covers it */ rest = (): void => {};
-const nowOpen = (): Open | null => (history.state as { sheet?: Open } | null)?.sheet ?? null, storyLink = (b: Book): HTMLAnchorElement => { const a = el('a', 'more', `Read the full story: ${b.title}, ${b.minutes} min`) as HTMLAnchorElement; a.href = `read/${b.id}`; a.dataset.read = b.id; return a; };
+const nowOpen = (): Open | null => (history.state as { sheet?: Open } | null)?.sheet ?? null, storyLink = (b: Book): HTMLAnchorElement => { const line = `${b.title}, ${b.minutes} min`, side = b.id === 'took-out', a = el('a', side ? 'aside' : 'more', side ? line : '') as HTMLAnchorElement; if (!side) a.append(el('span', '', 'Read the full story: '), el('b', '', line)); a.href = `read/${b.id}`; a.dataset.read = b.id; return a; };
 function fillFloor(id: Focus): void {
   const f = FLOORS_DOWN.find((x) => x.id === id)!; openId = id; story = null; spec.classList.remove('reads', 'coding'); $('.leaf', spec).hidden = true; $('.floor', spec).hidden = false; spec.setAttribute('aria-labelledby', 'spec-h'); $('.floor .where b').textContent = `Floor ${f.no}`; $('.floor .where span').textContent = f.name; $('#spec-h').textContent = f.title;
   $('.shows', spec).replaceChildren(...f.shows.map(([name, note, to]) => { const li = el('li'), a = el('a') as HTMLAnchorElement; a.href = `#${to}`; a.append(el('b', '', name), el('span', '', note)); a.addEventListener('click', (e) => { e.preventDefault(); from = null; closeSheet(() => { history.replaceState(null, '', `#${to}`); goTo(to); }); }); li.append(a); return li; }));
-  const books = BOOKS.filter((b) => b.floor === id), s = f.story; $('.shelf', spec).hidden = !books.length; $('.shelf', spec).replaceChildren(...books.map((b) => { const li = el('li'), a = storyLink(b); glass.add(a); li.append(a); return li; }));
+  const books = BOOKS.filter((b) => b.floor === id), s = f.story; $('.shelf', spec).hidden = !books.length; $('.shelf', spec).replaceChildren(...books.map((b) => { const li = el('li'), a = storyLink(b); li.append(a); return li; }));
   $('.story h3').textContent = s?.title ?? 'Built with'; $('.story dl').replaceChildren(...(s ? [['The problem', s.problem], ['What I did', s.fix], ['The catch', s.cost], ['Now', s.result]] : []).map(([t, d]) => { const w = el('div'); w.append(el('dt', '', t), el('dd', '', d)); return w; }));
   $('.tools', spec).textContent = f.stack; const see = $('.see', spec), box = $('.slip-box', spec); box.replaceChildren(); slip = null; see.hidden = !f.code; see.setAttribute('aria-expanded', 'false'); see.textContent = f.code?.[1] ?? '';
   if (f.code) { const x = el('div', 'slip'); box.append(x); slip = new CodeSlip(x, SLIPS[f.code[0]]); if (facts) slip.facts(facts); slip.at(calm ? 1 : 0); } paper.scrollTop = 0; const tour = tourOf(); $<HTMLButtonElement>('[data-spec="up"]').disabled = tour[0] === id; $<HTMLButtonElement>('[data-spec="down"]').disabled = tour[tour.length - 1] === id;
@@ -93,7 +94,7 @@ paper.addEventListener('scroll', () => { if (story) read_(); }, { passive: true 
 for (const b of $$('[data-spec]')) { let done = 0; b.addEventListener('click', async () => { const k = b.dataset.spec; if (k === 'close') closeSheet(); else if (k === 'copy') { const said = $('.spec-bar [role="status"]'); try { await navigator.clipboard.writeText(location.href); b.textContent = said.textContent = 'Link copied'; } catch { b.textContent = said.textContent = 'Copy it from the address bar'; } clearTimeout(done); done = window.setTimeout(() => { b.textContent = 'Copy link'; said.textContent = ''; }, 1800); } else stepSpec(k === 'up' ? -1 : 1); }); }
 $('.see', spec).addEventListener('click', (e) => { const b = e.currentTarget as HTMLElement, on = spec.classList.toggle('coding'); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Hide the code' : FLOORS_DOWN.find((f) => f.id === openId)?.code?.[1] ?? ''; slipAt = 0; if (on) $('.slip-box').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); });
 // a link to a story is an ordinary link. It only opens here when there's a building to open it over
-document.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest?.<HTMLElement>('a[data-read]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || html.classList.contains('still')) return; e.preventDefault(); openSheet({ story: a.dataset.read! }, a); });
+document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.('.sheet [data-spec="close"]')) { closeSheet(); return; } const a = (e.target as HTMLElement).closest?.<HTMLElement>('a[data-read]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || html.classList.contains('still')) return; e.preventDefault(); openSheet({ story: a.dataset.read! }, a); });
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeSheet(); stopRide(); } if (!openId) return; if (!story && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); stepSpec(e.key === 'ArrowUp' ? -1 : 1); }
   if (e.key === 'Tab') { const all = $$('button, a', spec).filter((b) => b.offsetParent && !b.closest('[aria-hidden="true"]') && !(b as HTMLButtonElement).disabled), first = all[0], last = all[all.length - 1], now = document.activeElement; if (e.shiftKey && now === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && now === last) { e.preventDefault(); first.focus(); } }
@@ -102,7 +103,7 @@ addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------- where we are on the page
 const chapters = $$('[data-ch]').map((e) => ({ el: e, id: e.dataset.ch!, top: 0, h: 1, words: 0.45, flows: $$('.flow', e), at: -1, lift: null as ReturnType<Glass['track']> | null })), solids = $$('.took, .author'), top_ = $('.top'); type Chapter = (typeof chapters)[number]; let vh = innerHeight, heroEnd = 0;
 /** How much of the screen the words take up, from the bottom. On a phone the machine keeps clear of that. */
-const wordsOf = (c: Chapter): void => { const b = c.flows[Math.max(0, c.at)] ?? c.el.querySelector<HTMLElement>('.panel, .map-words'); if (!b) return; const kids = [...b.children].filter((k) => (k as HTMLElement).offsetParent), last = c.id === 'tower' ? $('.labels') : kids[kids.length - 1]; if (kids.length) c.words = clamp((last.getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top + 14) / vh, 0.3, 0.86); };
+const wordsOf = (c: Chapter): void => { const b = c.flows[Math.max(0, c.at)] ?? c.el.querySelector<HTMLElement>('.panel, .map-words'); if (!b) return; const kids = [...b.children].filter((k) => (k as HTMLElement).offsetParent), last = c.id === 'tower' ? $('.labels') : kids[kids.length - 1]; if (!kids.length) return; const own = last.getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; c.words = clamp(((c.flows.length && innerWidth < innerHeight ? (c.flows[c.at]?.id === 'front-glass' ? own : Math.max(own, ...c.flows.map((f) => f.offsetHeight))) : own) + 14) / vh, 0.3, 0.86); };
 const measure = (): void => { vh = innerHeight; heroEnd = ($('.hero-in').getBoundingClientRect().bottom - $('.hero').getBoundingClientRect().top) / vh; for (const c of chapters) { const r = c.el.getBoundingClientRect(); c.top = r.top + scrollY; c.h = r.height; wordsOf(c); } };
 const chapterAt = (y: number): Chapter => { let c = chapters[0]; for (const x of chapters) if (y >= x.top - vh * 0.5) c = x; return c; };
 /** How far through a section we are, from the moment it arrives to the moment it leaves. */
@@ -113,16 +114,17 @@ const flowAt = (c: Chapter, y: number): number => clamp(Math.floor((y - c.top) /
 const keyOf = (c: Chapter, y: number): string => (c.flows.length ? c.flows[flowAt(c, y)].id : c.id);
 for (const c of chapters) if (c.flows.length) { c.el.style.setProperty('--n', String(c.flows.length)); for (const f of c.flows) [...f.children].forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 7)))); const stops = $$<HTMLAnchorElement>('.stops a', c.el), t = c.lift = glass.track($('.stops', c.el), stops); glass.plate($('.lift', c.el)); t.onPick = (i) => goTo(stops[i].hash.slice(1)); }
 /** Brings up the right feature and marks it on the lift. */
-function turn(): void { if (html.classList.contains('still')) return; const y = scrollY; for (const c of chapters) { if (!c.flows.length) continue; const i = flowAt(c, y); if (i === c.at) continue; c.at = i; c.flows.forEach((f, j) => { f.classList.toggle('on', j === i); f.inert = j !== i; }); c.lift!.go(i); $$('.stops a', c.el).forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); /* also when it's off the screen: that's how it's found when someone scrolls back up */ wordsOf(c); } }
+function turn(): void { if (html.classList.contains('still')) return; const y = scrollY; for (const c of chapters) { if (!c.flows.length) continue; const i = flowAt(c, y); if (i === c.at) continue; c.at = i; c.flows.forEach((f, j) => { f.classList.toggle('on', j === i); f.inert = j !== i; }); const stops = $$<HTMLAnchorElement>('.stops a', c.el), n = stops.findIndex((a) => a.hash === `#${c.flows[i].id}`); c.lift!.go(n); stops.forEach((a, j) => { if (j === n) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); /* also when it's off the screen: that's how it's found when someone scrolls back up */ wordsOf(c); } }
 /** Is one of the solid pages covering the middle of the screen? */
 const covering = (at: number): HTMLElement | null => solids.find((s) => { const r = s.getBoundingClientRect(); return r.top < at && r.bottom > at; }) ?? null;
 
 // ---------------------------------------------------------------- the bar at the top: the app's own tab bar, with this page's sections in it
+/* the long name only where there's room for it */ if (innerWidth < 1600) $('.bar a[href="#v"]').textContent = 'V';
 const links = $$<HTMLAnchorElement>('.bar a'), bar = glass.track($('.bar'), links); let bound = '', boundT = 0;
 /** The thumb goes where the page is, or straight to where it's been sent. */
 function follow(): void { const y = scrollY; let i = 0; links.forEach((a, j) => { const e = document.getElementById(a.hash.slice(1))!; if (j && y >= e.getBoundingClientRect().top + y - vh * 0.5) i = j; }); if (bound) { if (links[i].hash === `#${bound}` || performance.now() - boundT > 1600) bound = ''; else return; } if (bar.carried) return; bar.go(i); links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
 /** The browser's own edges, the strip beside the page and the bar above it, take the colour of whatever is on the screen. */
-const EDGE: Record<string, string> = { front: '#7fa9c8', v: '#d3a0ac', people: '#d4b57e', api: '#8dbcab', data: '#d4b57e', security: '#141b33', github: '#8dbcab', aws: '#7fa9c8', meno: '#9aaccb' }, PAPER: Record<string, string> = { contact: '#26301c', extras: '#e9e5fa' }, meta = $<HTMLMetaElement>('meta[name="theme-color"]'); let tint = '';
+const EDGE: Record<string, string> = { front: '#7fa9c8', v: '#d3a0ac', people: '#d4b57e', api: '#8dbcab', data: '#d4b57e', security: '#141b33', github: '#8dbcab', aws: '#7fa9c8', meno: '#9aaccb' }, PAPER: Record<string, string> = { contact: '#26301c', extras: '#e9e5fa', 'meno-why': '#ff5416' }, meta = $<HTMLMetaElement>('meta[name="theme-color"]'); let tint = '';
 function paintEdge(behind = '#8db4d2'): void { const s = covering(vh / 2), c = s ? PAPER[s.id] ?? '#f3f1ea' : behind; if (c === tint) return; tint = c; meta.content = c; html.style.backgroundColor = c; }
 /** Words that scroll up under the bar melt away before they reach it. */
 const melting = $$('.hero-in, .panel, .map-words, .break-in'), masks = new Map<HTMLElement, string>();
@@ -145,9 +147,10 @@ awsB.forEach((b, i) => b.addEventListener('click', () => { awsPicked = true; gro
 void Promise.all([import('./data/schema.json')]).then(([s]) => { const C = ['#7c1f38', '#ff5416', '#1c6b52', '#c2407a', '#2f7fae', '#2b2f3a']; (s.default.groups as Array<[string, number]>).forEach(([name, n], i) => { const li = el('li'), b = el('button') as HTMLButtonElement; b.type = 'button'; b.style.setProperty('--c', C[i]); b.append(el('b', '', String(n)), ` ${name.toLowerCase().replace('ai agent', 'AI agent')}`); b.setAttribute('aria-pressed', 'false'); let stuck = false; b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick = i; }); b.addEventListener('pointerleave', () => { pick = $$('.groups button').findIndex((x) => x.getAttribute('aria-pressed') === 'true'); }); b.addEventListener('click', () => { stuck = b.getAttribute('aria-pressed') !== 'true'; for (const x of $$('.groups button')) x.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-pressed', String(stuck)); pick = stuck ? i : -1; }); li.append(b); $('.groups').append(li); }); measure(); });
 
 // ---------------------------------------------------------------- parts of the page that don't need the machine
+pile($('.notes-page'), calm);
 const chat = new Chat($('.text-v'), glass, calm, () => measure());
 tips.watch();
-glass.plate($('.send > div'), $('.text-v .ask'), $('.name')); glass.extra = (dt) => { const p = isle.step(dt, glass.real && !top_.classList.contains('solid')); return p ? [p] : []; }; glass.add(...$$('.pill, .more, .tries button, .copier, .spec-bar button, .see, .ride-skip'));
+glass.plate($('.send > div'), $('.text-v .ask'), $('.name')); glass.extra = (dt) => { const p = isle.step(dt, glass.real && !top_.classList.contains('solid')); return p ? [p] : []; }; glass.add(...$$('.pill, .tries button, .copier, .spec-bar button, .see, .ride-skip'));
 const films = new IntersectionObserver((es) => { for (const e of es) { const v = e.target as HTMLVideoElement; if (e.isIntersecting && !calm) { v.preload = 'auto'; void v.play().catch(() => {}); } else v.pause(); } }, { rootMargin: '120px' }); for (const v of $$('.phones video')) films.observe(v);
 
 // ---------------------------------------------------------------- the machine
@@ -176,12 +179,12 @@ async function startWorld(): Promise<void> {
   const bare = (t: EventTarget | null): boolean => !(t as HTMLElement).closest?.('a, button, input, p, h1, h2, h3, .took, .why, .receipt, .spec, .lens, .top');
   addEventListener('pointermove', (e) => {
     if (m.controls.held) { m.controls.move(w.sight(e.clientX, e.clientY)); return; } if (e.pointerType !== 'mouse') return; const free = bare(e.target) && !openId && !riding;
-    if (chapter.id === 'tower' && !openId) { const f = free ? floorUnder(e) : null; if (!(e.target as HTMLElement).closest?.('.labels')) point(f); html.classList.toggle('aim', !!f && free); } else { const on = free && !!m.stage.glass && !m.stage.only && m.controls.over(w.sight(e.clientX, e.clientY)); html.classList.toggle('grab', on); html.classList.toggle('aim', !on && free && chapter.id !== 'top' && !!w.pick(e.clientX, e.clientY)); }
+    if ((chapter.id === 'tower' || chapter.id === 'top') && !openId) { const f = free ? floorUnder(e) : null; if (!(e.target as HTMLElement).closest?.('.labels, .tech')) point(f); html.classList.toggle('aim', !!f && free); } else { const on = free && !!m.stage.glass && !m.stage.only && m.controls.over(w.sight(e.clientX, e.clientY)); html.classList.toggle('grab', on); html.classList.toggle('aim', !on && free && !!w.pick(e.clientX, e.clientY)); }
   }, { passive: true });
   html.addEventListener('pointerleave', () => { point(null); html.classList.remove('aim'); });
   addEventListener('pointerdown', (e) => { if (!m.stage.glass || m.stage.only || openId || riding || e.button || !bare(e.target)) return; if (!m.controls.down(w.sight(e.clientX, e.clientY))) return; pins.used('glass'); pins.used('bar'); html.classList.add('grabbing'); getSelection()?.removeAllRanges(); });
   for (const t of ['pointerup', 'pointercancel'] as const) addEventListener(t, () => { if (m.controls.held) { m.controls.up(); html.classList.remove('grabbing'); } }); addEventListener('touchmove', (e) => { if (m.controls.held) e.preventDefault(); }, { passive: false });
-  addEventListener('click', (e) => { if (!bare(e.target) || openId || riding || covering(e.clientY)) return; if (chapter.id === 'tower') { const f = floorUnder(e); if (f) openSheet({ floor: f }, labels.find((l) => l.f.id === f)?.b ?? null); return; } const hit = w.pick(e.clientX, e.clientY); if (hit?.startsWith('book:')) { const id = hit.slice(5); openSheet({ story: id }, $(`main a[data-read="${id}"]`)); } else if (hit) { m.poke(hit); pins.used(hit); } });
+  addEventListener('click', (e) => { if (!bare(e.target) || openId || riding || covering(e.clientY)) return; if (chapter.id === 'tower' || chapter.id === 'top') { const f = floorUnder(e); if (f) openSheet({ floor: f }, labels.find((l) => l.f.id === f)?.b ?? null); return; } const hit = w.pick(e.clientX, e.clientY); if (hit?.startsWith('book:')) { const id = hit.slice(5); openSheet({ story: id }, $(`main a[data-read="${id}"]`)); } else if (hit) { m.poke(hit); pins.used(hit); } });
 
   const spot = new THREE.Vector3(); let attack: Attack | null = null, broke = false, since = 0; const showOf = (): number[] => L.FLOORS.map((id) => { const f = FLOORS_DOWN.find((x) => x.id === id), on = f ? wanted(f.roles) : lens === 'all' || lens === 'ai'; return hover ? (hover === id ? 1 : on ? 0.5 : 0.1) : on ? 1 : 0.14; });
   const labelY = L.FLOORS.slice(0, 11).map((_, i) => L.FLOOR_Y[i] + Math.min(L.FLOOR_H[i], 4.5) / 2);
@@ -194,15 +197,16 @@ async function startWorld(): Promise<void> {
     // a notebook on the floor, for the sections that have a story
     /* in Security the report lies over it */ ...BOOKS.filter((b) => b.id !== 'security').map((b) => ({ id: `book:${b.id}`, text: 'The story', on: [b.back], at: () => m.books.above(b.id, spot), side: 'up' as const })),
   ], w);
-  /** What each floor is built with, next to it. The two that aren't a floor go by MENO's roof and under the ground floor. */
-  const rows = $$('.tech > div').map((e) => ({ e, i: (L.FLOORS as readonly string[]).indexOf(e.dataset.at!) })), tech = $('.tech'), hero = $('.hero');
+  /** What each floor is built with, next to it. Floors 4 to 1 are named on the left, because MENO stands on the right at that height. */
+  const rows = $$('.tech > div').map((e) => ({ e, at: e.dataset.at!, i: (L.FLOORS as readonly string[]).indexOf(e.dataset.at!) })), tech = $('.tech'), hero = $('.hero');
   const placeRows = (): void => {
-    const tall = innerWidth <= 860 || innerWidth <= innerHeight, top = hero.getBoundingClientRect().top; tech.classList.add('pinned');
-    for (const { e, i } of rows) {
-      const at = e.dataset.at, p = w.toPage(i >= 0 && at !== 'meno' ? spot.set(-3.95, labelY[i], 1.6) : at === 'meno' && !tall ? spot.set(13, 13.2, 0) : spot.set(-3.95, at === 'meno' ? -1.7 : tall ? -5.3 : -1.6, 1.6));
-      e.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - top).toFixed(1)}px) ${at === 'meno' && !tall ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)'}`;
+    const tall = innerWidth <= 860 || innerWidth <= innerHeight, on = tall || innerWidth >= 1180, top = hero.getBoundingClientRect().top; tech.classList.toggle('pinned', on); if (!on) return;
+    for (const { e, at, i } of rows) {
+      const left = at !== 'web' && at !== 'meno' && (tall || i < 4), [x, y] = at === 'meno' ? (tall ? [-3.95, -1.7] : [16.2, 13.4]) : at === 'web' ? [tall ? -3.95 : 0, tall ? -5.2 : -3.4] : [left ? -3.95 : 4.15, labelY[i]], p = w.toPage(spot.set(x, y, 1.6)); e.classList.toggle('left', left);
+      e.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - top).toFixed(1)}px) translate(${left || tall ? '-100%' : at === 'web' ? '-50%' : '0'}, -50%)`;
     }
   };
+  for (const { e, at } of rows) { const f = FLOORS_DOWN.find((x) => x.id === at); if (!f) continue; const a = $('a', e); a.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); openSheet({ floor: f.id }, a); }, true); for (const [on, id] of [['pointerenter', f.id], ['pointerleave', null]] as const) e.addEventListener(on, () => point(id)); a.addEventListener('focus', () => point(f.id)); a.addEventListener('blur', () => point(null)); }
   const placeLabels = (): void => { const wide = innerWidth > 860 && innerWidth > innerHeight; list.classList.toggle('pinned', wide); if (!wide) return; for (const { f, li } of labels) { const p = w.toPage(spot.set(-3.95, labelY[L.FLOORS.indexOf(f.id)], 1.6)); li.style.transform = `translate(${(p.x - 14).toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-100%, -50%)`; } };
 
   /** The extra servers leave one after another, in their own time. */
@@ -216,13 +220,13 @@ async function startWorld(): Promise<void> {
   };
 
   const cue = (dt: number): void => {
-    const y = scrollY, asp = innerWidth / innerHeight, tall = asp < 1, was = chapter; chapter = chapterAt(y); turn(); const ch = chapter.id, key = keyOf(chapter, y), k = chapter.flows.length ? clamp((y - chapter.top) / vh - chapter.at) : through(chapter, y), act = S.ACTS[key]; if (key !== read) { read = key; since = 0; /* the dot sits after the planner's title, so that screen is up before the dot is */ if (key === 'front-island') m.controls.onScene('planner'); if (ch !== 'data') pick = -1; if (chapter !== was) kit.set.dark = kit.set.dark && ch === 'front'; } since += dt; follow();
-    let shot: Cue['shot'] = S.HERO, st: Stage = S.stage({}), room = act?.room ?? DAY, night = 0, quick = 3.4, up = clamp(chapter.words * 0.46, 0.12, 0.34), side = 0, right = 0;
+    const y = scrollY, asp = innerWidth / innerHeight, tall = asp < 1, was = chapter; chapter = chapterAt(y); turn(); const ch = chapter.id, key = keyOf(chapter, y), k = chapter.flows.length ? clamp((y - chapter.top) / vh - chapter.at) : through(chapter, y), act = S.ACTS[key]; if (key !== read) { if (read === 'front-look') unpaint(); read = key; since = 0; /* the dot sits after the planner's title, so that screen is up before the dot is */ if (key === 'front-island') m.controls.onScene('planner'); if (ch !== 'data') pick = -1; if (chapter !== was) kit.set.dark = kit.set.dark && ch === 'front'; } since += dt; follow();
+    let shot: Cue['shot'] = S.MAP, st: Stage = S.stage({}), room = act?.room ?? DAY, night = 0, quick = 3.4, up = clamp(chapter.words * 0.46, 0.12, 0.34), side = 0, right = 0;
     if (ch === 'tower') side = tall ? 0 : 0.8;
-    if (ch === 'top') { shot = tall ? S.HERO_TALL : S.HERO; room = '#93c1ec'; quick = 2.6; side = tall ? 0 : 0.8; if (tall) { /* it stands in the space between the words and the bar, however much that is */ const from = clamp(heroEnd - (y - chapter.top) / vh, 0.1, 0.62), room_ = 0.9 - from; up = 0.5 - from - room_ / 2; shot = S.off(shot, clamp(0.62 / room_, 0.8, 2.4)); } }
+    if (ch === 'top') { shot = tall ? S.TOP_TALL : innerWidth < 1180 ? { ...S.MAP, x: 0.38 } : S.MAP; st = S.stage({ show: showOf() }); room = '#93c1ec'; quick = 2.6; side = tall ? 0 : 0.8; if (tall) { /* it stands in the space between the words and the bar, however much that is */ const from = clamp(heroEnd - (y - chapter.top) / vh, 0.1, 0.62), room_ = 0.9 - from; up = 0.53 - from - room_ / 2; shot = S.off(shot, clamp(0.5 / room_, 0.7, 2.4)); } }
     if (ch === 'tower') { shot = tall ? S.MAP_TALL : S.MAP; st = S.stage({ show: showOf() }); room = '#93c1ec'; quick = 2.6; if (tall) { up = clamp(chapter.words * 0.5, 0.16, 0.3); side = 1; } }
     if (act) { const [a, b] = tall && act.tall ? act.tall : [act.a, act.b], e = chapter.flows.length ? clamp(k) : clamp((k - 0.12) / 0.76); shot = S.between(a, b, e * e * (3 - 2 * e)); st = S.stage(act.stage(k)); st.pick = pick; side = 1; if (key === 'front-look' && kit.set.dark) { night = 1; room = NIGHT; }
-      if (key === 'v-talk' && since > 0.9) chat.hello(); if (key === 'v-first' && since > 1.1 && spoke !== key) { spoke = key; firstAgain(); } if (key === 'front-island' && spoke !== key && since > 1.4) { spoke = key; $('[data-isle] button').click(); } if (key.startsWith('front-') && key !== 'front-island' && spoke === 'front-island') spoke = '';
+      if (key === 'v-talk' && since > 0.9) chat.hello(); if (key === 'meno-team' && since > 1.5) remember(); if (key === 'v-first' && since > 1.1 && spoke !== key) { spoke = key; firstAgain(); } if (key === 'front-island' && spoke !== key && since > 1.4) { spoke = key; $('[data-isle] button').click(); } if (key.startsWith('front-') && key !== 'front-island' && spoke === 'front-island') spoke = '';
       if (ch === 'aws') { if (!awsPicked) { const g = k < 0.52 ? 1 : 0; if (g !== grown) { grown = g; bill(g ? 0 : 1); } } st.cloud = strip(grown ? 1 : 0, dt); } }
     if (ch === 'security') { shot = attack ? S.ATTACKS[attack] : S.ATTACKS.server; st = S.stage({ mode: 'break' }); room = NIGHT; night = 1; side = 0.9; up = tall ? -0.03 : 0.02; }
     // between two sections: leave with the message, and ride down with it
@@ -234,9 +238,9 @@ async function startWorld(): Promise<void> {
       if (i !== rideStep) { rideStep = i; ride.classList.remove('new'); void ride.offsetWidth; rideName.textContent = RIDE[i][1]; rideNote.textContent = RIDE[i][2]; ride.classList.add('new'); } if (t > AT.arrive + 0.6 && (rideEnd += dt) > 2.6) stopRide();
     }
     const [h0, h1] = S.DAY[ch] ?? [9, 9]; /* on a phone the machine gets the space between the bar and the words, however small that is: it stands further off and higher up, and keeps its feet */ if (tall && act && !openId && !riding && !away) { const head = chapter.flows.length ? 0.14 : 0.075, room_ = Math.max(0.16, 1 - chapter.words - 0.09 - head); up = 0.5 - head - room_ / 2; shot = S.off(shot, clamp(0.4 / room_, 1, 1.9)); }
-    const seen_ = S.fit(shot, asp, up); if (ch === 'top' && tall && !openId && !riding) seen_.x = 0.33;
-    w.cue = { stage: st, shot: seen_, room, night, quick, hour: hour !== null ? hour : h0 + (h1 - h0) * through(chapter, y) }; w.post.side = side; w.post.right = right; w.post.tall = tall; w.post.edge = tall ? (openId ? 0.64 : clamp(chapter.words + (act && chapter.words < 0.62 ? 0.02 : 0.05))) : ch === 'security' ? 0.27 : openId ? 0.4 : ch === 'tower' ? 0.465 : 0.36;
-    if (ch !== 'security') { broke = false; if (attack) stopAttack(); } else if (!broke && since > 0.7) { broke = true; startAttack('flood'); }
+    w.cue = { stage: st, shot: S.fit(shot, asp, up), room, night, quick, hour: hour !== null ? hour : h0 + (h1 - h0) * through(chapter, y) }; w.post.side = side; w.post.right = right; w.post.tall = tall; w.post.edge = tall ? (openId ? 0.64 : clamp(chapter.words + (act && chapter.words < 0.62 ? 0.02 : 0.05))) : ch === 'security' ? 0.27 : openId ? 0.4 : ch === 'tower' ? 0.465 : 0.36;
+    m.books.show(story ? story.id : BOOKS.find((b) => b.back === key)?.id ?? '', story ? '' : ch);
+    if (ch !== 'security') { broke = false; if (attack) stopAttack(); } else if (!broke && since > 0.7) { broke = true; startAttack('steal'); }
     html.classList.toggle('night', night > 0.5 && !riding && !openId); html.classList.toggle('broken', ch === 'security' && !openId && !riding); html.classList.toggle('mapped', ch === 'tower' && !openId && !riding); if (ch === 'tower' && !openId) placeLabels(); html.classList.toggle('named', ch === 'top' && !openId && !riding); if (ch === 'top' && !openId) placeRows(); pins.step(openId || riding || since < 0.7 || covering(vh * 0.5) || covering(vh * 0.8) ? '' : key);
     glass.dark = html.classList.contains('night'); glass.real = w.quality < 2; html.classList.toggle('lite', w.quality > 1); melt(); w.post.panes = glass.step(dt);
     const filming = st.glass || st.focus === 'phone' || (ch === 'front' && key !== 'front-look' && !openId); if (filming === film.paused) { if (filming) void film.play().catch(() => {}); else film.pause(); }
@@ -268,7 +272,7 @@ $<HTMLFormElement>('.send').addEventListener('submit', (e) => { e.preventDefault
 $('#msg').addEventListener('input', (e) => { if (world) world.tower.message = (e.target as HTMLInputElement).value || DEFAULT; });
 const header = (): void => { top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); } }; addEventListener('scroll', header, { passive: true });
 /** Over a plain page there's no picture to bend, so the glass is drawn the quiet way. */
-glass.over = (e) => !e.closest('.took, .author, .spec, .report, .friend') && !(e.closest('.top') && top_.classList.contains('solid'));
+glass.over = (e) => !e.closest('.took, .author, .spec, .report, .friend, .card') && !(e.closest('.top') && top_.classList.contains('solid'));
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(measure, 120); }); new ResizeObserver(() => measure()).observe(document.body); measure(); header();
 // while the machine rests, the controls keep their own time
 let last = performance.now(); const idle = (t: number): void => { const dt = Math.min(0.03, (t - last) / 1000); last = t; if (!world?.running) { follow(); glass.dark = false; glass.real = false; glass.step(dt); } requestAnimationFrame(idle); }; requestAnimationFrame(idle);
@@ -276,7 +280,7 @@ let last = performance.now(); const idle = (t: number): void => { const dt = Mat
 void setMessage(DEFAULT);
 /** Is there 3D here at all, and is it a small chip inside the processor? Those get smaller textures. */
 const [gl, weak] = ((): [boolean, boolean] => { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); if (!g) return [false, true]; const d = g.getExtension('WEBGL_debug_renderer_info'), name = d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return [true, /U?HD Graphics|SwiftShader|Basic Render/.test(name)]; } catch { return [false, true]; } })();
-const plain = (): void => { html.classList.add('still'); measure(); const room = $('.room'), upright = matchMedia('(max-aspect-ratio: 1/1)'); /* the picture of AWS is the small setup, so the bill beside it is the small one */ grown = 0; awsPicked = true; bill(1); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id, src = `${base}media/still/${upright.matches ? 'tall/' : ''}${n}.webp`; paintEdge(EDGE[n]); if (src === shown) return; shown = src; const i = new Image(); i.onload = () => { if (shown === src) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); upright.addEventListener('change', turn); turn(); };
+const plain = (): void => { html.classList.add('still'); measure(); const room = $('.room'), upright = matchMedia('(max-aspect-ratio: 1/1)'); /* the picture of AWS is the small setup, so the bill beside it is the small one */ grown = 0; awsPicked = true; bill(1); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id, src = `${base}media/still/${upright.matches ? 'tall/' : ''}${n}.webp`; paintEdge(EDGE[n]); if (src === shown) return; shown = src; const i = new Image(); i.onload = () => { if (shown === src) room.style.backgroundPosition = n === 'top' && !upright.matches ? '67% 50%' : ''; if (shown === src) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); upright.addEventListener('change', turn); turn(); };
 /** Data saver or a 2G connection: the still pictures instead of the machine, which is several megabytes. */
 const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection, thin = !!net?.saveData || /2g/.test(net?.effectiveType ?? '');
 const flat = calm || !gl || thin || q.has('still'), opening = new Opening(!flat && html.classList.contains('rolling'), base); if (flat) plain(); else {

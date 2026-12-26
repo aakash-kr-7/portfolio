@@ -15,7 +15,8 @@ export async function sheet(id: string, kit: Kit, email: string): Promise<HTMLEl
   const h = el('h2', '', `${b.title}.`); h.id = 'read-h'; h.tabIndex = -1; const body = el('div', 'body'); body.innerHTML = texts[id];
   const on = el('p'), go = link(n.title, `read/${n.id}`), mail = el('p'), write = link('Email me', email), foot = el('footer', 'onward');
   go.dataset.read = n.id; if (/^https?:/.test(email)) { write.target = '_blank'; write.rel = 'noopener'; }
-  on.append('Next: ', go, `, ${n.minutes} min.`); mail.append('Or tell me what you’re building: ', write, '.'); foot.append(on, mail);
+  const shut = el('button', 'pill', 'Close') as HTMLButtonElement; shut.type = 'button'; shut.dataset.spec = 'close'; kit.glass.add(shut);
+  on.append('Next: ', go, `, ${n.minutes} min.`); mail.append('Or tell me what you’re building: ', write, '.'); foot.append(on); if (b.also) { const also = bookOf(b.also)!, p = el('p'), a = link(also.title, `read/${also.id}`); a.dataset.read = also.id; p.append(a, `, ${also.minutes} min`); foot.append(p); } foot.append(mail, shut);
   e.append(el('p', 'where', `${b.where}. A ${b.minutes} minute read.`), h, pic, body, foot); mount(kit, body); kept.set(id, e); return e;
 }
 
