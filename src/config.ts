@@ -5,7 +5,7 @@
  */
 const EMAIL = 'aakashkumar94303@gmail.com';
 /** Digits only, with the country code, like '91XXXXXXXXXX'. While it's null every WhatsApp link on the page is hidden. */
-const WHATSAPP: string | null = null;
+const WHATSAPP: string | null = '917320048899';
 
 /** Opens a new message to him: Gmail in a tab on a computer, and the phone's own mail app on a phone. */
 export function mailTo(subject = '', body = ''): string {
@@ -16,7 +16,7 @@ export function mailTo(subject = '', body = ''): string {
 
 export const LINKS: Record<string, string | null> = {
   email: mailTo(),
-  whatsapp: WHATSAPP && `https://wa.me/${WHATSAPP}`,
+  whatsapp: WHATSAPP && `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hi Aakash, I saw your portfolio.')}`,
   linkedin: 'https://www.linkedin.com/in/aakash-kumar-978671274',
   github: 'https://github.com/aakash-kr-7',
   asweare: 'https://www.asweare.app',

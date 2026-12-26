@@ -330,7 +330,7 @@
   <div class="panel">
     <p class="where"><b>Floor 1</b> AWS</p>
     <h2 id="aws-h">I learned AWS, saw the bill, and cut it from $158 to $40.</h2>
-    <p class="lead">I’d never deployed anything like this. So I learned it and built it big, designed for 10,000 users. Then I saw what it cost every month for about 50 people.</p>
+    <p class="lead">I’d never deployed anything like this. So I learned it and built it big, designed for 10,000 users. Then I saw what it would cost every month, for a pilot planned for about 50 people.</p>
     <ul class="stack" aria-label="Built with"><li>AWS CDK</li><li>EC2</li><li>ECS</li><li>RDS</li><li>SQS</li><li>CloudFront</li></ul>
     <div class="switch" role="group" aria-label="Compare monthly AWS estimates"><button type="button" data-aws="0" aria-pressed="true">Built big</button><button type="button" data-aws="1" aria-pressed="false">Cut for the pilot</button></div>
     <p class="tip" data-arrow="up">Switch it and watch what goes.</p>
@@ -358,7 +358,7 @@
     </article>
     <article class="bit" data-bit="sounds"><h3>Every sound is made of D and A</h3><p>I wrote them in Python. Two notes that always fit, so sounds can overlap and never clash. These are the app’s real files.</p><div class="chips"><button type="button" data-note="done">Task done</button><button type="button" data-note="reminder">Reminder</button><button type="button" data-note="undo">Undo</button><button type="button" data-note="v_pop">V says hi</button><button type="button" data-note="proud">Proud of you</button><button type="button" data-note="together">New friend</button></div><div class="notes" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="tip" data-arrow="up">Play them on top of each other.</p></article>
     <article class="bit" data-bit="typos"><h3>You can type as badly as you like</h3><p>V fixes the spelling before it reads the time, without asking a model.</p><form class="ask" autocomplete="off"><label class="sr" for="typo">Type badly</label><input id="typo" maxlength="60" value="dentist tmrw, call mum in 20 mintues"></form><p class="says" role="status"></p><p class="tip" data-arrow="up">Type something awful, like “wensday” or “2nite”.</p></article>
-    <article class="bit wide" data-bit="ios"><div><h3>I’m building it for iPhone too</h3><p>Asweare is live on Android, and I’m working on iOS now. Flutter carries most of it over. The native parts I wrote in Kotlin don’t come along, so those get written again in Swift.</p><ul class="stack" aria-label="Built with"><li>Swift</li><li>UIKit</li><li>Flutter</li></ul></div><ol class="steps"><li><b>Shared</b><span>the screens, the glass and the offline queue</span></li><li><b>Started in Swift</b><span>the iPhone share sheet</span></li><li><b>Still to do</b><span>the widget, lock screen buttons and testing on a real iPhone</span></li></ol></article>
+    <article class="bit wide" data-bit="ios"><div><h3>The iPhone app is almost 75% done</h3><p>Flutter carries most of it over from Android. The native parts I wrote in Kotlin don’t come along, so those get written again in Swift.</p><ul class="stack" aria-label="Built with"><li>Swift</li><li>UIKit</li><li>Flutter</li></ul></div><ol class="steps"><li><b>Carried over</b><span>the screens, the glass and the offline queue</span></li><li><b>Written in Swift</b><span>the parts only an iPhone has, like its share sheet</span></li><li><b>Next</b><span>finish it and get it on the App Store</span></li></ol></article>
   </div>
 </section>
 </div>
@@ -368,7 +368,7 @@
   <div class="copy">
     <h2 id="app-h">This is the app I wanted on my phone</h2>
     <div><p class="lead">“Chai at 6?” goes to a friend. “Remind me to leave at 5:30” stays between me and V. That’s Asweare. It’s your day and the people in it, and you decide what to share.</p>
-    <p>It’s in a small Android pilot right now. Download it and request access. I go through every request myself.</p>
+    <p>The website is open, so anyone can download it. Ask for access, and once I approve you, you can start using it.</p>
     <div class="links"><a class="pill" data-link="apk">Get the Android app</a><a data-link="asweare">asweare.app</a></div></div>
   </div>
   <div class="phones">
@@ -379,6 +379,15 @@
     <figure><video src="media/app/notified.mp4" poster="media/app/notified.webp" muted playsinline loop preload="none"></video><figcaption>Reminders and the widget</figcaption></figure>
   </div>
   <p class="fine">I recorded these on Android with sample accounts.</p>
+</section>
+
+<section class="now-at" aria-labelledby="now-h">
+  <figure><img src="media/aakash.webp" width="880" height="1100" loading="lazy" alt="Aakash in a green sweatshirt, green headphones and round glasses."><figcaption>Me. I’m the one who approves you.</figcaption></figure>
+  <div>
+    <h2 id="now-h">About 10 people are using it right now.</h2>
+    <p class="lead">It’s a small pilot, and they’re testing the app for me. Next I want it on the Play Store, and then on the App Store.</p>
+    <dl><div><dt>Android</dt><dd>Live. You can get it from the website today.</dd></div><div><dt>Play Store</dt><dd>We start testing there soon.</dd></div><div><dt>iPhone</dt><dd>Almost 75% done. I’m working towards an App Store release.</dd></div></dl>
+  </div>
 </section>
 
 <section class="console" aria-labelledby="console-h">
@@ -404,7 +413,7 @@
         <p class="lead">That’s MENO. You decide something once, with any of them, and the rest already know.</p>
         <ul class="stack" aria-label="Built with"><li>Python</li><li>MCP</li><li>Markdown</li><li>Git</li></ul>
         <ol class="steps"><li><b>You decide something</b><span>in whichever tool you’re using</span></li><li><b>MENO writes it down</b><span>as a small file in your repo</span></li><li><b>The next one reads it</b><span>before it answers you</span></li></ol>
-        <div class="file-card"><p>.meno/memory/one-server-until-we-need-more-k3f9ab.md</p><h3>One server until we need more</h3><p>The load balancer costs $17 a month and we have about 50 people.</p></div>
+        <div class="file-card"><p>.meno/memory/one-server-until-we-need-more-k3f9ab.md</p><h3>One server until we need more</h3><p>The load balancer costs $17 a month and the pilot is planned for about 50 people.</p></div>
         <p class="tip" data-arrow="right">Follow the orange note. One decides, the next one knows.</p>
         <dl class="eng"><div><dt>No database, no account</dt><dd>It’s a text file next to your code. You can read it, edit it and review it in a pull request.</dd></div><div><dt>Works through MCP</dt><dd>That’s the standard way coding agents plug into tools, so one memory fits all of them.</dd></div></dl>
       </article>
@@ -437,7 +446,7 @@
     <div class="links">
       <a class="pill" data-link="email">Email me</a><a class="pill" data-link="whatsapp">WhatsApp me</a>
     </div>
-    <div class="links"><a data-link="email" data-email-text></a><button class="copier" type="button" data-copy="email"><span>Copy</span><span aria-hidden="true">Copied</span></button><span class="sr" role="status" data-copied></span>
+    <div class="links"><a data-link="whatsapp">+91 73200 48899</a><a data-link="email" data-email-text></a><button class="copier" type="button" data-copy="email"><span>Copy</span><span aria-hidden="true">Copied</span></button><span class="sr" role="status" data-copied></span>
     </div>
     <div class="links"><a data-link="linkedin">LinkedIn</a><a data-link="github">GitHub</a><a data-link="asweare">asweare.app</a><a data-link="resume" download>Resume</a></div>
     <p class="carry" hidden>You sent “<b></b>” through the whole tower. <a>Email it to me</a></p>
