@@ -127,14 +127,14 @@ export class Post {
     u.uN.value = n; u.uK.value = k; u.tC.value = from.texture; u.tS.value = this.soft[0].texture; u.uSize.value.set(this.w, this.h); this.pass(this.lens, to);
   }
 
-  constructor(private r: THREE.WebGLRenderer, samples: number) {
+  constructor(private r: THREE.WebGLRenderer, private samples: number) {
     const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
     this.main = new THREE.WebGLRenderTarget(2, 2, { ...o, samples, depthTexture: new THREE.DepthTexture(2, 2, THREE.UnsignedIntType) }); this.blur = new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false }); this.flat = new THREE.WebGLRenderTarget(2, 2, { ...o, type: THREE.UnsignedByteType, depthBuffer: false });
     this.wall = new THREE.WebGLRenderTarget(2, 2, { ...o }); this.back = new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false }); this.shade = [0, 1].map(() => new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false })) as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
     const flat = (): THREE.WebGLRenderTarget => new THREE.WebGLRenderTarget(2, 2, { ...o, type: THREE.UnsignedByteType, depthBuffer: false }); this.pic = flat(); this.pic2 = flat(); this.soft = [flat(), flat(), flat()];
     for (let i = 0; i < 5; i++) this.mips.push(new THREE.WebGLRenderTarget(2, 2, { ...o, depthBuffer: false }));
   }
-  size(w: number, h: number): void { this.w = w; this.h = h; this.main.setSize(w, h); this.blur.setSize(w, h); this.flat.setSize(w, h); this.wall.setSize(w >> 2, h >> 2); const glassy = this.level < 2; this.pic.setSize(glassy ? w : 2, glassy ? h : 2); this.pic2.setSize(glassy ? w : 2, glassy ? h : 2); this.soft.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); for (const s of this.shade) s.setSize(this.level ? 2 : w >> 1, this.level ? 2 : h >> 1); const g = this.level ? 0.5 : 0.75; this.back.setSize(Math.round(w * g), Math.round(h * g)); let a = w, b = h; for (const m of this.mips) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); m.setSize(a, b); } }
+  size(w: number, h: number): void { this.w = w; this.h = h; { const s = [this.samples, 2, 0, 0][this.level]; if (this.main.samples !== s) { this.main.dispose(); this.main.samples = s; } } this.main.setSize(w, h); this.blur.setSize(w, h); this.flat.setSize(w, h); this.wall.setSize(w >> 2, h >> 2); const glassy = this.level < 2; this.pic.setSize(glassy ? w : 2, glassy ? h : 2); this.pic2.setSize(glassy ? w : 2, glassy ? h : 2); this.soft.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); for (const s of this.shade) s.setSize(this.level ? 2 : w >> 1, this.level ? 2 : h >> 1); const g = this.level ? 0.5 : 0.75; this.back.setSize(Math.round(w * g), Math.round(h * g)); let a = w, b = h; for (const m of this.mips) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); m.setSize(a, b); } }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null, clear = true): void { this.quad.material = m; this.r.setRenderTarget(to); this.r.autoClear = clear; this.quad.render(this.r); this.r.autoClear = true; }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, time: number, dt = 1 / 60): void {
     const { r } = this, flood = this.now[0] + this.now[1] > 0.01 || this.side + this.right > 0;

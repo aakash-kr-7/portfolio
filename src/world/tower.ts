@@ -48,10 +48,10 @@ export class Tower {
   private pocketKind = new Uint8Array(22).fill(1); private pocketSize = new Float32Array(22).fill(1); private lost = new Uint8Array(22); /** what a message sets off on its way, and when */ private marks: Array<{ t: number; go: (k: number) => void }> = []; private prev: number[] = []; private pose3: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 }; private squash = new Spring1(0, 19, 0.32); private wobble = new Spring1(0, 27, 0.16); private rattle = 0; private dim = 0; private shards!: Shards; private slid = 0; private shred = 0; private poured = 0; private queue: number[] = []; private rep = 0; private power: { t: number } | null = null;
   attacking: { a: Attack; t: number; said: number; n: number; did: Set<string> } | null = null;
   onSay: (s: string) => void = () => {};
-  constructor(private low: boolean) {}
+  constructor(private low: boolean, private small = low) {}
 
   async load(base: string, video: THREE.Texture): Promise<void> {
-    const tl = new THREE.TextureLoader(), sfx = this.low ? '_s' : '';
+    const tl = new THREE.TextureLoader(), sfx = this.small ? '_s' : '';
     const map = async (n: string): Promise<THREE.Texture> => { const t = await tl.loadAsync(`${base}world/${n}.webp`); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t; };
     const [g, path, sk, ss, sl, probes, photo, sky] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}world/machine.glb`), fetch(`${base}world/path.json`).then((r) => r.json()) as Promise<PathFile>, map(`set_key${sfx}`), map(`set_sky${sfx}`), map(`set_lamp${sfx}`), this.probes(`${base}world/probes.webp`), tl.loadAsync(`${base}media/photo.webp`), map(`land_sky${sfx}`)]);
     shared.tProbe.value = probes; this.path = path; this.rails = rails(path); this.journey = new Journey(this.rails, path.spots, path.wheel, path.holes[1]);
@@ -117,7 +117,7 @@ export class Tower {
     mark(AT.arrive, (k) => { this.friend.point(0, 0.55, 0.2, at); fx.wave(at, 1.7, 'hot', 3); fx.flash(at, 'hot', 1.2 * k, 0.6); fx.spark(at, Math.round(12 * k), 2.6, 'hot', FRONT); });
   }
   private sign(s: string, w: number, h: number, bg: string, ink: string): THREE.Mesh {
-    const c = document.createElement('canvas'); c.height = 128; c.width = Math.round(128 * w / h); const g = c.getContext('2d')!; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, 128); } g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${bg ? 82 : 92}px "Mona Sans Variable", sans-serif`; const k = Math.min(1, (c.width - 24) / g.measureText(s).width); g.setTransform(k, 0, 0, k, c.width / 2, 66); g.fillText(s, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const c = document.createElement('canvas'); c.height = 128; c.width = Math.round(128 * w / h); const g = c.getContext('2d')!; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, 128); } g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${bg ? 82 : 92}px "Instrument Sans Variable", sans-serif`; const k = Math.min(1, (c.width - 24) / g.measureText(s).width); g.setTransform(k, 0, 0, k, c.width / 2, 66); g.fillText(s, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = printed(t); m.uniforms.uGlow.value = 0.25; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
   }
 
@@ -238,7 +238,7 @@ export class Tower {
   }
   /** The words round the anvil: yours, and then what they turn into. */
   private print(sealed: boolean): void {
-    const text = sealed ? this.cipher || 'kQ3v9xT0pLm2' : this.message || 'Chai at 6?', key = `${sealed}${text}`; if (key === this.bandKey) return; this.bandKey = key; const c = this.bandTex.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = sealed ? '#17181d' : '#ece5d6'; g.fillRect(0, 0, 2048, 72); g.fillStyle = sealed ? '#ffb38f' : '#17181d'; g.font = sealed ? '500 44px "Martian Mono Variable", monospace' : '700 50px "Mona Sans Variable", sans-serif'; g.textBaseline = 'middle'; const gap = sealed ? 30 : 70, w = g.measureText(text).width + gap, n = Math.max(1, Math.round(2048 / w)), pad = 2048 / n; for (let i = 0; i < n; i++) { g.save(); const k = Math.min(1, (pad - gap / 2) / (w - gap)); g.translate(i * pad, 38); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); } this.bandTex.needsUpdate = true;
+    const text = sealed ? this.cipher || 'kQ3v9xT0pLm2' : this.message || 'Chai at 6?', key = `${sealed}${text}`; if (key === this.bandKey) return; this.bandKey = key; const c = this.bandTex.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = sealed ? '#17181d' : '#ece5d6'; g.fillRect(0, 0, 2048, 72); g.fillStyle = sealed ? '#ffb38f' : '#17181d'; g.font = sealed ? '500 44px "Martian Mono Variable", monospace' : '700 50px "Instrument Sans Variable", sans-serif'; g.textBaseline = 'middle'; const gap = sealed ? 30 : 70, w = g.measureText(text).width + gap, n = Math.max(1, Math.round(2048 / w)), pad = 2048 / n; for (let i = 0; i < n; i++) { g.save(); const k = Math.min(1, (pad - gap / 2) / (w - gap)); g.translate(i * pad, 38); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); } this.bandTex.needsUpdate = true;
   }
   private photos(p: number, bad: number, gone: number, shake: number, now: number): void {
     const base = Y.queue, top = base + 0.58, S = 1.22, cx = -1.1, scan = seg(p, 0.32, 0.6), x = p < 0.3 ? -3.0 + (cx + 3.0) * io(p / 0.3) : p < 0.62 ? cx : cx + 1.75 * io(seg(p, 0.62, 0.78)), split = io(seg(p, 0.78, 0.97)), off = 1 - io(seg(p, 0.985, 1));
