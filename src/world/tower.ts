@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Api, Cloud, Evals, Live, Meno, Queues, Rack, Ship, type Kit } from './floors';
 import { Fork } from './fork';
 import { AT, back, clamp, CUP, io, Journey, pulse, R, RS, seg, Trip, type Pose } from './journey';
-import { ballMaterial, DAY_PAINT, dome, enamel, FLOORS, FLOOR_Y, FULL, GLASS, glass, ink, lamp, MAX_BALLS, printed, shared, solid, WALL, Y, type FloorName, type Maps } from './light';
+import { ballMaterial, DAY_PAINT, enamel, FLOORS, FLOOR_Y, FULL, GLASS, glass, ink, lamp, MAX_BALLS, printed, shared, solid, Y, type FloorName, type Maps } from './light';
 import { Books } from './books';
 import { Controls } from './controls';
 import { Fx, FRONT, UP } from './fx';
@@ -39,15 +39,29 @@ interface Free { p: THREE.Vector3; v: THREE.Vector3; r: number; kind: number; li
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q0 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = new THREE.Vector3(), SIGN = new THREE.Color('#ffd9b8'), ZAX = new THREE.Vector3(0, 0, 1), YAX = new THREE.Vector3(0, 1, 0);
 const N = 14, STEP = Math.PI * 2 / N, IDLE = 6, GAP = AT.end / IDLE, MAX = 420, i_ = (f: FloorName): number => FLOORS.indexOf(f);
 
+/**
+ * The marble, the metal and the lettering each arrive as one mesh for both buildings. Cut up by storey, over the same numbers,
+ * a close look at one floor doesn't have to draw the other thirteen.
+ */
+function storeys(m: THREE.Mesh): THREE.Mesh[] {
+  const g = m.geometry, ix = g.index, at = g.getAttribute('position'); if (!ix || ix.count < 9000) return [m]; const y = new Float32Array(at.count), x = new Float32Array(at.count), p = new THREE.Vector3(), cuts = [3.9, 7.4, 12.8, 17, 21, 24.7, 28.4, 32.4, 36.1, 39.8, 99], bins: number[][] = Array.from({ length: 15 }, () => []);
+  for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i); p.applyMatrix4(m.matrixWorld); y[i] = p.y; x[i] = p.x; }
+  for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2), h = (y[a] + y[b] + y[c]) / 3, far = (x[a] + x[b] + x[c]) / 3 > 9.2; bins[far ? 11 + (h < 3.9 ? 0 : h < 7.4 ? 1 : h < 10.9 ? 2 : 3) : cuts.findIndex((q) => h < q)].push(a, b, c); }
+  return bins.filter((b) => b.length).map((b) => {
+    const s = new THREE.BufferGeometry(); for (const [n, q] of Object.entries(g.attributes)) s.setAttribute(n, q); s.setIndex(new THREE.BufferAttribute(at.count > 65535 ? new Uint32Array(b) : new Uint16Array(b), 1));
+    const box = new THREE.Box3(); for (const i of b) box.expandByPoint(p.fromBufferAttribute(at, i)); s.boundingBox = box; s.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(s, m.material); o.name = m.name; o.renderOrder = m.renderOrder; return o;
+  });
+}
+
 export class Tower {
-  /** the sky */ dome!: THREE.Mesh; /** where the pointer is, for V to look at */ readonly gaze = new THREE.Vector2(); /** something heavy just landed: the camera feels it */ thud = 0; private fine!: THREE.BufferGeometry; private rough!: THREE.BufferGeometry;
-  /** everything that comes off a hit: see fx.ts */ readonly fx = new Fx(); private land!: Land; readonly root = new THREE.Group(); readonly clear: THREE.Mesh[] = []; stage: Stage = REST; mode: Mode = 'idle'; message = ''; cipher = ''; operation = '';
+  /** where the pointer is, for V to look at */ readonly gaze = new THREE.Vector2(); /** something heavy just landed: the camera feels it */ thud = 0; private fine!: THREE.BufferGeometry; private rough!: THREE.BufferGeometry;
+  /** everything that comes off a hit: see fx.ts */ readonly fx = new Fx(); land!: Land; readonly root = new THREE.Group(); readonly clear: THREE.Mesh[] = []; stage: Stage = REST; mode: Mode = 'idle'; message = ''; cipher = ''; operation = '';
   part: Record<string, THREE.Object3D> = {}; lamps: Record<string, THREE.ShaderMaterial> = {}; you!: Phone; friend!: Phone; journey!: Journey; rails!: Rails; readonly trip = new Trip(); readonly hero = new THREE.Vector3(0, Y.phone + 2.5, 1);
   private yours = new Chat('you'); private theirs = new Chat('friend'); private path!: PathFile; private pose: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 }; private pose2: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 };
   private balls!: THREE.InstancedMesh; private aKind!: THREE.InstancedBufferAttribute; private n = 0; private near = Array.from({ length: MAX_BALLS }, () => new THREE.Vector4(0, -99, 0, 0)); private nears = 0;
   private shellA!: THREE.Mesh; private shellB!: THREE.Mesh; private capsule = new THREE.Group(); private band!: THREE.Mesh; private bandTex!: THREE.CanvasTexture; private bandKey = ''; private tiles: THREE.Mesh[] = []; private tags: THREE.Mesh[] = []; private drawer = new THREE.Group(); private V = new THREE.Group();
   private safe = new Spring1(0, 5, 0.55); private opened = 0; private chatter = 2.6; private trunk!: Trunk; private day!: Day; private feed!: Feed; private slow!: Slow; private wall!: Endpoints; private letters!: Letters; private query!: Query; private outbox!: Outbox; private traffic!: Traffic; private api!: Api; private evals!: Evals; private queues!: Queues; private live!: Live; private cloud!: Cloud; ship!: Ship; meno!: Meno; private rack!: Rack; fork!: Fork; controls!: Controls; talk!: Talk; private loom!: Loom; private once = false;
-  private free: Free[] = []; private clock = 0; private speed = 1; private was = 0; private swing = 0; private swingV = 0; private hop = 0; private blink = 2; private tray = new Spring1(0, 7, 0.55); private spill = new Spring1(0, 13, 0.32); private buzz = new Spring1(0, 42, 0.12); private lean = new Spring1(0, 9, 0.4); private eyes = new THREE.Vector2(); private valves = [1, 0.3, 0.12]; private fuse = 1; private open = 0; private look = 0; private film = 0;
+  private free: Free[] = []; private clock = 0; private speed = 1; private was = 0; private swing = 0; private swingV = 0; private hop = 0; private blink = 2; private board = new Spring1(1, 6, 1); private tray = new Spring1(0, 7, 0.55); private spill = new Spring1(0, 13, 0.32); private buzz = new Spring1(0, 42, 0.12); private lean = new Spring1(0, 9, 0.4); private eyes = new THREE.Vector2(); private valves = [1, 0.3, 0.12]; private fuse = 1; private open = 0; private look = 0; private film = 0;
   private pocketKind = new Uint8Array(22).fill(1); private pocketSize = new Float32Array(22).fill(1); private lost = new Uint8Array(22); /** what a message sets off on its way, and when */ private marks: Array<{ t: number; go: (k: number) => void }> = []; private prev: number[] = []; private pose3: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 }; private squash = new Spring1(0, 19, 0.32); private wobble = new Spring1(0, 27, 0.16); private rattle = 0; private dim = 0; private shards!: Shards; private slid = 0; private shred = 0; private poured = 0; private queue: number[] = []; private rep = 0; private power: { t: number } | null = null;
   attacking: { a: Attack; t: number; said: number; n: number; did: Set<string> } | null = null;
   onSay: (s: string) => void = () => {};
@@ -60,22 +74,21 @@ export class Tower {
     const [g, path, sk, ss, sl, probes, photo, sky] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}world/machine.glb`), fetch(`${base}world/path.json`).then((r) => r.json()) as Promise<PathFile>, map(`set_key${sfx}`), map(`set_sky${sfx}`), map(`set_lamp${sfx}`), this.probes(`${base}world/probes.webp`), tl.loadAsync(`${base}media/photo.webp`), map(`land_sky${sfx}`)]);
     shared.tProbe.value = probes; this.path = path; this.rails = rails(path); this.journey = new Journey(this.rails, path.spots, path.wheel, path.holes[1]);
     const set: Maps = { key: sk, sky: ss, lamp: sl, scale: path.scale.set }, paint = enamel(set, this.small ? 4 : MAX_BALLS), metal = solid(), tube = glass(0.045, '#f4fbf8');
-    this.dome = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), dome()); /* last, so the sky is only worked out where there's nothing in front of it */ this.dome.renderOrder = 1; this.dome.frustumCulled = false; this.dome.layers.enable(WALL); this.root.add(this.dome);
     const meshes: THREE.Mesh[] = []; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
     for (const m of meshes) {
       const id = m.name || m.parent!.name; m.renderOrder = 0;
       if (id === 'LAND' || id === 'PROPS') continue; if (id === 'SET' || id === 'disc' || id === 'drawer' || id === 'table') m.material = paint; else if (id === 'LABELS') m.material = ink();
-      else if (id.startsWith('lamp_')) m.material = this.lamps[id] = lamp(/valve|fuse/.test(id) ? '#ffa21f' : /pin|eval|gate/.test(id) ? '#ffb03a' : /server|sock|alarm|mcp|check/.test(id) ? '#6dffa8' : id.startsWith('lamp_glow') ? '#ffc98a' : id === 'lamp_scan' ? '#8fffd0' : id === 'lamp_sign' ? '#ff9a6a' : '#ffd9a0', 1);
+      else if (id.startsWith('lamp_')) m.material = this.lamps[id] = lamp(/valve|fuse/.test(id) ? '#ffa21f' : /pin|eval|gate/.test(id) ? '#ffb03a' : /server|sock|alarm|mcp|check/.test(id) ? '#6dffa8' : id.startsWith('lamp_glow') ? '#ffc98a' : id === 'lamp_scan' ? '#8fffd0' : id === 'lamp_sign' || id === 'lamp_name' ? '#ff9a6a' : '#ffd9a0', 1);
       else if (id.startsWith('glass')) { m.material = /valve|fuse/.test(id) ? glass(0.02, '#fff6ea') : id === 'glass_room' ? glass(0, '#eefaf4', 0, 0, true) : id === 'glass_lens' || id === 'glass_mlens' ? glass(0.02, '#ffffff', 0.01, 0.28) : tube; m.renderOrder = 5; this.clear.push(m); }
       else if (id === 'v_body') m.material = solid(6, { gloss: 0.16 }); else if (/^v_(fold|dot)/.test(id)) m.material = solid(7); else if (/^v_eye/.test(id)) m.material = lamp('#fffaf0', 0.26); else if (/^stand/.test(id)) m.material = metal; else if (/^sock/.test(id)) m.material = solid(6, { gloss: 0.06 });
       else m.material = metal;
-      const p = path.pivots[id]; if (!p) { this.root.add(m); m.matrixAutoUpdate = false; m.matrix.copy(m.matrixWorld); continue; }
+      const p = path.pivots[id]; if (!p) { for (const s of storeys(m)) { this.root.add(s); s.matrixAutoUpdate = false; s.matrix.copy(m.matrixWorld); } continue; }
       const grp = this.part[id] = new THREE.Group(); grp.position.set(...p); const w = m.matrixWorld.clone(); m.removeFromParent(); m.matrixAutoUpdate = false;
       if (/^sock/.test(id)) grp.rotation.y = path.spots.sockets[Number(id.slice(4))][3]; grp.updateMatrix(); m.matrix.copy(w).premultiply(m4.copy(grp.matrix).invert()); grp.add(m); this.root.add(grp);
     }
     const gather = (o: THREE.Group, at: THREE.Vector3, re: RegExp): void => { o.position.copy(at); this.root.add(o); for (const [k, c] of Object.entries(this.part)) if (re.test(k)) { c.position.sub(at); o.add(c); } };
     gather(this.V, new THREE.Vector3(-1.95, Y.v + 0.36, 0.55), /^v_/); gather(this.drawer, new THREE.Vector3(), /^(drawer|handle|dl_)/); for (const [k, c] of Object.entries(this.part)) if (/^dl_(?!front)/.test(k)) { this.loads.set(c, c.position.z); /* the names lie flat and are seen from low down, so they're printed tall, like words on a road */ c.scale.z = 1.5; } this.part.V = this.V;
-    const out = (n: string): THREE.Mesh => meshes.find((m) => (m.name || m.parent!.name) === n)!; this.land = new Land(out('LAND'), out('PROPS'), sky, path.scale.land_sky, path.spots.hours); this.root.add(this.land.root, this.fx.root);
+    this.land = new Land(sky, path.scale.land_sky); this.root.add(this.land.root, this.fx.root);
     this.build(photo, video); for (const m of this.clear) m.layers.set(GLASS); this.apply(0.016);
   }
   /** Small pictures of what each floor looks like from the inside, by day and by night. */
@@ -237,8 +250,10 @@ export class Tower {
     else if (A?.a !== 'server') on.forEach((x, i) => { on[i] = x + (FULL[i] * (S.glow?.[i] ?? 1) - x) * Math.min(1, dt * 7); });
     if (A) dead = this.breaking(A, dt); else this.speed = S.dark ? 0 : 1; if (S.dark) dead = 1; this.pour(S.flood, dt);
     sl.uOn.value = dead ? Number(now % 0.7 < 0.35) * 0.8 : 0.6; (sl.uC.value as THREE.Color).set(dead ? '#ff3b30' : '#6dffa8'); for (const k of ['ship', 'live', 'db', 'queue', 'evals', 'v', 'seal', 'api', 'door'] as const) { const n = shared.uNight.value, lit = on[i_(k)] / FULL[i_(k)]; this.lamps[`lamp_${k}`].uniforms.uOn.value = 0.1 + n * 1.1 * on[i_(k)]; /* the strips in the alcoves and the globes: always on, unless that floor has lost its power */ const g = this.lamps[`lamp_glow_${k}`]; if (g) g.uniforms.uOn.value = (0.95 - 0.2 * n) * Math.min(1, lit); }
-    { /* ink by day, because the hour behind it is orange, and lit at night */ const g = shared.uNight.value; (this.lamps.lamp_sign.uniforms.uC.value as THREE.Color).set('#1c1d22').lerp(SIGN, io(seg(g, 0.4, 0.9))); }
-    this.lamps.lamp_sign.uniforms.uOn.value = 0.34 + shared.uNight.value * 0.5 * (mode === 'break' ? 0.15 : clamp(on[11] * 2.4)) * (Math.sin(now * 47) > -0.98 ? 1 : 0.6);
+    // the two names: ink by day and lit at night, with a tube that isn't quite well
+    { const g = shared.uNight.value; for (const [n, up] of [['lamp_sign', clamp(on[11] * 2.4)], ['lamp_name', clamp(on[10])]] as const) { const q = this.lamps[n].uniforms; (q.uC.value as THREE.Color).set('#1c1d22').lerp(SIGN, io(seg(g, 0.4, 0.9))); q.uOn.value = 0.34 + g * 0.5 * (mode === 'break' && n === 'lamp_sign' ? 0.15 : up) * (n === 'lamp_name' || Math.sin(now * 47) > -0.98 ? 1 : 0.6); }
+      /* its frame goes down with it */ const up = shared.uSign.value = this.board.to(S.glass || F === 'phone' ? 0 : 1, dt), name = this.part.lamp_name; name.visible = up > 0.72; name.position.y = this.path.pivots.lamp_name[1] - (1 - up) * 5;
+      /* the lights along the way in, and MENO's own */ this.lamps.lamp_glow_way.uniforms.uOn.value = 0.55 + 0.4 * g; for (const k of ['m0', 'm1', 'm2']) this.lamps[`lamp_glow_${k}`].uniforms.uOn.value = (0.95 - 0.2 * g) * Math.min(1, on[11] / FULL[11]); }
     if (this.dim > 0) { this.dim = Math.max(0, this.dim - dt * 0.5); on[i_('v')] *= 1 - 0.85 * clamp(this.dim * 3); }
     this.loose(dt); fx.step(dt); this.balls.count = this.n; this.balls.instanceMatrix.needsUpdate = true; this.aKind.needsUpdate = true; const u = shared.uBalls.value; for (let i = 0; i < MAX_BALLS; i++) { if (i < this.nears) u[i].copy(this.near[i]); else u[i].set(0, -99, 0, 0); } this.was = tau;
   }

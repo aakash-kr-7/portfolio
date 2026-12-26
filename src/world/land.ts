@@ -1,97 +1,98 @@
 import * as THREE from 'three';
 import { ENV, paintable, shared, WALL } from './light';
+import { DIM, ITEMS, Shade } from './shade';
 
 /**
- * The building stands in the middle of a sundial, and it's the hand. Twelve hours stand along the back of a round stone
- * floor, and the shadow points at the one the page has reached: morning at the top, 6 in the evening at the end. The app
- * plans a day, so the page is one.
+ * The building stands on a polished floor that curves up into one long wall, the way things are photographed. The light
+ * comes from the front left, so its shadow runs back along the floor and up the wall, and there it's a phone: see shade.ts.
  *
- * The shadow isn't drawn from a shadow map. The building is close enough to a box, with a box for each phone on top, so
- * where the shadow falls is a few lines of arithmetic. It's sharp at its foot and soft at its tip, like a real one.
+ * None of it is a shadow map. The floor, the curve and the wall are treated as one strip of paper, x across and s from
+ * the front to the top, and every shadow is a shape drawn on that paper: sharp at its foot and softer the further it gets.
  */
-export const HOURS = { first: 7, last: 18, step: 11.5 * Math.PI / 180 };
-const RISE = 38 * Math.PI / 180;
-/** Points the sun so the shadow falls on an hour. */
-export function sunAt(hour: number): void { const a = (hour - 12) * HOURS.step, c = Math.cos(RISE); shared.uHour.value = hour; shared.uSun.value.set(-Math.sin(a) * c, Math.sin(RISE), Math.cos(a) * c); }
+const BACK = 36, BEND = 13, FLOOR = -0.86, FOLD = BACK - BEND, UP = FOLD + BEND * Math.PI / 2;
+/** Where the shadows stand on the wall: the middle, how high up the paper, and half their size. */
+export const PHONE = { x: 26, s: 38.5, w: 10.4, h: 21.2 }, NOTE = { x: 44.5, s: 41.8, w: 4.9, h: 6.6 }, /** the same note, larger and closer, while MENO is what's being read */ NEAR = { x: 36.5, s: 30, w: 7.6, h: 10.2 };
 
 const COMMON = /* glsl */ `
-  uniform vec3 uSun; uniform float uHour; const float FLOOR = -0.86;
-  /** How much of one box is in the way, looking from p towards the sun. mid and half are from above, top is how high it goes. */
-  float blocked(vec3 p, vec2 mid, vec2 half_, float low, float top, float soft) {
-    vec2 l = normalize(uSun.xz), q = p.xz - mid; float rise = uSun.y / length(uSun.xz), s = -dot(q, l), d = abs(q.x * l.y - q.y * l.x), wide = abs(half_.x * l.y) + abs(half_.y * l.x), h = p.y + s * rise, w = 0.10 + max(s, 0.0) * soft;
-    return smoothstep(wide + w, wide - w, d) * smoothstep(top + w, top - w, h) * smoothstep(low - w, low + w, h) * smoothstep(0.0, 0.6, s);
-  }
-  float sunlit(vec3 p) {
-    float a = blocked(p, vec2(0.0), vec2(3.7, 2.15), -9.0, 40.1, 0.022); a = max(a, blocked(p, vec2(-1.75, -0.45), vec2(1.0, 0.12), 40.0, 44.6, 0.016)); a = max(a, blocked(p, vec2(1.55, -0.45), vec2(1.0, 0.12), 40.0, 44.6, 0.016));
-    a = max(a, blocked(p, vec2(13.0, 0.0), vec2(2.5, 1.75), -9.0, 11.0, 0.022)); return 1.0 - a;
-  }
-  vec3 daylight(vec3 a, float sun, float sky, vec3 p) {
-    float near = length(p - vec3(5.0, 6.0, 1.0)); vec3 day = a * (uKeyCol * sun * uW.x * 2.05 + uSkyCol * sky * uW.y * 1.02);
-    return day + a * uNight * (vec3(0.05, 0.075, 0.15) * (0.45 + 0.55 * sun) * sky + uLampCol * uW.z * 0.075 * sky / (1.0 + near * near * 0.006));
-  }
-  /** The air between here and there takes the colour of the section you're reading. */
-  vec3 air(vec3 c, vec3 p, float thick) {
-    vec3 d = p - cameraPosition; float far = length(d); d /= far; vec3 mood = uRoom / max(dot(uRoom, vec3(0.3, 0.59, 0.11)), 0.02);
-    c *= mix(vec3(1.0), mood, 0.42); float k = 1.0 - exp(-pow(max(far - 40.0, 0.0) * thick, 1.2)); return mix(c, room(vec3(d.x, 0.03, d.z)), min(k, 1.0));
-  }`;
-const PLAIN = 'varying vec2 vUv; varying vec3 vP, vN; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }';
+  uniform vec4 uPhone, uNote; uniform float uSoft;
+  float box(vec2 p, vec2 b, float r) { r = min(r, min(b.x, b.y)); vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r; }
+  float ink(float d, float w) { return smoothstep(w, -w, d); }
+  /** How far along the paper a point is. */
+  float along(vec3 p) { if (p.y > ${(FLOOR + BEND).toFixed(3)}) return ${UP.toFixed(4)} + p.y - ${(FLOOR + BEND).toFixed(3)}; if (-p.z < ${FOLD.toFixed(1)}) return -p.z; return ${FOLD.toFixed(1)} + ${BEND.toFixed(1)} * atan(-p.z - ${FOLD.toFixed(1)}, ${(FLOOR + BEND).toFixed(3)} - p.y); }
+  /** The part of a shadow on the floor: it leaves the foot of the building and widens on its way to the wall. */
+  float trail(vec2 q, float x0, float w0, float s0, vec4 to) { float k = (q.y - s0) / (to.y - s0), c = mix(x0, to.x, k), w = mix(w0, to.z * 0.80, k * k * (3.0 - 2.0 * k)), soft = 0.12 + max(k, 0.0) * 1.1; return smoothstep(w + soft, w - soft, abs(q.x - c)) * smoothstep(-0.4, 0.4, q.y - s0) * smoothstep(to.y + 2.2, to.y + 0.8, q.y); }
+  vec3 sunny(vec3 a, float sun, float sky) { return a * (uKeyCol * sun * uW.x * 2.05 + uSkyCol * sky * uW.y * 1.02); }`;
 
-/** The outlines of the hours, side by side, for the shadows they throw. */
-function outlines(): THREE.CanvasTexture {
-  const c = document.createElement('canvas'), S = 128, g = c.getContext('2d')!; c.width = S * 12; c.height = S; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, S); g.fillStyle = '#fff'; g.font = '680 100px "Hubot Sans Variable", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  for (let i = 0; i < 12; i++) { const s = String((i + 6) % 12 + 1), m = g.measureText(s), w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, pad = 14, k = S - pad * 2; g.save(); g.translate(i * S + pad, S - pad); g.scale(k / w, k / h); g.fillText(s, m.actualBoundingBoxLeft, -m.actualBoundingBoxDescent); g.restore(); }
-  const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.NoColorSpace; return t;
-}
-
-function stone(sky: THREE.Texture, scale: number, hours: Hour[]): THREE.ShaderMaterial {
-  return paintable({ uniforms: { ...shared, tSky: { value: sky }, uLand: { value: scale }, tHour: { value: outlines() }, uAt: { value: hours.map(([x, y, turn, w]) => new THREE.Vector4(x, -y, turn, w)) }, uTall: { value: hours[0][4] } }, vertexShader: PLAIN,
-    fragmentShader: /* glsl */ `${ENV}${COMMON} varying vec2 vUv; varying vec3 vP, vN; uniform sampler2D tSky, tHour; uniform float uLand, uTall; uniform vec4 uAt[12];
-    float line(float d, float w) { float f = fwidth(d); return (1.0 - smoothstep(w - f, w + f, abs(d))) * min(1.0, w * 2.2 / max(f, 1e-4)); }
+function paper(shade: Shade, sky: THREE.Texture, scale: number): THREE.ShaderMaterial {
+  return paintable({ uniforms: { ...shared, uPhone: { value: new THREE.Vector4() }, uNote: { value: new THREE.Vector4() }, uSoft: { value: 1 }, uA: { value: shade.a }, uB: { value: shade.b }, uWake: { value: 1 }, uWrite: { value: 0 }, uPage: { value: 0 }, uBig: { value: 1 }, tSky: { value: sky }, uLand: { value: scale } }, side: THREE.DoubleSide,
+    vertexShader: 'varying vec3 vP, vN; void main() { vP = position; vN = vec3(0.0, 1.0, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */ `${ENV}${COMMON} varying vec3 vP, vN; uniform sampler2D tSky; uniform vec4 uA[${ITEMS}], uB[${ITEMS}]; uniform float uWake, uWrite, uPage, uBig, uLand;
+    float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + 1.0), f.x), f.y); }
+    /** The colours of a building as the floor sees them: a band of its room for every storey, and marble between them. */
+    vec3 bands(float y, int kind, float blur) {
+      if (kind == 1) { float k = (y - 0.5) / 3.5, i = clamp(floor(k), 0.0, 2.0); vec3 c = i < 0.5 ? uPal[1] : i < 1.5 ? uPal[0] : uPal[9]; return mix(c * 0.62, uPal[0] * 0.95, smoothstep(0.10 + blur, 0.02, abs(fract(k + 0.04) - 0.04))); }
+      int f = 0; for (int i = 1; i < 11; i++) if (y > uFloorY[i] - 0.3) f = i; int id = f == 0 ? 8 : f == 1 || f == 3 ? 3 : f == 2 ? 5 : f == 4 || f == 7 ? 2 : f == 5 ? 9 : f == 6 || f == 8 ? 1 : f == 9 ? 4 : 6;
+      float edge = smoothstep(0.42 + blur, 0.1, abs(y - uFloorY[f] + 0.14)); return mix(mix(uPal[0] * 0.5, mix(uPal[id] * 0.62, uPal[0] * 0.95, edge), uShow[f]), uPal[0] * 0.55, min(blur * 0.5, 0.6));
+    }
+    float side_(vec3 p, vec3 r, vec3 b, out vec3 hit) { float t = (b.y - p.z) / r.z; hit = p + r * t; if (t < 0.0) return 0.0; float w = 0.03 + t * 0.045; return smoothstep(b.x * 0.0 + b.z + w, b.z - w, abs(hit.x - b.x)); }
     void main() {
-      vec3 v = normalize(cameraPosition - vP); vec2 q = vP.xz; float r = length(q), sky = texture2D(tSky, vUv).r, a = atan(q.x, -q.y); sky *= sky * uLand;
-      // broad slabs in rings, quiet enough that the hours are what you see
-      float ring = floor(r / 6.2), n = 8.0 * (ring + 1.0), turn = a / 6.2831853 + ring * 0.137, slab_ = floor(turn * n), s = fract(turn * n), joint = max(line(min(s, 1.0 - s) * 6.2831853 * r / n, 0.03), line(r - 6.2 * floor(r / 6.2 + 0.5), 0.03)), shade = fract(sin(ring * 91.7 + slab_ * 47.3) * 4375.85);
-      vec3 c = uPal[0] * mix(vec3(0.845, 0.84, 0.825), vec3(0.905, 0.90, 0.885), shade); c *= 1.0 - 0.22 * joint;
-      // a line of brass for every hour, a short one for every half
-      float at = a / ${HOURS.step.toFixed(6)} + 5.0, h = floor(at + 0.5), off = (at - h) * ${HOURS.step.toFixed(6)} * r, on = step(-0.5, h) * step(h, 11.5), hot = on * exp(-pow((h + 7.0 - uHour) * 2.4, 2.0)) * (1.0 - smoothstep(0.4, 0.9, uNight)), brass = on * line(off, 0.075) * step(17.0, r) * step(r, 44.4);
-      float half_ = floor(at) + 0.5; brass = max(brass, step(0.0, half_) * step(half_, 11.0) * line((at - half_) * ${HOURS.step.toFixed(6)} * r, 0.05) * step(41.6, r) * step(r, 44.4)); brass = max(brass, max(line(r - 44.5, 0.09), line(r - 57.6, 0.09))); brass = max(brass, line(r - 17.0, 0.09)); c = mix(c, BRASS * 0.66, brass);
-      float sun = sunlit(vP);
-      if (r > 40.0) for (int i = 0; i < 12; i++) { vec4 o = uAt[i]; vec2 t = vec2(cos(o.z), -sin(o.z)), f = vec2(sin(o.z), cos(o.z)); float g = dot(uSun.xz, f), k = dot(o.xy - q, f) / g; if (k <= 0.0) continue; vec3 p = vP + uSun * k; float u = dot(p.xz - o.xy, t) / o.w, y = (p.y - FLOOR) / uTall; if (abs(u) > 1.06 || y > 1.06) continue; sun *= 1.0 - textureLod(tHour, vec2((float(i) + 0.109 + (u * 0.5 + 0.5) * 0.782) / 12.0, 0.109 + y * 0.782), 0.5 + k * 0.16).r; }
-      c = daylight(c, sun * 0.92, sky, vP) + room(reflect(-v, vec3(0.0, 1.0, 0.0))) * coat(v.y, 0.03) * 0.7 * sky; c = mix(c, uHot * (0.75 + 0.5 * uNight), hot * brass * step(17.2, r) * step(r, 44.2)); gl_FragColor = vec4(min(air(c, vP, 0.0024), vec3(9.0)), 1.0);
+      vec3 e = vP - cameraPosition; float far = length(e); vec3 v = -e / far; float s = along(vP); vec2 q = vec2(vP.x, s); float soft = uSoft;
+      // the paper: plaster on the wall, polished stone on the floor
+      float up = smoothstep(${(FOLD - 7).toFixed(1)}, ${(UP - 4).toFixed(1)}, s), fine = clamp(1.4 - far * 0.012, 0.0, 1.0), grain = 0.0; if (fine > 0.0) grain = ((vn(q * 0.9) - 0.5) + (vn(q * 5.0) - 0.5)) * 0.022 * fine; vec3 mood = uRoom / max(dot(uRoom, vec3(0.3, 0.59, 0.11)), 0.02), a;
+      // a big soft light on the wall behind the building, and the room getting darker away from it
+      vec2 g = (q - vec2(15.0, 44.0)) / vec2(56.0, 50.0); float pool = exp(-dot(g, g)), sun = 0.46 + 0.80 * pool, open = 1.0; a = mix(uRoom * 0.98, vec3(0.93, 0.90, 0.85), 0.16 + 0.50 * pool) * (0.96 + grain);
+      if (abs(vP.x) < 56.0 && s < 30.0 && vP.z < 56.0) { float r = length(vP.xz), k = r / (r + 30.0) * 0.5 / (62.0 / 92.0) * 0.99; vec2 u = vec2(0.5) + vP.xz / max(r, 1e-4) * k; float o = texture2D(tSky, u).r; o *= o * uLand; open = mix(o, 1.0, smoothstep(24.0, 56.0, r)); }
+      open *= 0.90 + 0.10 * smoothstep(0.0, 16.0, abs(s - ${((FOLD + UP) / 2).toFixed(2)}));   // a little less of the room gets into the curve
+      // the shadow
+      float dark = 0.0, light = 0.0, hot = 0.0, inside = 0.0; if (s > 1.5 && s < uPhone.y + 3.0) dark = trail(q, 0.0, 3.5, 2.1, uPhone) * uBig;
+      if (uBig > 0.01 && abs(q.x - uPhone.x) < uPhone.z + 3.0 && s > uPhone.y - 3.0) { vec2 p = q - vec2(uPhone.x, uPhone.y + uPhone.w); float rise = clamp((p.y + uPhone.w) / (uPhone.w * 2.0), 0.0, 1.0), w = (0.16 + 0.34 * rise) * soft, body = box(p, uPhone.zw, 3.0);
+        if (body < 3.0) {
+          float on = ink(body, w); dark = max(dark, on * uBig); vec2 in_ = uPhone.zw - 0.62; float glass = ink(box(p, in_, 2.45), w); inside = glass * uBig;
+          vec2 u = vec2(p.x + in_.x, in_.y - p.y) * 50.0 / in_.x; float one = in_.x / 50.0, wake = uWake; light = ${DIM.toFixed(2)} * mix(0.55, 1.0, wake);
+          if (glass > 0.0) for (int i = 0; i < ${ITEMS}; i++) { vec4 A = uA[i], B = uB[i]; if (A.z * A.w < 0.02) continue; float k = ink(box(u - A.xy, A.zw, B.x) * one, w * 0.62) * wake * smoothstep(0.0, 1.5, min(A.z, A.w)); light = mix(light, B.y, k); hot = mix(hot, B.z, k); }
+          light *= glass; hot *= glass;
+        } }
+      // the note next door, with a corner folded over
+      float page = 0.0, lines = 0.0, spark = 0.0; if (uPage > 0.01 && abs(q.x - uNote.x) < uNote.z + 2.0 && abs(s - uNote.y - uNote.w) < uNote.w + 2.0) { vec2 p = q - vec2(uNote.x, uNote.y + uNote.w); float w = (0.14 + 0.10 * clamp(p.y / uNote.w * 0.5 + 0.5, 0.0, 1.0)) * soft, d = max(box(p, uNote.zw, 0.7), (p.x + p.y - (uNote.z + uNote.w - 2.5)) * 0.7071); page = ink(d, w);
+        for (int i = 0; i < 6; i++) { float y = uNote.w - 2.9 - float(i) * 1.62, full = i == 0 ? 0.56 : i == 3 ? 0.74 : i == 5 ? 0.42 : 0.96, go = clamp(uWrite - float(i), 0.0, 1.0) * full, half_ = (uNote.z - 1.1) * go; if (go < 0.01) continue; float k = ink(box(p - vec2(-uNote.z + 1.1 + half_, y), vec2(half_, i == 0 ? 0.42 : 0.28), 0.28), w * 0.6); lines = max(lines, k); spark = max(spark, i == 3 ? k : 0.0); }
+        float fold = max(max(uNote.z - 2.35 - p.x, uNote.w - 2.35 - p.y), (p.x + p.y - (uNote.z + uNote.w - 2.5)) * 0.7071); lines = max(lines, ink(fold, w * 0.6) * 0.55); }
+      float dark2 = page * uPage; if (s > 1.0 && s < uNote.y + 3.0) dark2 = max(dark2, trail(q, 13.0, 2.4, 1.7, uNote) * uPage);
+      float through = mix(1.0, light, dark); through = min(through, mix(1.0, lines, dark2)); hot = max(hot, spark * uPage);
+      float held = max(dark, dark2) * (1.0 - through); vec3 beam = mix(a, uHot * 1.34, hot * 0.97), c = beam * uKeyCol * sun * through * uW.x * 2.05 + mix(a, uHot * 0.8, hot * 0.9) * mix(uSkyCol, mix(vec3(0.62, 0.74, 1.0), mood, 0.45), held * 0.75) * open * uW.y * 1.02 * mix(1.0, 0.86, held);
+      c = mix(c, c * mood, 0.22 * (1.0 - hot));
+      // at night the light is out, and what's left is the phone, shining
+      float glow = uNight * (inside * (0.10 + 0.9 * light * light) + lines * page * uPage * 0.7); c += a * uNight * (vec3(0.032, 0.05, 0.11) * (0.30 + 0.70 * pool) * open + mix(vec3(0.42, 0.55, 0.95), uHot * 1.3, hot) * glow * 0.55);
+      // what the lamps in the building throw on the floor round it
+      { vec2 d = vP.xz - vec2(4.0, 0.0); c += a * uLampCol * uW.z * open * (0.012 + 0.10 * uNight) / (1.0 + dot(d, d) * 0.010) * (1.0 - up); }
+      // the floor is polished: the buildings stand in it upside down, sharp where they touch it and lost a few storeys down
+      float flat_ = 1.0 - smoothstep(0.0, 6.0, s - ${(FOLD - 6).toFixed(1)}); if (flat_ > 0.0 && vP.z > -3.0 && vP.x > -14.0 && vP.x < 26.0) {
+        vec3 r = vec3(-v.x, v.y, -v.z), hit; float f = 0.10 + 0.70 * pow(1.0 - v.y, 5.0); vec3 m = vec3(0.0); float cover = 0.0;
+        if (r.z < -0.01) { float k = side_(vP, r, vec3(0.0, 2.15, 3.7), hit); if (k > 0.0) { float t = length(hit - vP), z = k * smoothstep(-0.2, 0.3, hit.y) * smoothstep(40.6, 39.5, hit.y); m = bands(hit.y, 0, t * 0.05); cover = z * exp(-hit.y * 0.055); }
+          k = side_(vP, r, vec3(13.0, 1.75, 2.5), hit); if (k * exp(-hit.y * 0.055) > cover && hit.y < 11.4) { m = bands(hit.y, 1, length(hit - vP) * 0.05); cover = k * smoothstep(-0.2, 0.3, hit.y) * smoothstep(11.4, 10.6, hit.y) * exp(-hit.y * 0.055); } }
+        m *= uKeyCol * uW.x * 1.5 + uW.y * 0.7 + uLampCol * uNight * 0.55; c = mix(c, m, cover * f * 1.25 * flat_ * (0.5 + 0.5 * open)); }
+      // far off to the sides it all runs into the colour of the section
+      float off = smoothstep(60.0, 190.0, abs(vP.x)) + smoothstep(80.0, 220.0, vP.y); c = mix(c, uRoom * (uW.x * 1.9 + uW.y * 0.74) * 0.86, min(off, 1.0) * 0.8);
+      gl_FragColor = vec4(min(c, vec3(9.0)), 1.0);
     }` });
 }
 
-/** The hours, and the edge of the floor. The hour the shadow is on lights up, by day: at night a sundial doesn't know. */
-function hoursPaint(): THREE.ShaderMaterial {
-  return paintable({ uniforms: { ...shared }, vertexShader: 'attribute vec4 color; varying vec3 vP, vN, vB; void main() { vB = color.rgb; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: /* glsl */ `${ENV}${COMMON} varying vec3 vP, vN, vB;
-    void main() {
-      vec3 n = normalize(vN), v = normalize(cameraPosition - vP); float i = floor(vB.g * 32.0), up = 0.5 + 0.5 * n.y, now = i < 12.0 ? exp(-pow((i + 7.0 - uHour) * 2.4, 2.0)) * (1.0 - smoothstep(0.4, 0.9, uNight)) : 0.0; vec3 a = uPal[0] * 0.93;
-      vec3 c = daylight(a, max(dot(n, uSun), 0.0) * 1.35 * sunlit(vP + n * 0.05), vB.b * (0.55 + 0.45 * up), vP) + a * (1.0 - up) * vB.b * uW.y * 0.36 + room(reflect(-v, n)) * coat(dot(n, v), 0.03) * 0.5;
-      c = air(c * (1.0 - 0.55 * uNight), vP, 0.0024); c = mix(c, mix(air(uHot, vP, 0.0024), uHot, 0.72) * (0.86 + 0.34 * max(n.z, 0.0) + 0.5 * uNight), now); gl_FragColor = vec4(min(c, vec3(9.0)), 1.0);
-    }` });
+/** The floor, the curve and the wall, in one piece. */
+function sheet(): THREE.BufferGeometry {
+  const line: Array<[number, number]> = [[400, FLOOR], [60, FLOOR], [0, FLOOR], [-FOLD, FLOOR]]; for (let i = 1; i <= 28; i++) { const a = i / 28 * Math.PI / 2; line.push([-FOLD - BEND * Math.sin(a), FLOOR + BEND * (1 - Math.cos(a))]); } line.push([-BACK, 60], [-BACK, 420]);
+  const p: number[] = [], ix: number[] = []; line.forEach(([z, y], i) => { p.push(-700, y, z, 700, y, z); if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k, k - 1, k + 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g;
 }
 
-/** Still water, out to where it turns into sky. */
-function water(): THREE.ShaderMaterial {
-  return paintable({ uniforms: { ...shared }, vertexShader: PLAIN,
-    fragmentShader: /* glsl */ `${ENV}${COMMON} varying vec2 vUv; varying vec3 vP, vN;
-    void main() {
-      vec3 v = cameraPosition - vP; float far = length(v), t = uTime; v /= far; vec2 p = vP.xz; float calm = 1.0 / (1.0 + far * 0.016), r = length(p);
-      vec2 w = vec2(sin(p.x * 0.31 + p.y * 0.17 + t * 0.35) + 0.6 * sin(p.x * 0.73 - p.y * 0.41 - t * 0.5), sin(p.y * 0.37 - p.x * 0.13 - t * 0.3) + 0.6 * sin(p.y * 0.83 + p.x * 0.29 + t * 0.45)) * 0.016 * calm; w += normalize(p) * sin(r * 1.5 - t * 0.9) * 0.02 * exp(-(r - 63.0) * 0.10);
-      vec3 n = normalize(vec3(w.x, 1.0, w.y)), rr = reflect(-v, n); rr.y = abs(rr.y); float f = 0.34 + 0.66 * pow(1.0 - max(dot(n, v), 0.0), 4.0), edge = smoothstep(63.0, 69.0, r);
-      vec3 deep = uRoom * vec3(0.52, 0.74, 0.80) * (uW.x * 1.5 + uW.y * 0.7), c = mix(deep, room(rr), f) * (0.86 + 0.14 * edge); c += uKeyCol * pow(max(dot(rr, uSun), 0.0), 160.0) * uW.x * 2.0;
-      gl_FragColor = vec4(min(air(c, vP, 0.0021), vec3(9.0)), 1.0);
-    }` });
-}
-
-/** Where an hour stands, seen from above, how it's turned, half its width and its height. */
-export type Hour = [number, number, number, number, number];
 /** Everything outside. It's also what's behind the words once the building has faded away there. */
 export class Land {
-  readonly root = new THREE.Group();
-  constructor(floor: THREE.Mesh, hours: THREE.Mesh, sky: THREE.Texture, scale: number, at: Hour[]) {
-    floor.material = stone(sky, scale, at); hours.material = hoursPaint(); for (const m of [floor, hours]) { m.updateMatrixWorld(true); const w = m.matrixWorld.clone(); m.removeFromParent(); m.matrixAutoUpdate = false; m.matrix.copy(w); this.root.add(m); }
-    const g = new THREE.RingGeometry(62.4, 860, 128, 24); g.rotateX(-Math.PI / 2); g.translate(0, -2.6, 0); this.root.add(new THREE.Mesh(g, water())); this.root.traverse((o) => { if (o !== hours) o.layers.enable(WALL); /* behind the words there's only stone, water and sky */ o.frustumCulled = false; }); sunAt(9);
+  readonly root = new THREE.Group(); readonly shade = new Shade(); private u: Record<string, THREE.IUniform>; private wrote = 0; private wake = 0; private page = 0; private big = 1; private near = 0;
+  /** where the light has pushed the shadow, sideways */ x = 0; /** how much of the note is there */ note = 1; /** and of the phone */ phone = 1; /** somebody's pointing at MENO */ busy = false;
+  constructor(sky: THREE.Texture, scale: number) { const m = paper(this.shade, sky, scale); this.u = m.uniforms; const o = new THREE.Mesh(sheet(), m); o.frustumCulled = false; /* last, so it's only worked out where nothing stands in front of it */ o.renderOrder = 1; o.layers.enable(WALL); this.root.add(o); }
+  /** Just over the phone, on the wall. */
+  top(out: THREE.Vector3): THREE.Vector3 { return out.set(PHONE.x + this.x, PHONE.s - UP + BEND + FLOOR + PHONE.h * 2 + 0.9, -BACK); }
+  step(dt: number, time: number): void {
+    this.shade.step(dt); const ease = (a: number, b: number, k: number): number => a + (b - a) * (1 - Math.exp(-dt * k)), breeze = Math.sin(time * 0.23) * 0.22; this.wake = ease(this.wake, this.shade.wake, 3.2); this.page = ease(this.page, this.note, 3.2);
+    /* it writes its lines, waits, and starts again */ this.wrote += dt * (this.busy ? 2.4 : 1.1); if (this.wrote > 12) this.wrote = 0; const u = this.u;
+    u.uPhone.value.set(PHONE.x + this.x + breeze, PHONE.s, PHONE.w, PHONE.h); this.near = ease(this.near, this.busy ? 1 : 0, 2.4); this.big = ease(this.big, this.phone, 3.2); u.uBig.value = this.big; const n = this.near, m = (a: number, b: number): number => a + (b - a) * n; u.uNote.value.set(m(NOTE.x, NEAR.x) + this.x * 0.8 + breeze, m(NOTE.s, NEAR.s), m(NOTE.w, NEAR.w), m(NOTE.h, NEAR.h)); u.uWake.value = this.wake; u.uPage.value = this.page; u.uWrite.value = Math.min(6, this.wrote) * Math.min(1, (12 - this.wrote) * 2);
   }
 }

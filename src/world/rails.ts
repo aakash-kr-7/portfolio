@@ -23,7 +23,7 @@ type P3 = [number, number, number];
 export interface Spots {
   table: [number, number, number, number]; ret: P3; stampface: P3; lens: P3; dead: P3; /** where the belt runs: depth and height */ belt: [number, number];
   queues: P3[]; sockets: Array<[number, number, number, number]>;
-  /** MENO: the agents' screens and how they're turned, where their wires meet, the pigeonholes, and the note and the code it quotes */ agents: Array<[number, number, number, number]>; hub: P3; slots: P3[]; check: P3[]; /** the hours of the sundial: see land.ts */ hours: Array<[number, number, number, number, number]>;
+  /** MENO: the agents' screens and how they're turned, where their wires meet, the pigeonholes, and the note and the code it quotes */ agents: Array<[number, number, number, number]>; hub: P3; slots: P3[]; check: P3[];
 }
 export interface PathFile { holes: Array<[number, number]>; wheel: P3; pivots: Record<string, P3>; scale: { set: P3; land_sky: number }; spots: Spots }
 export function rails(path: PathFile): Rails { const src = path as unknown as Record<string, { p: number[] }>; return Object.fromEntries(NAMES.map((k) => [k, new Rail(src[k].p)])) as Rails; }

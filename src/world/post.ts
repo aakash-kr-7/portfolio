@@ -138,7 +138,7 @@ export class Post {
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null, clear = true): void { this.quad.material = m; this.r.setRenderTarget(to); this.r.autoClear = clear; this.quad.render(this.r); this.r.autoClear = true; }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, time: number, dt = 1 / 60): void {
     const { r } = this, flood = this.now[0] + this.now[1] > 0.01 || this.side + this.right > 0;
-    // the sundial with no building on it
+    // the floor and the wall with no building on them
     if (flood) { cam.layers.set(WALL); r.setRenderTarget(this.wall); r.render(scene, cam); const d = this.down.uniforms, u = this.up.uniforms, [a, b] = this.haze; d.uCut.value = 0; d.tC.value = this.wall.texture; d.uPx.value.set(1 / this.wall.width, 1 / this.wall.height); this.pass(this.down, a); d.tC.value = a.texture; d.uPx.value.set(1 / a.width, 1 / a.height); this.pass(this.down, b); u.tC.value = b.texture; u.uPx.value.set(1 / b.width, 1 / b.height); this.up.blending = THREE.NoBlending; this.pass(this.up, a); this.up.blending = THREE.AdditiveBlending; }
     // everything solid, then a copy of that for the glass to bend, then the glass on top. The scene is only drawn once
     cam.layers.set(0); if (!shared.uClear.value) cam.layers.enable(GLASS); r.setRenderTarget(this.main); r.render(scene, cam);

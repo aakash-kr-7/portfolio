@@ -30,8 +30,8 @@ export const shared = {
   uOnF: { value: [...FULL] }, /** how much of each floor is there: the ones nobody asked about fade into the sky */ uShow: { value: FULL.map(() => 1) }, uFloorY: { value: FLOOR_Y }, uFloorH: { value: FLOOR_H },
   uBalls: { value: Array.from({ length: MAX_BALLS }, () => new THREE.Vector4(0, -99, 0, 0)) },
   /** the flash of something hitting something: where, on which floor, and its colour. See fx.ts */ uHitP: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, -99, 0, -1)) }, uHitC: { value: Array.from({ length: 3 }, () => new THREE.Vector3()) },
-  /** where the sun stands for the shadow outside, and the hour it's on. See land.ts */ uSun: { value: new THREE.Vector3(0, 0.6, 0.8) }, uHour: { value: 9 },
   tProbe: { value: null as THREE.DataArrayTexture | null }, uTime: { value: 0 },
+  /** how far the name on the roof is out of its frame: it goes down when something else needs the space */ uSign: { value: 1 },
   /** the picture behind the glass */
   tBack: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uClear: { value: 1 },
 };
@@ -55,7 +55,7 @@ float coat(float nv, float f0) { return f0 + (0.42 - f0) * pow(1.0 - sat(nv), 5.
 float under(vec3 p, vec3 d, int f, float soft) {
   if (roof(p, f) || d.y <= 0.001) return d.y <= 0.001 ? 0.0 : 1.0; float t = (ground(p, f) + tall(f) - p.y) / d.y; if (t < 0.0) return 1.0; vec2 q = abs(p.xz + d.xz * t - vec2(f == 11 ? 13.0 : 0.0, 0.0)) - (f == 11 ? vec2(2.5, 1.75) : vec2(3.7, 2.15)); return smoothstep(-soft, soft, max(q.x, q.y));
 }
-/** The sky: deeper overhead, pale towards the horizon, and what the stone and the water send back from below it. */
+/** The room everything stands in, as steel and glass see it: deeper overhead, pale at eye level, and what the floor sends back from below. */
 vec3 room(vec3 d) {
   float up = smoothstep(-0.02, 0.46, d.y), low = smoothstep(-0.02, -0.3, d.y); vec3 deep = uRoom * mix(vec3(0.80, 0.93, 1.12), vec3(0.8, 0.85, 1.0), uNight), pale = mix(uRoom, vec3(1.0, 0.97, 0.93), 0.62 - 0.44 * uNight) * (1.24 - 0.12 * uNight), c = mix(pale, deep, up); c = mix(c, mix(uRoom, vec3(0.96, 0.94, 0.90), 0.5 - 0.3 * uNight) * 0.84, low * 0.85);
   return c * (uW.x * 1.7 + uW.y * 0.7) + uRoom * uLampCol * uW.z * 0.004;
@@ -85,7 +85,8 @@ vec3 lit(vec3 p, vec3 n, int f) {
   vec3 l = normalize(KEY - p); float k = max(dot(n, l), 0.0) * under(p, l, f, 0.5);
   return (uKeyCol * k * uW.x * 2.6 + seen(p, normalize(n + vec3(0.0, 0.05, 0.12)), 0.92, f) * 1.05) * (0.45 + 0.55 * inside(p, f)) + uLampCol * uW.z * uOnF[f] * (0.25 + 0.5 * max(n.y, 0.0) + 0.3 * max(n.z, 0.0)) * (roof(p, f) ? 0.05 : 0.13) + hits(p, n, f);
 }
-vec3 faded(vec3 c, int f, vec3 p) { float k = p.y < 0.2 ? 1.0 : uShow[f]; return mix(uRoom * (uW.x * 1.7 + uW.y * 0.7) * 1.06 + c * 0.10, c, k); }
+/** What stands on the floor beside the buildings belongs to no storey. */
+vec3 faded(vec3 c, int f, vec3 p) { float k = p.y < 0.2 || (p.y < 4.0 && (p.x < -4.9 || (p.x > 4.9 && p.x < 8.2) || p.x > 16.7)) ? 1.0 : uShow[f]; return mix(uRoom * (uW.x * 1.7 + uW.y * 0.7) * 1.06 + c * 0.10, c, k); }
 vec3 paint(int i) { return i == 10 ? uRoom : i == 13 ? vec3(0.9) : uPal[clamp(i, 0, 9)]; }
 `;
 
@@ -152,15 +153,6 @@ export function enamel(m: Maps, balls: number): THREE.ShaderMaterial {
     }` });
 }
 
-/** The sky itself, on the inside of a very large ball. */
-export function dome(): THREE.ShaderMaterial {
-  return paintable({ vertexShader: VERT, side: THREE.BackSide, depthWrite: false, uniforms: { ...shared }, fragmentShader: /* glsl */ `${ENV}${HEAD}
-    void main() {
-      vec3 d = normalize(vP - cameraPosition), c = room(vec3(d.x, max(d.y, 0.0), d.z)), g = d * 210.0, cell = floor(g); float t = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-      c += vec3(0.85, 0.92, 1.0) * step(0.994, t) * smoothstep(0.32, 0.05, length(fract(g) - 0.5)) * smoothstep(0.6, 1.0, uNight) * smoothstep(0.02, 0.4, d.y) * 0.8; gl_FragColor = vec4(c, 1.0);
-    }` });
-}
-
 /** Printed lettering. Only the face of each letter is drawn: its thin sides would catch the light and leave a ragged edge. */
 export function ink(): THREE.ShaderMaterial {
   return paintable({ defines: { TONE: 1 }, vertexShader: VERT, uniforms: { ...shared }, fragmentShader: /* glsl */ `${ENV}${HEAD} void main() { vec3 n = normalize(vN); if (n.z < 0.5) discard; int f = floorAt(vP); int id = int(vTone * 32.0); vec3 l = lit(vP, n, f); gl_FragColor = vec4(min(id == 13 ? paint(id) * (l * 0.75 + 0.42) : paint(id) * l * 0.5, vec3(9.0)), 1.0); }` });
@@ -170,15 +162,16 @@ export function ink(): THREE.ShaderMaterial {
 export function solid(fixed = -1, opts: { gloss?: number } = {}): THREE.ShaderMaterial {
   return paintable({
     defines: { ...(fixed < 0 ? { TONE: 1 } : {}), ID: fixed }, vertexShader: VERT, uniforms: { ...shared, uGloss: { value: opts.gloss ?? 0.1 } },
-    fragmentShader: /* glsl */ `${ENV}${HEAD} uniform float uGloss;
+    fragmentShader: /* glsl */ `${ENV}${HEAD} uniform float uGloss, uSign;
     void main() {
+      if (vP.z < -1.44 && vP.x < 8.0 && vP.y > 41.15 + 5.0 * uSign) discard;
       #ifdef TONE
       int id = int(vTone * 32.0);
       #else
       int id = ID;
       #endif
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = dot(n, v); vec3 r = reflect(-v, n);
-      vec3 c; if (id == 11 || id == 12) { vec3 t = id == 11 ? STEEL : BRASS; c = seen(vP, r, id == 11 ? 0.03 : 0.1, f) * mix(t, vec3(1.0), fres(nv, 0.0)) * 1.05 + t * lit(vP, n, f) * 0.1; }
+      vec3 c; if (id == 11 || id == 12) { vec3 t = id == 11 ? STEEL : BRASS; c = seen(vP, r, id == 11 ? 0.03 : 0.1, f) * mix(t, vec3(1.0), fres(nv, 0.0)) * 1.05 + t * lit(vP, n, f) * 0.1; /* from across the room a thin line of metal is one flat colour. Its real reflection would only flicker */ c = mix(c, t * (uKeyCol * uW.x * 1.15 + uSkyCol * uW.y * 0.75 + uLampCol * uNight * 0.22), smoothstep(0.42, 0.8, spread) * 0.8); }
       else c = paint(id) * lit(vP, n, f) + seen(vP, r, uGloss, f) * coat(nv, id == 6 ? 0.022 : 0.045);
       gl_FragColor = vec4(min(faded(c, f, vP), vec3(9.0)), 1.0);
     }` });

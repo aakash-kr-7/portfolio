@@ -63,7 +63,7 @@ export const ATTACKS: Record<Attack, Shot> = {
  * What the building does while somebody reads a story. A heading in stories/*.md names one: "## Real tools {receipt}".
  * The name of a floor works too, and is just that floor. `does` happens once, as that part comes up.
  */
-export interface Scene extends Omit<Act, 'edge'> { night?: boolean; /** hours on the sundial, over the whole story */ hour?: [number, number]; /** follow the message */ chase?: boolean; /** 1 the big setup, 0 the small one */ load?: 0 | 1; does?: 'receipt' }
+export interface Scene extends Omit<Act, 'edge'> { night?: boolean; /** follow the message */ chase?: boolean; /** 1 the big setup, 0 the small one */ load?: 0 | 1; does?: 'receipt' }
 const still = (x: Shot, room: string, stage: Partial<Stage> = {}, more: Partial<Scene> = {}): Scene => ({ a: x, b: x, room, stage: () => stage, ...more }), trip = (want: number, room: string): Scene => still(FOCUS.api, room, { mode: 'trip', want, from: 0.01 }, { chase: true });
 export const SCENES: Record<string, Scene> = {
   receipt: { ...ACTS['v-talk'], does: 'receipt' }, first: ACTS['v-first'],
@@ -72,15 +72,20 @@ export const SCENES: Record<string, Scene> = {
   push: { ...HAZE, a: { p: [-9.5, 45.0, 19.5], t: [0.6, 41.4, 0], f: 32, x: 0.19, a: 0.26 }, b: { p: [-6.0, 44.2, 19.8], t: [0.6, 41.6, 0], f: 32, x: 0.19, a: 0.28 }, stage: () => ({ mode: 'trip', want: AT.arrive + 0.8, from: AT.launch - 0.3 }) },
   held: still(ATTACKS.flood, '#1a2440', { flood: 2 }, { night: true }), photo: still(ATTACKS.photo, PINK.room),
   feed: ACTS['people-feed'], discover: { ...PINK, a: s('live', [-3.4, 3.2, 10.8], [-0.9, 1.75, 0.3], 32, 0.45, X, 1.16), b: s('live', [-1.6, 2.7, 10.2], [-0.7, 1.75, 0.3], 32, 0.5, X, 1.16), stage: () => ({}) },
-  wide: still(MAP, '#93c1ec', {}, { hour: [9, 12] }),
+  wide: still(MAP, '#93c1ec', {}),
   glass: ACTS['front-glass'], island: ACTS['front-island'],
   'm-phone': trip(1.7, BLUE.room), 'm-door': trip(5.0, ROSE.room), 'm-api': trip(8.7, MINT.room), 'm-seal': trip(13.0, BLUE.room), 'm-db': trip(AT.stored, ROSE.room), 'm-bell': trip(AT.launch - 0.1, GOLD.room), 'm-push': trip(AT.launch + 1.2, MINT.room), 'm-done': trip(AT.arrive + 0.9, BLUE.room),
   tests: { ...GOLD, a: s('ship', [-2.4, 2.8, 8.0], [-0.5, 1.75, 0.2], 32, 0.55, X, 1.2), b: s('ship', [-1.4, 2.5, 7.8], [-0.4, 1.75, 0.2], 32, 0.55, X, 1.2), stage: () => ({}) },
   big: { ...ACTS.aws, load: 1 }, small: { ...ACTS.aws, load: 0 },
   'meno-team': ACTS['meno-team'], 'meno-stale': ACTS['meno-stale'], 'meno-notes': { ...ROSE, a: { p: [6.6, 9.6, 19.0], t: [13, 7.0, 0], f: 33, x: X, a: 0.2 }, b: { p: [9.4, 8.8, 17.4], t: [13, 7.0, 0], f: 33, x: X, a: 0.24 }, stage: () => ({ mode: 'meno' }) },
 };
-/** The page is one day. When each section starts and ends on the sundial. The wide view of the building runs through an afternoon, to show what the shadow does. At night, in Security, it goes back to the morning unseen. */
-export const DAY: Record<string, [number, number]> = { top: [7.4, 8], tower: [12.7, 17.8], front: [9, 11], v: [11, 14], people: [14, 16], api: [16, 16.5], data: [16.5, 17.4], security: [8, 8], github: [8, 9.5], aws: [9.5, 11], meno: [13, 17] };
+/**
+ * What the shadow on the wall does in each section: how far the light pushes it sideways from one end to the other, how lit its
+ * screen is, and how much of MENO's note is there. Up close it's a soft shape beside the building, so it stays quiet there.
+ */
+export const SHADE: Record<string, { x: [number, number]; tall?: [number, number]; wake: number; note: number; phone?: number }> = {
+  top: { x: [-1.5, -0.5], tall: [-34, -33], wake: 0.3, note: 1 }, tower: { x: [-0.5, 1.5], tall: [-9, -8], wake: 1, note: 1 }, security: { x: [-2, 2], tall: [-10, -8], wake: 0.9, note: 0.6 }, meno: { x: [-1, 1], wake: 0.2, note: 1, phone: 0 }, other: { x: [0, 0], wake: 0.5, note: 0.5 },
+};
 export const stage = (x: Partial<Stage>): Stage => ({ ...REST, ...x });
 /** Part of the way from one shot to another. The camera goes round what it's looking at, like a dolly on a curved track, and doesn't cut the corner. */
 export const between = (a: Shot, b: Shot, k: number): Shot => { const m = (x = 0, y = 0): number => x + (y - x) * k, v = (x: V3, y: V3): V3 => [m(x[0], y[0]), m(x[1], y[1]), m(x[2], y[2])]; const t = v(a.t, b.t), polar = (s: Shot): V3 => { const [x, y, z] = [s.p[0] - s.t[0], s.p[1] - s.t[1], s.p[2] - s.t[2]], r = Math.hypot(x, y, z); return [r, Math.atan2(x, z), Math.asin(y / r)]; }, [r, turn, up] = v(polar(a), polar(b)); return { p: [t[0] + r * Math.cos(up) * Math.sin(turn), t[1] + r * Math.sin(up), t[2] + r * Math.cos(up) * Math.cos(turn)], t, f: m(a.f, b.f), x: m(a.x, b.x), y: m(a.y, b.y), a: m(a.a ?? 1, b.a ?? 1) }; };
