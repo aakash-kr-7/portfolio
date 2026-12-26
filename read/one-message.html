@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What happens to one message | Aakash Kumar</title>
+<meta name="description" content="You text Riya “Chai at 6?”. Everything that happens between your phone and hers, one floor at a time.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="What happens to one message">
+<meta property="og:description" content="You text Riya “Chai at 6?”. Everything that happens between your phone and hers, one floor at a time.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/one-message.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/one-message">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/one-message">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DshOauFe.js"></script>
+  <script type="module" crossorigin src="../assets/read-BaJosYks.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-CZ-4BHm2.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 6, API. A 3 minute read.</p>
+    <h1>What happens to one message.</h1>
+    <figure class="still"><img src="../media/read/one-message.jpg" width="1200" height="630" alt="The API floor, where a stamp comes down on every request."><figcaption><a href="../#api">See it in the building</a></figcaption></figure>
+<section data-scene="api">
+<p>You text Riya “Chai at 6?” and it shows up on her phone. Here’s what happened in between.</p>
+</section>
+<section data-scene="m-phone">
+<h2>It gets an ID before it leaves</h2>
+<p>The first thing your phone does is save the message to itself, with an ID it just made up. Only then does it try to send.</p>
+<p>So if you’re in the metro with no signal, nothing’s lost. The message is on your phone, waiting.</p>
+</section>
+<section data-scene="m-door">
+<h2>Are you still signed in?</h2>
+<p>At the server, the first question is who you are. Your phone shows a token, a kind of pass. I check that it’s real and hasn’t expired.</p>
+<p>Then I ask one more thing: is this sign-in still alive? A pass stays valid until it runs out, even if you signed out because you lost your phone. So I look it up every time.</p>
+</section>
+<section data-scene="m-api">
+<h2>Have I seen this one?</h2>
+<p>Say the server saved your message, but your signal dropped before you heard back. Your phone can’t tell if it went through, so it sends it again.</p>
+<p>If I compared the words, I’d delete things you meant to say twice. If I compared the time, I’d miss slow retries. So I look at the ID. If I’ve seen it, you get the first answer back and nothing new is saved. Tap Send twice yourself and that’s two IDs, so two messages.</p>
+</section>
+<section data-scene="m-seal">
+<h2>Locked with its own key</h2>
+<p>Before it’s stored, the text gets encrypted. Every message has its own key, tied to the exact row it lives in. If somebody walks off with a copy of the database, they’ve got gibberish.</p>
+<p>My server can still open it, so this isn’t end-to-end encryption. I’d rather say that than let you assume it.</p>
+</section>
+<section data-scene="m-db">
+<h2>The database checks too</h2>
+<p>Being signed in doesn’t mean you’re in Riya’s conversation. My API checks that. And if I ever forget to, the database has its own rules and still says no.</p>
+</section>
+<section data-scene="m-bell">
+<h2>The bell</h2>
+<p>Now the message is saved and Riya needs to know. The database rings a bell, and every open app that cares hears it.</p>
+<p>The bell only says “something changed”. It never carries the message. And if one phone is on bad signal and can’t keep up, I hang up on that one, so it doesn’t slow down everybody else. It reconnects and catches up by itself.</p>
+</section>
+<section data-scene="m-push">
+<h2>The empty push</h2>
+<p>If Riya’s app is closed, a notification has to wake her phone. Those go through Google and sit on a lock screen, so mine has nothing in it. It just says there’s something new.</p>
+<p>Her phone wakes up, asks my server for the rest, and I check again if she’s allowed to see it. If she blocked you a second ago, she gets nothing.</p>
+<div class="demo" data-push><ol class="hops"><li>It’s 5:30</li><li>Empty push</li><li>Phone asks</li><li>You see it</li></ol><div class="notice" hidden><b>Leave for chai</b><p>It’s time.</p><div class="row"><button type="button" data-do="done">Done</button><button type="button" data-do="snooze">In 10 minutes</button><button type="button" data-do="later">In an hour</button></div></div><button type="button" class="pill" data-buzz>Make it 5:30</button></div>
+</section>
+<section data-scene="m-done">
+<h2>What it costs</h2>
+<p>A lot of small trips. An extra lookup at the door, an extra trip to fetch the words, a receipt to store for every send. I could save all of that by trusting things a bit more.</p>
+<p>I tested the live part with 150 people at once for an hour, on my own machine. 147,909 requests, and 99.96% of them worked. So the extra trips are fine at that size. I don’t know yet what they’re like at a hundred times that, because I haven’t been there.</p>
+<p>And after all that, it says “Chai at 6?”.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="missed">The bug 3,137 tests missed</a>, 2 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p></footer>
+  </article>
+</main>
+</body>
+</html>

@@ -94,23 +94,21 @@ varying float vTone;
     void main() {
       vec3 d = normalize(vP - cameraPosition), c = room(vec3(d.x, max(d.y, 0.0), d.z)), g = d * 210.0, cell = floor(g); float t = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
       c += vec3(0.85, 0.92, 1.0) * step(0.994, t) * smoothstep(0.32, 0.05, length(fract(g) - 0.5)) * smoothstep(0.6, 1.0, uNight) * smoothstep(0.02, 0.4, d.y) * 0.8; gl_FragColor = vec4(c, 1.0);
-    }`})}function D(){return x({defines:{TONE:1},vertexShader:y,uniforms:{...g},fragmentShader:`${_}${w} void main() { vec3 n = normalize(vN); if (n.z < 0.5) discard; int f = floorAt(vP); int id = int(vTone * 32.0); vec3 l = lit(vP, n, f); gl_FragColor = vec4(min(id == 13 ? paint(id) * (l * 0.75 + 0.42) : paint(id) * l * 0.5, vec3(9.0)), 1.0); }`})}function O(e=-1,t={}){return x({defines:{...e<0?{TONE:1}:{},ID:e,...t.dissolve?{DISSOLVE:1}:{}},vertexShader:y,uniforms:{...g,uGloss:{value:t.gloss??.1},uGone:{value:0}},fragmentShader:`${_}${w} uniform float uGloss, uGone;
-${v}    void main() {
+    }`})}function D(){return x({defines:{TONE:1},vertexShader:y,uniforms:{...g},fragmentShader:`${_}${w} void main() { vec3 n = normalize(vN); if (n.z < 0.5) discard; int f = floorAt(vP); int id = int(vTone * 32.0); vec3 l = lit(vP, n, f); gl_FragColor = vec4(min(id == 13 ? paint(id) * (l * 0.75 + 0.42) : paint(id) * l * 0.5, vec3(9.0)), 1.0); }`})}function O(e=-1,t={}){return x({defines:{...e<0?{TONE:1}:{},ID:e},vertexShader:y,uniforms:{...g,uGloss:{value:t.gloss??.1}},fragmentShader:`${_}${w} uniform float uGloss;
+    void main() {
       #ifdef TONE
       int id = int(vTone * 32.0);
       #else
       int id = ID;
       #endif
-      vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = dot(n, v); vec3 r = reflect(-v, n), glow = vec3(0.0);
-      #ifdef DISSOLVE
-      float g = n3(vO * 5.0) * 0.6 + n3(vO * 13.0) * 0.4; if (g < uGone * 1.1 - 0.05) discard; glow = uHot * 3.0 * smoothstep(uGone * 1.1 + 0.02, uGone * 1.1 - 0.05, g) * step(0.01, uGone);
-      #endif
+      vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = dot(n, v); vec3 r = reflect(-v, n);
       vec3 c; if (id == 11 || id == 12) { vec3 t = id == 11 ? STEEL : BRASS; c = seen(vP, r, id == 11 ? 0.03 : 0.1, f) * mix(t, vec3(1.0), fres(nv, 0.0)) * 1.05 + t * lit(vP, n, f) * 0.1; }
       else c = paint(id) * lit(vP, n, f) + seen(vP, r, uGloss, f) * coat(nv, id == 6 ? 0.022 : 0.045);
-      gl_FragColor = vec4(min(faded(c, f, vP) + glow, vec3(9.0)), 1.0);
-    }`})}function k(){return x({vertexShader:y,uniforms:{...g,uAge:{value:.5},uFront:{value:0}},fragmentShader:`${_}${w} uniform float uAge, uFront;
+      gl_FragColor = vec4(min(faded(c, f, vP), vec3(9.0)), 1.0);
+    }`})}function k(){return x({vertexShader:y,uniforms:{...g,uAge:{value:.5},uFront:{value:0},uLen:{value:1}},fragmentShader:`${_}${w} uniform float uAge, uFront, uLen;
 ${v}
     void main() {
+      if (vUv.x > uLen) discard;
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP), r = reflect(-v, n); int f = floorAt(vP); float nv = dot(n, v);
       float grain = n3(vP * 3.2) * 0.7 + n3(vP * 13.0) * 0.3, age = uAge * smoothstep(uFront - 0.01, uFront + 0.05, vUv.x);
       float t = smoothstep(grain * 0.5, grain * 0.5 + 0.6, age * 1.15); t = max(t, 0.35 * (1.0 - smoothstep(-0.3, 0.6, n.y)) * step(0.001, uAge));
