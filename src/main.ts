@@ -1,4 +1,5 @@
-import '@fontsource-variable/mona-sans/wdth.css';
+import '@fontsource-variable/kalnia/wdth.css';
+import '@fontsource-variable/instrument-sans/wdth.css';
 import '@fontsource-variable/martian-mono/wdth.css';
 import './styles/main.css';
 import { Chat } from './page/chat';
@@ -7,6 +8,7 @@ import { EMAIL_TEXT, LINKS, mailTo } from './config';
 import { FLOORS_DOWN, RIDE, ROLES, type Role } from './page/floors';
 import { Glass } from './page/glass';
 import { Island } from './page/island';
+import { Tale } from './page/tale';
 import { Tips } from './page/tips';
 import { open, seal, tamper, type Sealed } from './page/seal';
 import { CodeSlip, SLIPS, type Facts } from './page/slips';
@@ -27,7 +29,7 @@ const FLOOR_ROOM: Record<string, string> = { phone: '#9dc0d8', door: '#eebfb6', 
 
 // ---------------------------------------------------------------- links and facts from the config
 for (const a of $$<HTMLAnchorElement>('a[data-link]')) { const h = LINKS[a.dataset.link!]; if (!h) { a.hidden = true; continue; } a.href = h; if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; } }
-$('[data-email-text]').textContent = EMAIL_TEXT;
+$('[data-email-text]').textContent = EMAIL_TEXT; const tale = new Tale($('.tale'), calm);
 for (const b of $$('[data-copy]')) { let done = 0; b.addEventListener('click', async () => { const mail = b.dataset.copy === 'email', text = mail ? EMAIL_TEXT : b.dataset.copy!; try { await navigator.clipboard.writeText(text); } catch { getSelection()?.selectAllChildren(mail ? $('[data-email-text]') : b.previousElementSibling!); return; } b.classList.add('done'); $('[data-copied]').textContent = mail ? 'Email address copied' : 'Command copied'; isle.say('news', mail ? 'Email address copied.' : 'Command copied.'); clearTimeout(done); done = window.setTimeout(() => { b.classList.remove('done'); $('[data-copied]').textContent = ''; }, 1600); }); }
 
 // ---------------------------------------------------------------- the visitor's message, really sealed
@@ -80,10 +82,10 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------------------------------------------------------------- where we are on the page
-const chapters = $$('[data-ch]').map((e) => ({ el: e, id: e.dataset.ch!, top: 0, h: 1, words: 0.45, flows: $$('.flow', e), at: -1, lift: null as ReturnType<Glass['track']> | null })), solids = $$('.took'), top_ = $('.top'); type Chapter = (typeof chapters)[number]; let vh = innerHeight, heroEnd = 0;
+const chapters = $$('[data-ch]').map((e) => ({ el: e, id: e.dataset.ch!, top: 0, h: 1, words: 0.45, flows: $$('.flow', e), at: -1, lift: null as ReturnType<Glass['track']> | null })), solids = $$('.took, .author'), top_ = $('.top'); type Chapter = (typeof chapters)[number]; let vh = innerHeight, heroEnd = 0;
 /** How much of the screen the words take up, from the bottom. On a phone the machine keeps clear of that. */
 const wordsOf = (c: Chapter): void => { const b = c.flows[Math.max(0, c.at)] ?? c.el.querySelector<HTMLElement>('.panel, .map-words, .end-in'); if (!b) return; const kids = [...b.children].filter((k) => (k as HTMLElement).offsetParent), last = c.id === 'tower' ? $('.labels') : kids[kids.length - 1]; if (kids.length) c.words = clamp((last.getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top + 14) / vh, 0.3, 0.86); };
-const measure = (): void => { vh = innerHeight; heroEnd = ($('.seek').getBoundingClientRect().bottom + scrollY) / vh; for (const c of chapters) { const r = c.el.getBoundingClientRect(); c.top = r.top + scrollY; c.h = r.height; wordsOf(c); } };
+const measure = (): void => { vh = innerHeight; heroEnd = ($('.hero-in').getBoundingClientRect().bottom - $('.hero').getBoundingClientRect().top) / vh; for (const c of chapters) { const r = c.el.getBoundingClientRect(); c.top = r.top + scrollY; c.h = r.height; wordsOf(c); } };
 const chapterAt = (y: number): Chapter => { let c = chapters[0]; for (const x of chapters) if (y >= x.top - vh * 0.5) c = x; return c; };
 /** How far through a section we are, from the moment it arrives to the moment it leaves. */
 const through = (c: Chapter, y: number): number => clamp((y - c.top + vh * 0.5) / Math.max(1, c.h));
@@ -95,15 +97,15 @@ for (const c of chapters) if (c.flows.length) { c.el.style.setProperty('--n', St
 /** Brings up the right feature and marks it on the lift. */
 function turn(): void { if (html.classList.contains('still')) return; const y = scrollY, now = chapterAt(y); for (const c of chapters) { if (!c.flows.length) continue; const i = flowAt(c, y); if (i === c.at) continue; c.at = i; c.flows.forEach((f, j) => { f.classList.toggle('on', j === i); f.inert = j !== i; }); c.lift!.go(i); $$('.stops a', c.el).forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); if (c === now) wordsOf(c); } }
 /** Is one of the solid pages covering the middle of the screen? */
-const covering = (at: number): HTMLElement | null => solids.find((s) => { const r = s.getBoundingClientRect(); return r.top < at && r.bottom > at; }) ?? null;
+const covering = (at: number): HTMLElement | null => [...solids, ...(tale.last ? [] : [tale.el])].find((s) => { const r = s.getBoundingClientRect(); return r.top < at && r.bottom > at; }) ?? null;
 
 // ---------------------------------------------------------------- the bar at the top: the app's own tab bar, with this page's sections in it
 const links = $$<HTMLAnchorElement>('.bar a'), bar = glass.track($('.bar'), links); let bound = '', boundT = 0;
 /** The thumb goes where the page is, or straight to where it's been sent. */
 function follow(): void { const y = scrollY; let i = 0; links.forEach((a, j) => { const e = document.getElementById(a.hash.slice(1))!; if (j && y >= e.getBoundingClientRect().top + y - vh * 0.5) i = j; }); if (bound) { if (links[i].hash === `#${bound}` || performance.now() - boundT > 1600) bound = ''; else return; } if (bar.carried) return; bar.go(i); links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
 /** Words that scroll up under the bar melt away before they reach it. */
-const melting = $$('.hero-in, .index, .panel, .map-words, .break-in, .end-in'), masks = new Map<HTMLElement, string>();
-function melt(): void { if (html.classList.contains('still')) { for (const e of masks.keys()) e.style.maskImage = ''; masks.clear(); return; } const wide = innerWidth > 860, top = wide ? 66 : 50, soft = wide ? 46 : 22; for (const e of melting) { const r = e.getBoundingClientRect(); let m = ''; /* the name is allowed up there until the page moves */ if (r.top < top - 20 && r.bottom > 0 && !(e.classList.contains('hero-in') && scrollY < 12)) m = `linear-gradient(transparent ${Math.round(top - r.top)}px, #000 ${Math.round(top + soft - r.top)}px)`; if (masks.get(e) === m || (!m && !masks.has(e))) continue; masks.set(e, m); e.style.maskImage = m; } }
+const melting = $$('.hero-in, .panel, .map-words, .break-in, .end-in'), masks = new Map<HTMLElement, string>();
+function melt(): void { if (html.classList.contains('still')) { for (const e of masks.keys()) e.style.maskImage = ''; masks.clear(); return; } const wide = innerWidth > 860, top = wide ? 66 : 50, soft = wide ? 46 : 22; for (const e of melting) { const r = e.getBoundingClientRect(); let m = ''; if (r.top < top - 20 && r.bottom > 0) m = `linear-gradient(transparent ${Math.round(top - r.top)}px, #000 ${Math.round(top + soft - r.top)}px)`; if (masks.get(e) === m || (!m && !masks.has(e))) continue; masks.set(e, m); e.style.maskImage = m; } }
 
 // ---------------------------------------------------------------- the switches and buttons in each section
 let sends = 1, way: 'a' | 'b' = 'b', grown = 1, awsPicked = false, pick = -1;
@@ -129,17 +131,17 @@ tips.watch();
 // on a phone there's no room for how it's built next to the thing itself, so it opens in the same place
 for (const e of $$('.eng')) { const box = e.parentElement!, b = el('button', 'built-by', 'How I built this') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.addEventListener('click', () => { const on = box.classList.toggle('opened'); b.textContent = on ? 'Back' : 'How I built this'; b.setAttribute('aria-expanded', String(on)); measure(); }); e.after(b); }
 glass.plate($('.send > div'), $('.text-v .ask'), $('.name')); glass.extra = (dt) => { const p = isle.step(dt, glass.real && !top_.classList.contains('solid')); return p ? [p] : []; }; glass.add(...$$('.pill, .more, .tries button, .copier, .spec-bar button, .see, .ride-skip'));
-const films = new IntersectionObserver((es) => { for (const e of es) { const v = e.target as HTMLVideoElement; if (e.isIntersecting && !calm) { v.preload = 'auto'; void v.play().catch(() => {}); } else v.pause(); } }, { rootMargin: '120px' }); for (const v of $$('video')) films.observe(v);
+const films = new IntersectionObserver((es) => { for (const e of es) { const v = e.target as HTMLVideoElement; if (e.isIntersecting && !calm) { v.preload = 'auto'; void v.play().catch(() => {}); } else v.pause(); } }, { rootMargin: '120px' }); for (const v of $$('.phones video')) films.observe(v);
 
 // ---------------------------------------------------------------- the machine
 let chapter = chapters[0], riding = false, stopRide = (): void => {}, startRide = (): void => {};
 
 async function startWorld(): Promise<void> {
   const [{ World }, THREE, S, { AT, io, lerp }, L] = await Promise.all([import('./world/world'), import('three'), import('./page/shots'), import('./world/journey'), import('./world/light')]);
-  const low = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700, w = new World($<HTMLCanvasElement>('#room'), low, q.has('quality') ? Number(q.get('quality')) : null), m = w.tower;
+  const low = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700, w = new World($<HTMLCanvasElement>('#room'), low, q.has('quality') ? Number(q.get('quality')) : null, low || weak), m = w.tower;
   // the phone in the tower runs real recordings of the app, one for each tab
   const film = document.createElement('video'); Object.assign(film, { src: `${base}media/app/feed.mp4`, muted: true, loop: true, playsInline: true, preload: 'none', crossOrigin: 'anonymous' }); const ft = new THREE.VideoTexture(film); ft.flipY = false; ft.colorSpace = THREE.SRGBColorSpace;
-  await document.fonts.load('700 40px "Mona Sans Variable"'); await w.load(base, ft); world = w; m.message = message; m.cipher = sealed?.text ?? '';
+  await document.fonts.load('700 40px "Instrument Sans Variable"'); await w.load(base, ft); world = w; m.message = message; m.cipher = sealed?.text ?? '';
   { const REEL = { planner: ['tell', 9.4, 11], people: ['feed', 0, 11.2], messages: ['letters', 0, 14.4], post: ['post', 4.2, 15] } as const; let reel: keyof typeof REEL = 'people';
     m.controls.onScene = (s) => { if (s === 'discover' || s === reel) return; reel = s; const [f, from] = REEL[s]; m.you.display.uniforms.uSwap.value = 1; setTimeout(() => { if (reel !== s) return; film.src = `${base}media/app/${f}.mp4`; film.currentTime = from; void film.play().catch(() => {}); }, 130); };
     film.addEventListener('playing', () => { m.you.display.uniforms.uSwap.value = 0; }); film.addEventListener('timeupdate', () => { const [, a, b] = REEL[reel]; if (film.currentTime > b || film.currentTime < a - 0.4) film.currentTime = a; m.you.display.uniforms.uClean.value = reel === 'planner' || reel === 'people' ? 1 : 0; }); }
@@ -150,10 +152,10 @@ async function startWorld(): Promise<void> {
   m.fork.onSend = (x) => { choose(ways, ways[x === 'a' ? 0 : 1]); waysT.go(x === 'a' ? 0 : 1); saved.textContent = '…'; }; m.fork.onDone = (x) => { saved.textContent = x === 'a' ? '4 of 18' : '15 of 18'; }; let forked = false; for (const b of ways) b.addEventListener('click', () => { forked = true; });
   choice(glass, $('[data-set="sparks"]'), (i) => { m.fx.on = i === 1; if (!i) m.fx.clear(); });
   // --- the ride: one message, top to bottom and back up
-  const ride = $('.ride'), rideName = $('.ride-name'), rideNote = $('.ride-note'); let rideStep = -1, rideEnd = 0;
-  startRide = () => { closeSpec(); riding = true; rideStep = -1; rideEnd = 0; m.setMode('idle'); m.stage = S.stage({ mode: 'trip', want: 0.01 }); m.setMode('trip'); m.trip.jump(0.01); html.classList.add('riding'); };
+  const ride = $('.ride'), rideName = $('.ride-name'), rideNote = $('.ride-note'); let rideStep = -1, rideEnd = 0, startY = 0;
+  startRide = () => { closeSpec(); riding = true; startY = scrollY; rideStep = -1; rideEnd = 0; m.setMode('idle'); m.stage = S.stage({ mode: 'trip', want: 0.01 }); m.setMode('trip'); m.trip.jump(0.01); html.classList.add('riding'); };
   stopRide = () => { if (!riding) return; riding = false; html.classList.remove('riding'); };
-  $('.ride-skip').addEventListener('click', () => stopRide()); let startY = 0; addEventListener('scroll', () => { if (riding && Math.abs(scrollY - startY) > 60) stopRide(); }, { passive: true });
+  $('.ride-skip').addEventListener('click', () => stopRide()); addEventListener('scroll', () => { if (riding && Math.abs(scrollY - startY) > 60) stopRide(); }, { passive: true });
 
   // --- the pointer: floors while the whole tower is in view, the glass on the phone, the bell and V
   const floorUnder = (e: PointerEvent | MouseEvent): Focus | null => { const p = w.under(e.clientX, e.clientY); if (!p || Math.abs(p.x) > 4.4) return null; const i = L.FLOOR_Y.findIndex((y, k) => p.y > y - 0.4 && p.y < (L.FLOOR_Y[k + 1] ?? 46) - 0.4); return i < 0 ? null : L.FLOORS[i] as Focus; };
@@ -181,14 +183,14 @@ async function startWorld(): Promise<void> {
   const cue = (dt: number): void => {
     const y = scrollY, asp = innerWidth / innerHeight, tall = asp < 1, was = chapter; chapter = chapterAt(y); turn(); const ch = chapter.id, key = keyOf(chapter, y), k = chapter.flows.length ? clamp((y - chapter.top) / vh - chapter.at) : through(chapter, y), act = S.ACTS[key]; if (key !== read) { read = key; since = 0; if (ch !== 'data') pick = -1; if (chapter !== was) kit.set.dark = kit.set.dark && ch === 'front'; } since += dt; follow();
     let shot: Cue['shot'] = S.HERO, st: Stage = S.stage({}), room = act?.room ?? DAY, night = 0, quick = 3.4, up = clamp(chapter.words * 0.46, 0.12, 0.34), side = 0, right = 0;
-    if (ch === 'top' || ch === 'tower') side = tall ? 0 : 0.8; if (ch === 'top') up = tall ? -0.25 - Math.max(0, heroEnd - 0.47) - Math.max(0, asp - 0.5) * 0.3 : -0.24;
+    if (ch === 'top' || ch === 'tower') side = tall ? 0 : 0.8; if (tale.last && y < chapter.top - vh * 0.45) side = 0; if (ch === 'top') up = tall ? (tale.last && y < chapter.top - vh * 0.45 ? -0.1 : /* in the space under the words, once there is some */ 0.5 - (clamp(heroEnd - (y - chapter.top) / vh, 0.05, 1.2) + 0.92) / 2) : -0.24;
     if (ch === 'tower') { shot = tall ? S.MAP_TALL : S.MAP; st = S.stage({ show: showOf() }); room = '#93c1ec'; quick = 2.6; if (tall) { up = clamp(chapter.words * 0.5, 0.16, 0.3); side = 1; } }
     if (act) { const [a, b] = tall && act.tall ? act.tall : [act.a, act.b], e = chapter.flows.length ? clamp(k) : clamp((k - 0.12) / 0.76); shot = S.between(a, b, e * e * (3 - 2 * e)); st = S.stage(act.stage(k)); st.pick = pick; side = 1; if (key === 'v-rules') st.brain = kit.set.brain; if (key === 'front-look' && kit.set.dark) { night = 1; room = NIGHT; }
       if (key === 'v-talk' && since > 0.9) chat.hello(); if (key === 'v-first' && since > 1.1 && spoke !== key) { spoke = key; firstAgain(); } if (key === 'v-memory' && spoke !== key && since > 1.1) { spoke = key; $('[data-memory] .chips button').click(); } if (key === 'people-instant' && spoke !== key && since > 1) { spoke = key; raceAgain(); } if (key === 'front-island' && spoke !== key && since > 1.4) { spoke = key; m.controls.onScene('planner'); $('[data-isle] button').click(); } if (key.startsWith('front-') && key !== 'front-island' && spoke === 'front-island') spoke = '';
       if (key === 'v-proof' && !forked && since > 0.9 && !m.fork.busy) { forked = true; m.fork.send(['a', 'b']); }
       if (ch === 'aws') { if (!awsPicked) { const g = k < 0.52 ? 1 : 0; if (g !== grown) { grown = g; bill(g ? 0 : 1); } } fold += ((grown ? 0 : 1) - fold) * Math.min(1, dt * 1.5); st.cloud = { up: 1, load: grown ? 1 : 0, gone: fold }; } }
     if (ch === 'security') { shot = attack ? S.ATTACKS[attack] : S.ATTACKS.server; st = S.stage({ mode: 'break' }); room = NIGHT; night = 1; side = 0.9; up = tall ? -0.03 : 0.02; }
-    if (ch === 'contact') { shot = tall ? S.END_TALL : S.END; st = S.stage({}); room = '#f0b79c'; night = 0.3; up = 0.3; side = 0.92; if (tall) { up = 0.4; side = 1; } }
+    if (ch === 'end') { shot = tall ? S.END_TALL : S.END; st = S.stage({}); room = '#f0b79c'; night = 0.3; up = 0.3; side = 0.92; if (tall) { up = 0.2; side = 1; } }
     // between two sections: leave with the message, and ride down with it
     let away = 0; const hide = (c: Chapter | undefined, a: number): void => { const b = c?.el.querySelector<HTMLElement>('.panel'), o = a > 0.995 ? '' : a.toFixed(3); if (b && b.style.opacity !== o) { b.style.opacity = o; b.inert = a < 0.05; } }; { const n = chapters.indexOf(chapter); let left: Chapter | undefined, next: Chapter | undefined, gone = 1, here = 1; const pair = ([[chapters[n - 1], chapter], [chapter, chapters[n + 1]]] as const).find(([, b]) => b && y > b.top - vh && y < b.top); if (pair?.[0] && !openId && !riding) { const [A, B] = pair, u = (y - B.top + vh) / vh, leg = S.LEGS[`${A.id}>${B.id}`], a = S.ACTS[A.flows.length ? A.flows[A.flows.length - 1].id : A.id], b = S.ACTS[B.flows[0]?.id ?? B.id]; if (leg && a && b) { left = A; next = B; gone = 1 - clamp(u * 4.2); here = clamp((u - 0.74) * 3.9); away = io(clamp(u * 3.4)) * io(clamp((1 - u) * 3.4)); const t = lerp(leg[0], leg[1], io(u)), p = a.tall && tall ? a.tall[1] : a.b, q = b.tall && tall ? b.tall[0] : b.a; st = S.stage({ mode: 'trip', want: t, from: leg[0], loom: u > 0.7 ? st.loom : 0 }); if (m.mode === 'trip') { const c = S.chase(m.hero, m.trip.t); shot = S.between(S.between(p, q, io(u)), { ...c, x: 0 }, away); } quick = 3.4 + away * 3; side *= 1 - away; right *= 1 - away; since = 0; } } for (const c of chapters) if (c !== left && c !== next) hide(c, 1); hide(left, gone); hide(next, here); }
     if (openId) { shot = S.FOCUS[openId]; st = S.stage({ focus: openId, share: 15 / 18 }); room = FLOOR_ROOM[openId]; night = 0; side = 1; right = 0; up = 0.24; quick = 3.4; slipAt += dt; slip?.at(clamp((slipAt % 9) / 7)); }
@@ -196,10 +198,10 @@ async function startWorld(): Promise<void> {
       const t = m.trip.t; if (!rideEnd) startY = y; st = S.stage({ mode: 'trip', want: Math.min(AT.end, t + 1.75) }); shot = S.chase(m.ahead(Math.min(t + 0.42, AT.arrive), spot), t); night = 0; side = 1; right = 0; quick = 6; up = 0.12; const i = RIDE.findIndex(([until]) => t < until); room = RIDE[i][3];
       if (i !== rideStep) { rideStep = i; ride.classList.remove('new'); void ride.offsetWidth; rideName.textContent = RIDE[i][1]; rideNote.textContent = RIDE[i][2]; ride.classList.add('new'); } if (t > AT.arrive + 0.6 && (rideEnd += dt) > 2.6) stopRide();
     }
-    const [h0, h1] = S.DAY[ch] ?? [9, 9]; w.cue = { stage: st, shot: S.fit(shot, asp, up), room, night, quick, hour: h0 + (h1 - h0) * through(chapter, y) }; w.post.side = side; w.post.right = right; w.post.tall = tall; w.post.edge = tall ? (openId ? 0.64 : clamp(chapter.words + 0.045)) : ch === 'security' ? 0.27 : openId ? 0.4 : ch === 'tower' ? 0.465 : ch === 'contact' ? 0.43 : 0.36;
+    const [h0, h1] = S.DAY[ch] ?? [9, 9]; w.cue = { stage: st, shot: S.fit(shot, asp, up), room, night, quick, hour: h0 + (h1 - h0) * through(chapter, y) }; w.post.side = side; w.post.right = right; w.post.tall = tall; w.post.edge = tall ? (openId ? 0.64 : clamp(chapter.words + 0.045)) : ch === 'security' ? 0.27 : openId ? 0.4 : ch === 'tower' ? 0.465 : ch === 'end' ? 0.43 : 0.36;
     if (ch !== 'security') { broke = false; if (attack) stopAttack(); } else if (!broke && since > 0.7) { broke = true; startAttack('flood'); }
     html.classList.toggle('night', night > 0.5 && !riding && !openId); html.classList.toggle('broken', ch === 'security' && !openId && !riding); html.classList.toggle('mapped', ch === 'tower' && !openId && !riding); if (ch === 'tower' && !openId) placeLabels(); pins.step(openId || riding || since < 0.7 ? '' : key);
-    glass.dark = html.classList.contains('night') || html.classList.contains('waking'); glass.real = w.quality < 2 && !flatGlass; melt(); w.post.panes = glass.step(dt);
+    glass.dark = html.classList.contains('night') || html.classList.contains('waking'); glass.real = w.quality < 2 && !flatGlass; html.classList.toggle('lite', w.quality > 1); melt(); w.post.panes = glass.step(dt);
     const filming = openId === 'phone' || (ch === 'front' && key !== 'front-look' && !openId); if (filming === film.paused) { if (filming) void film.play().catch(() => {}); else film.pause(); }
   }; let fold = 0, read = '', spoke = '';
 
@@ -209,12 +211,12 @@ async function startWorld(): Promise<void> {
   for (const b of buttons) b.addEventListener('click', () => { broke = true; startAttack(b.dataset.attack as Attack); if (innerWidth < 861) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
 
   w.onLost = () => { world = null; stopRide(); closeSpec(); for (const s of $$('.unread')) s.classList.remove('unread'); html.classList.remove('lit', 'night', 'broken', 'mapped'); plain(); }; measure(); w.onFrame = cue; cue(1); let tint = ''; const meta = $<HTMLMetaElement>('meta[name="theme-color"]');
-  setInterval(() => { const s = covering(vh / 2), act = S.ACTS[keyOf(chapter, scrollY)], c = s ? (s.id === 'extras' ? '#e9e5fa' : '#f3f1ea') : openId || riding ? w.cue.room : html.classList.contains('night') ? '#141b33' : act?.edge ?? '#8db4d2'; if (c !== tint) { tint = c; meta.content = c; html.style.backgroundColor = c; html.style.setProperty('--room', act?.room ?? DAY); } }, 250);
+  setInterval(() => { const s = covering(vh / 2), act = S.ACTS[keyOf(chapter, scrollY)], c = s ? (s === tale.el ? tale.color : s.id === 'contact' ? '#26301c' : s.id === 'extras' ? '#e9e5fa' : '#f3f1ea') : openId || riding ? w.cue.room : html.classList.contains('night') ? '#141b33' : act?.edge ?? '#8db4d2'; if (c !== tint) { tint = c; meta.content = c; html.style.backgroundColor = c; html.style.setProperty('--room', act?.room ?? DAY); } }, 250);
   // the machine rests while something solid is in front of it
-  const rest = (): void => { const hid = solids.some((s) => { const r = s.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }); if (!openId && (hid || document.hidden)) w.stop(); else { if (!w.running) w.jump = true; w.start(); } };
+  const rest = (): void => { const hid = [...solids, ...(tale.last ? [] : [tale.el])].some((s) => { const r = s.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }); tale.el.classList.toggle('clear', tale.last); if (!openId && (hid || document.hidden)) w.stop(); else { if (!w.running) w.jump = true; w.start(); } };
   addEventListener('scroll', rest, { passive: true }); document.addEventListener('visibilitychange', rest);
-  // the lights come on from the ground up, and the camera rises with them
-  if (scrollY < 40 && html.classList.contains('waking')) { let t = 0; const c = w.onFrame; w.onFrame = (dt) => { t += dt; c(dt); /* the words turn dark as the room turns light */ if (t > 1.88) html.classList.remove('waking'); if (t > 2.5 || chapter !== chapters[0]) { w.onFrame = c; html.classList.remove('waking'); return; } const go = t >= 1.0; w.cue = { ...w.cue, night: t < 1.75 ? 1 : 0, room: t < 1.75 ? NIGHT : DAY, hour: t < 1.75 ? 15 : w.cue.hour, quick: 2.5, shot: go ? w.cue.shot : S.fit(S.INTRO, innerWidth / innerHeight, -0.2) }; }; m.powerOn(); } else html.classList.remove('waking');
+  // the lights come on from the ground up the first time the building is seen, and the camera rises with them
+  w.tune(); if (scrollY < chapters[0].top + vh * 0.5 && html.classList.contains('waking')) { let t = 0; const c = w.onFrame; w.onFrame = (dt) => { if (!t) m.powerOn(); t += dt; c(dt); /* the words turn dark as the room turns light */ if (t > 1.88) html.classList.remove('waking'); if (t > 2.5 || chapter !== chapters[0]) { w.onFrame = c; html.classList.remove('waking'); return; } const go = t >= 1.0; w.cue = { ...w.cue, night: t < 1.75 ? 1 : 0, room: t < 1.75 ? NIGHT : DAY, hour: t < 1.75 ? 15 : w.cue.hour, quick: 2.5, shot: go ? w.cue.shot : S.fit(S.INTRO, innerWidth / innerHeight, -0.2) }; }; } else html.classList.remove('waking');
   // the words of a section wait until it's really on screen, then settle in one after another. Anything reached by keyboard shows at once
   { const boxes = '.panel, .break-head, .end-in', seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.remove('unread'); seen.unobserve(e.target); } }, { rootMargin: '0px 0px -38% 0px' }); for (const s of $$('.act, .break, .end')) { for (const box of $$(boxes, s)) [...box.children].forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 8)))); if (s.getBoundingClientRect().top > innerHeight * 0.62) { s.classList.add('unread'); s.addEventListener('focusin', () => s.classList.remove('unread'), { once: true }); seen.observe(s); } } }
   rest(); requestAnimationFrame(() => requestAnimationFrame(() => { html.classList.add('lit'); performance.mark('lit'); })); addEventListener('resize', () => w.size());
@@ -223,23 +225,28 @@ async function startWorld(): Promise<void> {
 
 // ---------------------------------------------------------------- moving around
 /** Where a section is best read: once it has arrived and pinned. */
-const goTo = (id: string, now = false): void => { const own = chapters.find((x) => x.flows.some((f) => f.id === id)), c = own ?? chapters.find((x) => x.id === id), e = document.getElementById(id); if (!e) return; const n = own ? own.flows.findIndex((f) => f.id === id) : 0, top = c?.flows.length && !html.classList.contains('still') ? c.top + (n + 0.3) * vh : c && !own ? (c === chapters[0] ? 0 : c.top + Math.max(0, c.h - vh) * (c.id === 'contact' ? 1 : 0.42)) : e.getBoundingClientRect().top + scrollY; scrollTo({ top, behavior: now || Math.abs(top - scrollY) > vh * 7 || calm ? 'auto' : 'smooth' }); };
+const goTo = (id: string, now = false): void => { const own = chapters.find((x) => x.flows.some((f) => f.id === id)), c = own ?? chapters.find((x) => x.id === id), e = document.getElementById(id); if (!e) return; const n = own ? own.flows.findIndex((f) => f.id === id) : 0, top = c?.flows.length && !html.classList.contains('still') ? c.top + (n + 0.3) * vh : c && !own ? (c === chapters[0] ? 0 : c.top + Math.max(0, c.h - vh) * (c.id === 'end' ? 1 : 0.42)) : e.getBoundingClientRect().top + scrollY; scrollTo({ top, behavior: now || Math.abs(top - scrollY) > vh * 7 || calm ? 'auto' : 'smooth' }); };
 for (const a of $$<HTMLAnchorElement>('a[href^="#"]')) if (!a.classList.contains('skip')) a.addEventListener('click', (e) => { e.preventDefault(); const id = a.getAttribute('href')!.slice(1), home = document.getElementById(id)?.closest('[data-ch]')?.id ?? id, i = links.findIndex((l) => l.hash === `#${home}`); history.replaceState(null, '', `#${id}`); if (i >= 0) { bound = home; boundT = performance.now(); bar.go(i); } goTo(id); }); bar.onPick = (i) => { bound = links[i].hash.slice(1); boundT = performance.now(); goTo(bound); };
 /** The message goes on to the end of the page, where it can be sent to a person. */
 const carry = (): void => { const p = $('.carry'); p.hidden = message === DEFAULT; $('b', p).textContent = message; $<HTMLAnchorElement>('a', p).href = mailTo('From your portfolio', message); };
-$<HTMLFormElement>('.send').addEventListener('submit', (e) => { e.preventDefault(); void setMessage($<HTMLInputElement>('#msg').value.trim() || DEFAULT); $('#msg').blur(); carry(); isle.say('sending', 'On its way to Riya…'); if (world) { scrollTo({ top: 0 }); startRide(); } else goTo('tower'); });
+$<HTMLFormElement>('.send').addEventListener('submit', (e) => { e.preventDefault(); void setMessage($<HTMLInputElement>('#msg').value.trim() || DEFAULT); $('#msg').blur(); carry(); isle.say('sending', 'On its way to Riya…'); if (world) { scrollTo({ top: chapters[0].top }); startRide(); } else goTo('tower'); });
 $('#msg').addEventListener('input', (e) => { if (world) world.tower.message = (e.target as HTMLInputElement).value || DEFAULT; });
-const header = (): void => { top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); } }; addEventListener('scroll', header, { passive: true });
+const header = (): void => { if (!html.classList.contains('still')) { if (scrollY < chapters[0].top) tale.step(scrollY); else tale.rest(); } top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); } }; addEventListener('scroll', header, { passive: true });
 /** Over a plain page there's no picture to bend, so the glass is drawn the quiet way. */
-glass.over = (e) => !e.closest('.took, .spec') && !(e.closest('.top') && top_.classList.contains('solid'));
+glass.over = (e) => !e.closest('.took, .author, .tale, .spec') && !(e.closest('.top') && top_.classList.contains('solid'));
 let flatGlass = false; choice(glass, $('[data-set="glass"]'), (i) => { flatGlass = i === 0; }); choice(glass, $('[data-set="arrows"]'), (i) => html.classList.toggle('no-tips', i === 0));
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(measure, 120); }); new ResizeObserver(() => measure()).observe(document.body); measure(); header();
 // while the machine rests, the controls keep their own time
 let last = performance.now(); const idle = (t: number): void => { const dt = Math.min(0.03, (t - last) / 1000); last = t; if (!world?.running) { follow(); glass.dark = false; glass.real = false; glass.step(dt); } requestAnimationFrame(idle); }; requestAnimationFrame(idle);
 
 void setMessage(DEFAULT);
-const gl = ((): boolean => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-const plain = (): void => { html.classList.remove('waking'); html.classList.add('still'); measure(); const room = $('.room'); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id; if (n === shown) return; shown = n; const i = new Image(), src = `${base}media/still/${n}.webp`; i.onload = () => { if (shown === n) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); turn(); };
+/** Is there 3D here at all, and is it a small chip inside the processor? Those get smaller textures. */
+const [gl, weak] = ((): [boolean, boolean] => { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); if (!g) return [false, true]; const d = g.getExtension('WEBGL_debug_renderer_info'), name = d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return [true, /U?HD Graphics|SwiftShader|Basic Render/.test(name)]; } catch { return [false, true]; } })();
+const plain = (): void => { html.classList.remove('waking'); html.classList.add('still'); for (const x of $$('.scene')) x.inert = false; measure(); const room = $('.room'); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id; if (n === shown) return; shown = n; const i = new Image(), src = `${base}media/still/${n}.webp`; i.onload = () => { if (shown === n) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); turn(); };
 /** Data saver or a 2G connection: the still pictures instead of the machine, which is several megabytes. */
 const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection, thin = !!net?.saveData || /2g/.test(net?.effectiveType ?? '');
-if (calm || !gl || thin || q.has('still')) plain(); else startWorld().then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); plain(); });
+if (calm || !gl || thin || q.has('still')) plain(); else {
+  // the big files start now, next to the code that will ask for them, not after it
+  const sfx = weak || matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 ? '_s' : ''; for (const [f, as] of [['machine.glb', 'fetch'], ...['set_key', 'set_sky', 'set_lamp', 'land_sky'].map((n) => [`${n}${sfx}.webp`, 'image'])]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as, href: `${base}world/${f}`, crossOrigin: 'anonymous' }));
+  startWorld().then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); plain(); });
+}

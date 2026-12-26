@@ -38,7 +38,7 @@ const PLAIN = 'varying vec2 vUv; varying vec3 vP, vN; void main() { vUv = uv; ve
 
 /** The outlines of the hours, side by side, for the shadows they throw. */
 function outlines(): THREE.CanvasTexture {
-  const c = document.createElement('canvas'), S = 128, g = c.getContext('2d')!; c.width = S * 12; c.height = S; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, S); g.fillStyle = '#fff'; g.font = '680 100px "Mona Sans Variable", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const c = document.createElement('canvas'), S = 128, g = c.getContext('2d')!; c.width = S * 12; c.height = S; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, S); g.fillStyle = '#fff'; g.font = '680 100px "Instrument Sans Variable", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   for (let i = 0; i < 12; i++) { const s = String((i + 6) % 12 + 1), m = g.measureText(s), w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, pad = 14, k = S - pad * 2; g.save(); g.translate(i * S + pad, S - pad); g.scale(k / w, k / h); g.fillText(s, m.actualBoundingBoxLeft, -m.actualBoundingBoxDescent); g.restore(); }
   const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.NoColorSpace; return t;
 }

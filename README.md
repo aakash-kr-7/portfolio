@@ -28,9 +28,12 @@ Add `?role=ai`, `backend`, `mobile` or `cloud` to the address and the page point
 | Four product decisions | Undo one and the app changes in front of you. The crowd is up to 1,100 balls and about forty lines of physics |
 | Your message | Really encrypted in your browser, with HKDF and AES-256-GCM, the way Asweare does it. The result is what's printed round the anvil |
 | V in the extras | One springy body you can poke, throw and shake. No recorded animation |
+| The opening | Six scenes in plain HTML and CSS. The orange dot is the only thing that travels, and nothing in 3D is drawn until the last one |
+| The photo of chai in the building | By Amit Sharma, Pexels |
+| Type | Kalnia and Instrument Sans, both open source. Asweare's name is its own wordmark |
 | Everything else | Vite and TypeScript. No framework, no animation library |
 
-It steps its quality down by itself on slower machines. With reduced motion or no WebGL, the same words sit over still pictures of the machine, one for each part of the page.
+It times a few hidden frames while loading and picks a quality the machine can draw in time, then keeps watching. With reduced motion or no WebGL, the same words sit over still pictures of the machine, one for each part of the page.
 
 ## Run it
 
