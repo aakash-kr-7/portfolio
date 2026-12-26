@@ -9,6 +9,7 @@ import { Books } from './books';
 import { Controls } from './controls';
 import { Fx, FRONT, UP } from './fx';
 import { Land } from './land';
+import { Day, Endpoints, Feed, Letters, Outbox, Slow, Traffic, Trunk } from './live';
 import { Spring1 } from './liquid';
 import { Loom } from './loom';
 import { Talk } from './talk';
@@ -27,9 +28,10 @@ export interface Stage {
   cloud: { up: number; load: number; gone: number }; repeats: boolean; slow: boolean; tools: boolean; /** which way V answers */ brain: 0 | 1 | 2;
   /** brightness of each floor's lamps, against its usual */ glow: number[] | null; /** how much of each floor to show, 0 to 1 */ show?: number[]; /** the decision in front of V: see fork.ts */ fork: boolean;
   /** the app's controls, off the phone: see controls.ts */ glass: boolean; /** how much of the schema is strung on the wheel, and which group is picked: see loom.ts */ loom: number; pick: number;
+  /** V's day board, and whose day is on it */ board: 'talk' | 'plan' | null; /** the feed has the floor, or a friend's post and your plan */ feed: 'rank' | 'add' | null; /** what's waiting for a connection. All of these are in live.ts */ hold: boolean;
   /** somebody is texting V: see talk.ts */ talk: boolean; /** the phone comes off its stand by itself, for the island and the layers inside: 0 to 1 */ lift?: number; /** the phone's own controls that float: all of them, or only the island */ only?: 'island'; /** where in its trip a message starts, when it isn't three seconds back */ from?: number;
 }
-export const REST: Stage = { mode: 'idle', want: 0, focus: null, share: 0.83, flood: 0, dark: false, cloud: { up: 0, load: 0, gone: 0 }, repeats: false, slow: false, tools: false, brain: 0, glow: null, fork: false, glass: false, loom: 0, pick: -1, talk: false };
+export const REST: Stage = { mode: 'idle', want: 0, focus: null, share: 0.83, flood: 0, dark: false, cloud: { up: 0, load: 0, gone: 0 }, repeats: false, slow: false, tools: false, brain: 0, glow: null, fork: false, glass: false, loom: 0, pick: -1, talk: false, board: null, feed: null, hold: false };
 /** The building's own paint, and Asweare's: ink, paper, lavender, the green of something done, and one orange. */
 const PAINTS = { building: DAY_PAINT, app: ['#fafaf7', '#ff6a1f', '#e9e5fa', '#19191f', '#cfc7f2', '#28244a', '#15131c', '#ff6a1f', '#19191f', '#d9f3e6'] };
 interface Free { p: THREE.Vector3; v: THREE.Vector3; r: number; kind: number; life: number; spin: number }
@@ -44,7 +46,7 @@ export class Tower {
   private yours = new Chat('you'); private theirs = new Chat('friend'); private path!: PathFile; private pose: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 }; private pose2: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 };
   private balls!: THREE.InstancedMesh; private aKind!: THREE.InstancedBufferAttribute; private n = 0; private near = Array.from({ length: MAX_BALLS }, () => new THREE.Vector4(0, -99, 0, 0)); private nears = 0;
   private shellA!: THREE.Mesh; private shellB!: THREE.Mesh; private capsule = new THREE.Group(); private band!: THREE.Mesh; private bandTex!: THREE.CanvasTexture; private bandKey = ''; private tiles: THREE.Mesh[] = []; private tags: THREE.Mesh[] = []; private drawer = new THREE.Group(); private V = new THREE.Group();
-  private api!: Api; private evals!: Evals; private queues!: Queues; private live!: Live; private cloud!: Cloud; ship!: Ship; meno!: Meno; private rack!: Rack; fork!: Fork; controls!: Controls; talk!: Talk; private loom!: Loom; private once = false;
+  private chatter = 2.6; private trunk!: Trunk; private day!: Day; private feed!: Feed; private slow!: Slow; private wall!: Endpoints; private letters!: Letters; private outbox!: Outbox; private traffic!: Traffic; private api!: Api; private evals!: Evals; private queues!: Queues; private live!: Live; private cloud!: Cloud; ship!: Ship; meno!: Meno; private rack!: Rack; fork!: Fork; controls!: Controls; talk!: Talk; private loom!: Loom; private once = false;
   private free: Free[] = []; private clock = 0; private speed = 1; private was = 0; private swing = 0; private swingV = 0; private hop = 0; private blink = 2; private tray = new Spring1(0, 7, 0.55); private spill = new Spring1(0, 13, 0.32); private buzz = new Spring1(0, 42, 0.12); private lean = new Spring1(0, 9, 0.4); private eyes = new THREE.Vector2(); private valves = [1, 0.3, 0.12]; private fuse = 1; private open = 0; private look = 0; private film = 0;
   private pocketKind = new Uint8Array(22).fill(1); private pocketSize = new Float32Array(22).fill(1); private lost = new Uint8Array(22); /** what a message sets off on its way, and when */ private marks: Array<{ t: number; go: (k: number) => void }> = []; private prev: number[] = []; private pose3: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 }; private squash = new Spring1(0, 19, 0.32); private wobble = new Spring1(0, 27, 0.16); private rattle = 0; private dim = 0; private shards!: Shards; private slid = 0; private shred = 0; private poured = 0; private queue: number[] = []; private rep = 0; private power: { t: number } | null = null;
   attacking: { a: Attack; t: number; said: number; n: number; did: Set<string> } | null = null;
@@ -98,7 +100,7 @@ export class Tower {
     for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(box, printed(pt)); this.tiles.push(m); this.root.add(m); }
     ['Location', 'Time', 'Device'].forEach((s) => { const m = this.sign(s, s.length > 6 ? 0.56 : 0.44, 0.17, '#e2a24a', '#17181d'); this.tags.push(m); this.root.add(m); });
     const kit: Kit = { root: this.root, part: this.part, lamps: this.lamps, spots: this.path.spots, rails: this.rails, pivot: (id) => this.path.pivots[id], put: (...a) => this.put(...a), fx: this.fx, sign: (...a) => this.sign(...a) };
-    this.api = new Api(kit); this.evals = new Evals(kit); this.queues = new Queues(kit); this.live = new Live(kit); this.cloud = new Cloud(kit); this.ship = new Ship(kit); this.meno = new Meno(kit); this.rack = new Rack(kit);
+    this.trunk = new Trunk(this.root); this.day = new Day(kit); this.day.onWord = () => { this.squash.v += 1.1; }; this.feed = new Feed(kit); this.slow = new Slow(kit); this.wall = new Endpoints(kit); this.letters = new Letters(kit); this.outbox = new Outbox(kit); this.traffic = new Traffic(this.root); this.api = new Api(kit, this.wall); this.evals = new Evals(kit); this.queues = new Queues(kit); this.live = new Live(kit); this.cloud = new Cloud(kit); this.ship = new Ship(kit); this.meno = new Meno(kit); this.rack = new Rack(kit);
     this.controls = new Controls(this.you); this.clear.push(...this.controls.glassy); this.talk = new Talk(kit); this.talk.onCatch = () => { this.hop = 1; }; this.loom = new Loom(this.path.wheel); this.root.add(this.loom.root);
     this.shards = new Shards(pt, new THREE.Vector3(-1.1, Y.queue + 1.31, 0.7), new THREE.Vector3(0.93, 1.19, 0.76)); this.root.add(this.shards.root); this.score();
     this.books = new Books(this.stories); this.root.add(this.books.root);
@@ -110,7 +112,7 @@ export class Tower {
     mark(0.06, (k) => { this.you.point(0.5, -0.4, 0.14, at); fx.wave(at, 0.8, 'hot', 2, this.you.facing()); fx.flash(at, 'hot', k, 0.35); });
     drop(AT.deck, 'steel', 0.3); drop(AT.door, 'steel', 0.45); drop(AT.api, 'steel', 0.4); drop(AT.tray, 'steel', 0.3); drop(AT.seal, 'steel', 0.4); drop(AT.cup, 'steel', 0.5); drop(AT.land, 'steel', 0.55, RS);
     AT.pins.forEach((t, i) => { mark(t, (k) => { at.copy(J.at(t, this.pose2).p).x -= R; fx.spark(at, 4, 1.6 * k + 0.6); fx.ring(at, 0.34, 'steel', v2.set(1, 0, 0).clone(), 0.35, 0.8 * k); }); mark(t + 0.2, (k) => { at.set([1.3, 0, -1.3][i], Y.door + 2.47, 1.44); fx.ring(at, 0.5, 'good', FRONT, 0.6, k); fx.flash(at, 'good', 0.55 * k, 0.4); }); });
-    mark(AT.stamp + 0.22, (k) => { at.copy(J.at(AT.stamp + 0.22, this.pose2).p).y -= R; fx.hit(at, 'hot', 0.8 * k); this.wobble.v += 1.5 * k; });
+    mark(AT.stamp + 0.22, (k) => { at.copy(J.at(AT.stamp + 0.22, this.pose2).p).y -= R; fx.hit(at, 'hot', 0.8 * k); this.wobble.v += 1.5 * k; this.wall.flare(0); });
     // the press: it comes down hard, and the whole room knows
     mark(AT.down, (k) => { at.set(0, CUP.y + 0.02, 0.95); fx.hit(at, 'steel', 1.35 * k); fx.spark(at, Math.round(34 * k), 6.5 * k, 'hot', FRONT, 1.3); fx.ring(at.set(0, Y.seal + 0.02, 0.95), 2.4 * k, 'stone', UP, 0.8, 0.5); fx.dust(at, Math.round(9 * k) + 2, 1.5, 1.5); for (const s of [-1, 1]) fx.dust(at.set(s * 0.85, Y.seal + 2.36, 1.1), 3, 0.3, 0.8, 0, -0.3); this.rattle = k; if (this.mode === 'trip') this.thud = 1; });
     mark(AT.up + 0.12, (k) => { for (const s of [-1, 1]) { fx.dust(at.set(s * 1.42, Y.seal + 2.7, 1.0), Math.round(5 * k) + 1, 0.55, 1, 0, 0.5); } });
@@ -138,7 +140,7 @@ export class Tower {
   }
   private slot(i: number, turn: number, out: THREE.Vector3): THREE.Vector3 { const [x, y] = this.path.holes[i], [wx, wy, wz] = this.path.wheel, c = Math.cos(turn), s = Math.sin(turn); return out.set(wx + x * c - y * s, wy + x * s + y * c, wz); }
   private dust(at: THREE.Vector3, n: number, kind: number): void { for (let i = 0; i < n; i++) this.free.push({ p: at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.3)), v: new THREE.Vector3((Math.random() - 0.5) * 3, 2 + Math.random() * 3, Math.random() * 2.4), r: 0.03 + Math.random() * 0.04, kind, life: 1.2 + Math.random() * 0.5, spin: 0 }); }
-  ring(p = 1): void { this.swingV += 6 * p; this.live.ring(); const at = v1.set(-0.5, Y.live + 2.45, 1.0); this.fx.wave(at, 1.1 + p * 1.1, 'steel', p > 0.8 ? 3 : 2); this.fx.flash(at.set(-0.5, Y.live + 2.3, 1.5), 'steel', p * 0.9, 0.5); if (p > 0.8) this.fx.spark(at.set(-0.5 + Math.sign(this.swing || 1) * 0.42, Y.live + 2.24, 1.0), 6, 1.6); }
+  ring(p = 1): void { this.swingV += 6 * p; this.live.ring(); if (p > 0.8) this.slow.more(); const at = v1.set(-0.5, Y.live + 2.45, 1.0); this.fx.wave(at, 1.1 + p * 1.1, 'steel', p > 0.8 ? 3 : 2); this.fx.flash(at.set(-0.5, Y.live + 2.3, 1.5), 'steel', p * 0.9, 0.5); if (p > 0.8) this.fx.spark(at.set(-0.5 + Math.sign(this.swing || 1) * 0.42, Y.live + 2.24, 1.0), 6, 1.6); }
   private clean(): void { this.prev = []; this.dim = 0; this.shards?.hide(); this.free = []; this.queue = []; this.attacking = null; this.lost.fill(0); this.pocketSize.fill(1); this.pocketKind.fill(1); this.speed = 1; this.poured = 0; }
   setMode(m: Mode): void { if (m === this.mode) return; this.mode = m; this.clean(); if (m === 'trip') { this.trip.jump(this.stage.from ?? Math.max(0, this.stage.want - 3)); this.was = this.trip.t; } }
   attack(a: Attack): void { this.clean(); this.attacking = { a, t: 0, said: -1, n: 0, did: new Set() }; }
@@ -154,7 +156,7 @@ export class Tower {
   private repainting(dt: number): void { if (this.painting <= 0) return; this.painting -= dt; shared.uPal.value.forEach((c, i) => c.lerp(this.paints[i], 1 - Math.exp(-dt * 4))); }
   poke(w: string): void { if (w === 'bell') this.ring(); if (w === 'V') { this.hop = 1; this.fx.ink(v1.set(-2.0, Y.v + 1.45, 1.5), 1.15); } }
   /** One more copy of a request that already ran. */
-  repeat(): void { this.once = true; this.rep = 0; }
+  repeat(): void { this.once = true; this.rep = 0; this.trunk.send(Y.api + 0.5); }
   /** A build with something wrong in it goes up to the gate. */
   spoil(): void { this.ship.spoil(); }
   /** The lights come on from the ground up, once, when the page opens. */
@@ -207,15 +209,18 @@ export class Tower {
     // --- word gets out: down the wire, the bell, then everybody who's listening
     for (const t of times) if (t > AT.wire && t < AT.ring) { this.rails.notify.at(io(seg(t, AT.wire, AT.ring)), v1); this.put(v1, 0.1, 0, 0, 1.4, false); if (trip) this.hero.copy(v1); }
     if (trip && this.was < AT.ring && tau >= AT.ring && tau - this.was < 1) this.ring(1.3); if (!trip && this.speed && Math.floor((this.clock - AT.ring) / GAP) !== Math.floor((this.clock - dt * this.speed - AT.ring) / GAP)) this.ring(0.5);
-    this.swingV += (-this.swing * 95 - this.swingV * 1.4) * dt; this.swing += this.swingV * dt; P.bell.rotation.z = this.swing * 0.8; P.clapper.rotation.z = -this.swing * 1.4; P.clapper.position.x = this.path.pivots.clapper[0] + this.swing * 1.1; this.live.step(dt, F === 'live' || S.slow, (i) => this.path.spots.sockets[i][3]);
+    this.swingV += (-this.swing * 95 - this.swingV * 1.4) * dt; this.swing += this.swingV * dt; P.bell.rotation.z = this.swing * 0.8; P.clapper.rotation.z = -this.swing * 1.4; P.clapper.position.x = this.path.pivots.clapper[0] + this.swing * 1.1; { /* somebody always has something to say */ if (S.slow && (this.chatter -= dt) < 0) { this.chatter = 3.4; this.ring(0.7); } const away = this.feed.step(dt, S.feed); this.slow.step(dt, S.slow && away < 0.1); this.live.step(dt, S.slow, (i) => this.path.spots.sockets[i][3], away, this.slow.state === 1); P.bell.scale.setScalar(Math.max(0.001, 1 - away)); P.clapper.scale.setScalar(Math.max(0.001, 1 - away)); }
 
     // --- the host in its drawer, what it used to be, and the gate every release goes through
     const C = F === 'cloud' ? (() => { const t = (this.clock * 0.09) % 1; return { up: pulse(t, 0.02, 0.06, 0.98, 1), load: pulse(t, 0.12, 0.4, 0.55, 0.62), gone: io(seg(t, 0.68, 0.8)) }; })() : S.cloud, out = A?.a === 'server' ? 1 : C.up > 0 ? io(seg(C.gone, 0, 0.4)) : 0; { // the drawer has weight: it runs a little past, and whatever is in it slides after it
-      const T = this.tray, before = T.v; T.to(out, dt); if (T.x < 0) { if (T.v < -0.6) { this.thud = 0.45; fx.hit(v1.set(-0.35, Y.cloud + 0.44, 2.2), 'steel', 1.1, FRONT); fx.dust(v1.set(-0.35, Y.cloud + 0.05, 2.3), 8, 1.6, 1.1); } T.x = 0; T.v *= -0.22; } if (before > 0.5 && T.x >= 1 && this.slid < 1) { fx.hit(v1.set(-0.35, Y.cloud + 0.42, 3.4), 'steel', 0.9, FRONT); fx.dust(v1.set(-0.35, Y.cloud - 0.2, 3.3), 7, 1.8, 1.1); this.thud = 0.3; } this.slid = T.x; this.drawer.position.z = -2.42 + /* far enough to see in, and not so far that it hides the floor's name */ 1.5 * T.x; const s = clamp(this.spill.to(clamp((before - T.v) / Math.max(dt, 0.004) * 0.012, -0.12, 0.12), dt), -0.14, 0.14); for (const c of this.drawer.children) if (this.loads.has(c)) c.position.z = this.loads.get(c)! + s; } this.cloud.step(dt, C.up, C.load, C.gone, now);
+      const T = this.tray, before = T.v; T.to(out, dt); if (T.x < 0) { if (T.v < -0.6) { this.thud = 0.45; fx.hit(v1.set(-0.35, Y.cloud + 0.44, 2.2), 'steel', 1.1, FRONT); fx.dust(v1.set(-0.35, Y.cloud + 0.05, 2.3), 8, 1.6, 1.1); } T.x = 0; T.v *= -0.22; } if (before > 0.5 && T.x >= 1 && this.slid < 1) { fx.hit(v1.set(-0.35, Y.cloud + 0.42, 3.4), 'steel', 0.9, FRONT); fx.dust(v1.set(-0.35, Y.cloud - 0.2, 3.3), 7, 1.8, 1.1); this.thud = 0.3; } this.slid = T.x; this.drawer.position.z = -2.42 + /* far enough to see in, and not so far that it hides the floor's name */ 1.5 * T.x; const s = clamp(this.spill.to(clamp((before - T.v) / Math.max(dt, 0.004) * 0.012, -0.12, 0.12), dt), -0.14, 0.14); for (const c of this.drawer.children) if (this.loads.has(c)) c.position.z = this.loads.get(c)! + s; } this.cloud.step(dt, C.up, C.load, C.gone, now); this.traffic.step(dt, C.up, C.load, C.gone);
     this.ship.alarm = S.dark || S.flood === 1 || A?.a === 'server' ? 1 : 0; this.ship.step(dt * this.speed, now, S.dark ? 1.2 : S.flood === 1 ? 1.15 : C.load * 0.6); this.meno.step(dt, F && F[0] === 'm' ? Number(F[1]) : -1);
 
     // --- up the tube, to somebody else's phone
     let up = -1; for (const t of times) if (t > AT.launch - 0.4 && t < AT.arrive) up = seg(t, AT.launch, AT.arrive); if (this.speed === 0) up = -1; this.capsule.visible = up >= 0; if (up >= 0) { const e = up * up * (3 - 2 * up); this.rails.push.at(e, this.capsule.position); this.rails.push.dir(e, v1); this.capsule.quaternion.setFromUnitVectors(YAX, v1); if (trip && tau > AT.launch) this.hero.copy(this.capsule.position); } if (up >= 0.985) this.buzz.v = 3.2; { const b = this.buzz.to(0, dt), r = this.friend.root; r.rotation.z = b * 0.35; r.position.x = 1.55 + b * 0.25; }
+
+    // --- what the page is doing, on the floor it's about
+    this.trunk.step(dt, this.speed); this.wall.step(dt, this.speed); this.day.step(dt, S.board); this.outbox.step(dt, S.hold); this.letters.step(dt, this.message, this.cipher, near > AT.down + 0.04);
 
     // --- the phones
     this.open += ((F === 'phone' ? 1 : 0) - this.open) * Math.min(1, dt * 4); this.look += (0 - this.look) * Math.min(1, dt * 4); this.film += ((S.glass ? 1 : 0) - this.film) * Math.min(1, dt * 3.4); this.you.pose(io(clamp(this.open)), this.look, 0, io(clamp(this.film))); this.you.display.uniforms.uMix.value = Math.max(clamp(this.open * 2), this.film); this.controls.only = S.only === 'island'; this.controls.step(dt, S.glass, now); this.repainting(dt); { const u = this.you.display.uniforms; u.uDim.value += (u.uSwap.value - u.uDim.value) * (1 - Math.exp(-dt * 16)); } this.you.saved.draw(this.message || 'Chai at 6?');

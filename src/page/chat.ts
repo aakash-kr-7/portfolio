@@ -1,4 +1,5 @@
 import type { Said } from '../world/talk';
+import { now as live } from '../world/now';
 import type { Now } from './clock';
 import { label, tell, type Item, type Open } from './planner';
 import type { Glass, Track } from './glass';
@@ -17,13 +18,13 @@ export class Chat {
   /** The first message sends itself, once somebody's here to see it. */
   hello(): void { if (this.used) return; this.say(FIRST); }
   /** The plan itself, so a message visibly does something. */
-  private draw(): void { this.plan.replaceChildren(...this.items.map((i) => { const li = el('li', `${i.done ? 'done' : ''}${i.hot ? ' hot' : ''}`); li.append(el('b', '', i.title), el('small', '', i.done ? 'Done' : label(i) || 'No time yet')); return li; })); if (!this.items.length) this.plan.append(el('li', 'none', 'Nothing on your plan.')); }
+  private draw(): void { const C = ['#f3c04a', '#a6cfe6', '#f4b3b6', '#b2dcc6', '#ff8a5c', '#c9bff0']; live.talk = this.items.slice(0, 7).map((i) => ({ id: i.title, text: i.title, when: label(i), done: i.done, c: C[[...i.title].reduce((a, c) => a + c.charCodeAt(0), 0) % C.length] })); this.plan.replaceChildren(...this.items.map((i) => { const li = el('li', `${i.done ? 'done' : ''}${i.hot ? ' hot' : ''}`); li.append(el('b', '', i.title), el('small', '', i.done ? 'Done' : label(i) || 'No time yet')); return li; })); if (!this.items.length) this.plan.append(el('li', 'none', 'Nothing on your plan.')); }
   private offer(list: string[]): void { this.picks.replaceChildren(...list.map((t) => { const b = el('button', 'pick', t) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => this.say(t)); this.glass.add(b); return b; })); }
   private turn = 0;
   /** Two more things to try, going round. */
   private next(text: string): string[] { const all = TRY.filter((t) => t !== text); this.turn += 2; return [all[this.turn % all.length], all[(this.turn + 1) % all.length]]; }
   say(text: string): void {
-    this.used = true; if (this.open === null) this.last = text; const r = tell(text, NOW[this.now], this.items, this.open), id = ++this.busy, wait = (ms: number): Promise<boolean> => new Promise((f) => setTimeout(() => f(id === this.busy), this.calm ? 0 : ms)); this.open = r.open; this.items = r.items; const good = !r.error, saved = r.changes ? `${r.changes} saved` : '';
+    this.used = true; live.said = text; live.saidN++; if (this.open === null) this.last = text; const r = tell(text, NOW[this.now], this.items, this.open), id = ++this.busy, wait = (ms: number): Promise<boolean> => new Promise((f) => setTimeout(() => f(id === this.busy), this.calm ? 0 : ms)); this.open = r.open; this.items = r.items; const good = !r.error, saved = r.changes ? `${r.changes} saved` : '';
     this.log.replaceChildren(); const add = (e: HTMLElement): void => { this.log.append(e); this.grown(); }; add(el('p', 'me', text)); this.picks.classList.add('away'); const seen = this.onSay({ text: r.says, tool: r.changes || r.error ? 'change_tasks' : '', result: [saved, r.error].filter(Boolean).join(', '), ok: good });
     void (async () => {
       if (!(await wait(seen ? 1050 : 260))) return;

@@ -199,8 +199,8 @@ async function startWorld(): Promise<void> {
   const pins = tips.pins([
     { id: 'glass', text: 'Grab this', on: ['front-glass'], at: () => m.you.point(1.06, 1.12, 0.8, spot), side: 'right' },
     { id: 'bar', text: 'Slide this', on: ['front-glass'], at: () => m.you.point(-1.1, -1.74, 0.7, spot), side: 'left' },
-    { id: 'V', text: 'Poke V', on: ['v-first', 'v-plan'], at: () => spot.set(-0.85, L.Y.v + 0.75, 1.2), side: 'right', press: () => { m.poke('V'); pins.used('V'); } },
-    { id: 'bell', text: 'Ring it', on: ['people-feed', 'people-chat'], at: () => spot.set(-0.5, L.Y.live + 2.55, 1.35), side: 'right', press: () => { m.poke('bell'); pins.used('bell'); } },
+    { id: 'V', text: 'Poke V', on: ['v-first'], at: () => spot.set(-0.85, L.Y.v + 0.75, 1.2), side: 'right', press: () => { m.poke('V'); pins.used('V'); } },
+    { id: 'bell', text: 'Ring it', on: ['people-chat'], at: () => spot.set(-0.5, L.Y.live + 2.55, 1.35), side: 'right', press: () => { m.poke('bell'); pins.used('bell'); } },
   ], w);
   /** What each floor is built with, next to it. Floors 4 to 1 are named on the left, because MENO stands on the right at that height. */
   const rows = $$('.tech > div').map((e) => ({ e, at: e.dataset.at!, i: (L.FLOORS as readonly string[]).indexOf(e.dataset.at!) })), tech = $('.tech'), hero = $('.hero');

@@ -78,10 +78,12 @@ vec3 seen(vec3 p, vec3 r, float b, int f) {
   if (r.x > 0.05) { float t = (21.0 - p.x) / r.x; vec3 h = p + r * t; float w = 0.3 + b * 8.0; col += uSkyCol * (1.0 - smoothstep(1.0 - w, 1.0 + w, abs(h.z - 11.0))) * (1.0 - smoothstep(26.0, 28.0 + w, abs(h.y - 23.0))) * uW.y * 3.6 / (1.0 + b * 8.0) * a.a; }
   return col;
 }
+/** A room gets darker towards its back wall and up under its ceiling. That's what gives a floor its depth, and lets what's lit in it glow. */
+float inside(vec3 p, int f) { if (roof(p, f) || f == 0) return 1.0; float back = smoothstep(2.2, -1.45, p.z), up = smoothstep(0.45, 1.0, (p.y - ground(p, f)) / tall(f)); return (1.0 - 0.57 * back) * (1.0 - 0.45 * up * (0.3 + 0.7 * back)); }
 /** Light for things that move, which can't be baked. */
 vec3 lit(vec3 p, vec3 n, int f) {
   vec3 l = normalize(KEY - p); float k = max(dot(n, l), 0.0) * under(p, l, f, 0.5);
-  return uKeyCol * k * uW.x * 2.6 + seen(p, normalize(n + vec3(0.0, 0.05, 0.12)), 0.92, f) * 1.05 + uLampCol * uW.z * uOnF[f] * (0.25 + 0.5 * max(n.y, 0.0) + 0.3 * max(n.z, 0.0)) * (roof(p, f) ? 0.05 : 0.13) + hits(p, n, f);
+  return (uKeyCol * k * uW.x * 2.6 + seen(p, normalize(n + vec3(0.0, 0.05, 0.12)), 0.92, f) * 1.05) * (0.45 + 0.55 * inside(p, f)) + uLampCol * uW.z * uOnF[f] * (0.25 + 0.5 * max(n.y, 0.0) + 0.3 * max(n.z, 0.0)) * (roof(p, f) ? 0.05 : 0.13) + hits(p, n, f);
 }
 vec3 faded(vec3 c, int f, vec3 p) { float k = p.y < 0.2 ? 1.0 : uShow[f]; return mix(uRoom * (uW.x * 1.7 + uW.y * 0.7) * 1.06 + c * 0.10, c, k); }
 vec3 paint(int i) { return i == 10 ? uRoom : i == 13 ? vec3(0.9) : uPal[clamp(i, 0, 9)]; }
@@ -141,11 +143,11 @@ export function enamel(m: Maps, balls: number): THREE.ShaderMaterial {
         float t = dot(d, L); if (t > 0.0) { float h = sqrt(max(q - t * t, 0.0)), dark = (1.0 - smoothstep(b.w * 0.55, b.w * 1.15 + t * 0.1, h)) * 0.85 / (1.0 + t * 0.2); sh *= 1.0 - dark * (1.0 - thru * 0.55); gather += thru * step(0.5, kind) * (1.0 - smoothstep(0.0, b.w * 0.5 + t * 0.04, h)) * k * uW.x * 1.5 / (1.0 + t * 0.7); } }
       k *= sh; k += gather * 0.35; s *= 1.0 - min(occ, 0.8); s += gather * 0.25; l *= 1.0 - min(occ, 0.8);
       #endif
-      vec3 e = uKeyCol * k * uW.x + uSkyCol * s * uW.y + uLampCol * l * uW.z * uOnF[f] + hits(vP, n, f);
+      float deep = inside(vP, f); vec3 e = (uKeyCol * k * uW.x + uSkyCol * s * uW.y) * deep + uLampCol * l * uW.z * uOnF[f] + hits(vP, n, f);
       int id = int(vTone * 32.0); vec3 a = paint(id), r = reflect(-v, n); float nv = dot(n, v), gloss = 0.13, stone = id == 0 ? 1.0 : 0.0;
       if (id == 0) { a *= mix(vec3(1.0), vec3(0.70, 0.71, 0.74), vein(vP)); gloss = 0.055; }
       float open = smoothstep(0.02, 0.5, max(s.r, max(s.g, s.b)));
-      vec3 c = a * e + seen(vP, r, gloss, f) * coat(nv, 0.045 + 0.012 * stone) * mix(0.35, 1.0, open); c = faded(c, f, vP);
+      vec3 c = a * e + seen(vP, r, gloss, f) * coat(nv, 0.045 + 0.012 * stone) * mix(0.35, 1.0, open) * deep; c = faded(c, f, vP);
       gl_FragColor = vec4(min(c, vec3(9.0)), 1.0);
     }` });
 }

@@ -3,6 +3,9 @@ import { FRONT, UP, type Fx } from './fx';
 import { back, clamp, io, lerp, pulse, R, seg } from './journey';
 import { lamp, printed, solid, Y } from './light';
 import { Spring1 } from './liquid';
+import type { Endpoints } from './live';
+import { Card, INK, line, MILK, MONO, SANS } from './net';
+import { now as page } from './now';
 import { slab } from './phone';
 import type { Rails, Spots } from './rails';
 
@@ -23,15 +26,10 @@ const toss = (a: THREE.Vector3, b: THREE.Vector3, k: number, high: number, out: 
 
 /** A repeat of a request that already ran: the turntable knows its number, so it goes back up with the first answer. */
 export class Api {
-  private plate: THREE.Mesh; private notes: THREE.Mesh[]; private shown = -1; private seen = 0; private was = false;
-  constructor(private k: Kit) {
-    const [x, y, z] = k.spots.stampface; this.plate = new THREE.Mesh(slab(1.9, 0.42, 0.1, 0.06, 0.02), solid(0)); this.plate.position.set(x, y, z + 0.05); k.root.add(this.plate);
-    this.notes = [k.sign('New: saved', 1.75, 0.3, '', '#17181d'), k.sign('Repeat: skipped', 1.75, 0.3, '', '#c2360a')]; for (const n of this.notes) { n.position.z = 0.036; this.plate.add(n); }
-  }
+  private seen = -9; private was = false; constructor(private k: Kit, private wall: Endpoints) {}
   /** t is how far a repeat has got, on the same clock as a message, or below 0 for none. */
   repeat(t: number, at: (t: number) => THREE.Vector3, from: number, off: number, now: number): void {
-    const told = t > from + 1.35 && t < off + 1.6; if (told && !this.was) { const [x, y, z] = this.k.spots.stampface; this.k.fx.ring(v.set(x, y, z + 0.1), 1.3, 'hot', FRONT, 0.6, 0.9); this.k.fx.flash(v, 'hot', 0.8, 0.4); } this.was = told; if (told) this.seen = now; const s = now - this.seen < 0.6 ? 1 : 0; if (s !== this.shown) { this.shown = s; this.notes.forEach((n, i) => { n.visible = i === s; }); }
-    this.plate.scale.setScalar(1 + 0.09 * (told ? Math.max(0, Math.sin((t - from) * 9)) * 0.5 : 0)); if (t < from) return;
+    const told = t > from + 1.35 && t < off + 1.6; if (told && !this.was) this.wall.flare(1); this.was = told; if (told) this.seen = now; this.wall.tell(now - this.seen < 1.1 ? 1 : 0); if (t < from) return;
     if (t < off) { this.k.put(at(t), R, 0, -v.x / R); return; }
     const [x, y, z] = this.k.spots.ret; w.set(x, y, z); const hop = seg(t, off, off + 0.4), up = seg(t, off + 0.4, off + 1.25); v.copy(at(off)); toss(v, w, hop, 0.55, v); v.y += up * up * 2.2; if (up < 1) this.k.put(v, R * (1 - 0.3 * hop), 0, hop * -6, up * 0.8);
   }
@@ -84,22 +82,28 @@ export class Queues {
 
 /** Every phone with the app open holds a live connection. One ring reaches all of them; one that can't keep up is let go. */
 export class Live {
-  private t = 9; private screens: Array<{ m: THREE.Mesh; mat: THREE.ShaderMaterial; lit: number }> = []; private idle: THREE.CanvasTexture; private got: THREE.CanvasTexture; private lag = 0;
+  private t = 9; private screens: Array<{ m: THREE.Mesh; mat: THREE.ShaderMaterial; lit: number; idle: THREE.CanvasTexture; got: THREE.CanvasTexture }> = []; private lag = 0;
   constructor(private k: Kit) {
-    const face = (on: boolean): THREE.CanvasTexture => { const c = document.createElement('canvas'); c.width = 160; c.height = 320; const g = c.getContext('2d')!; g.fillStyle = on ? '#fbf3ee' : '#27323a'; g.fillRect(0, 0, 160, 320); if (on) { g.fillStyle = '#ff5416'; g.beginPath(); g.roundRect(16, 118, 128, 76, 22); g.fill(); g.fillStyle = '#fff'; g.fillRect(34, 142, 88, 9); g.fillRect(34, 162, 56, 9); } else { g.fillStyle = '#3c4b55'; g.beginPath(); g.roundRect(16, 28, 96, 34, 14); g.fill(); g.beginPath(); g.roundRect(48, 76, 96, 34, 14); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-    this.idle = face(false); this.got = face(true);
-    k.spots.sockets.forEach((_, i) => { const mat = printed(this.idle), m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.05), mat); m.position.z = 0.04; k.part[`sock${i}`].add(m); this.screens.push({ m, mat, lit: 0 }); });
+    const WHO = [['R', '#f4b3b6'], ['K', '#a6cfe6'], ['I', '#f3c04a'], ['D', '#b2dcc6'], ['M', '#c9bff0'], ['Z', '#ff8a5c'], ['A', '#f0cba8']];
+    const face = (i: number, on: boolean): THREE.CanvasTexture => {
+      const c = document.createElement('canvas'); c.width = 200; c.height = 420; const g = c.getContext('2d')!, [who, tint] = WHO[i], bub = (x: number, y: number, w: number, fill: string, ink: string, lines: number): void => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, 22 + lines * 18, 18); g.fill(); g.fillStyle = ink; for (let l = 0; l < lines; l++) g.fillRect(x + 16, y + 16 + l * 18, (w - 32) * (l === lines - 1 ? 0.6 : 1), 7); };
+      g.fillStyle = on ? '#fff6ee' : '#e9e4da'; g.fillRect(0, 0, 200, 420); g.fillStyle = tint; g.fillRect(0, 0, 200, 78); g.fillStyle = '#17181d'; g.beginPath(); g.arc(42, 42, 21, 0, 7); g.fill(); g.fillStyle = tint; g.font = SANS(800, 25); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(who, 42, 44); g.fillStyle = '#17181d'; g.fillRect(74, 36, 74, 11);
+      const up = on ? 0 : 74; bub(14, 100 + up, 112, '#ffffff', '#b9b4aa', 1); bub(64, 152 + up, 122, '#2b3a40', '#8fa0a6', 2); bub(14, 224 + up, 134, '#ffffff', '#b9b4aa', 1); if (on) bub(14, 280, 168, '#ff5416', '#fff', 2); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(12, 372, 176, 34, 17); g.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    };
+    k.spots.sockets.forEach((_, i) => { const idle = face(i, false), got = face(i, true), mat = printed(idle), m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.05), mat); m.position.z = 0.04; k.part[`sock${i}`].add(m); this.screens.push({ m, mat, lit: 0, idle, got }); });
   }
   ring(): void { this.t = 0; }
-  step(dt: number, slow: boolean, turnOf: (i: number) => number): void {
+  /** away: the phones step back while something else has the floor. cut: the slow one has been let go. */
+  step(dt: number, slow: boolean, turnOf: (i: number) => number, away = 0, off = false): void {
+    const size = Math.max(0.001, 1 - away) * (1 + 0.24 * this.lag);
     this.t += dt; this.lag += ((slow ? 1 : 0) - this.lag) * Math.min(1, dt * 3);
     this.screens.forEach((s, i) => {
-      const cut = i === 5 && slow, t = this.t - 0.05 * Math.abs(i - 3), f = seg(t, 0.05, 0.62), L = this.k.lamps[`lamp_sock${i}`];
+      const cut = i === 5 && slow && off, t = this.t - 0.05 * Math.abs(i - 3), f = seg(t, 0.05, 0.62), L = this.k.lamps[`lamp_sock${i}`];
       const was = t - dt, S0 = this.k.spots.sockets[i]; if (!cut && t >= 0.62 && was < 0.62) { v.set(S0[0], S0[1] + 0.05, S0[2] + 0.12); this.k.fx.ring(v, 0.85, 'hot', FRONT, 0.55, 0.8); this.k.fx.flash(v, 'hot', 0.5, 0.35); } if (cut && t >= 0.38 && was < 0.38) { this.k.rails.w5.at(0.5, v); this.k.fx.hit(v, 'bad', 0.9, FRONT); }
       if (f > 0 && f < (cut ? 0.55 : 1)) { this.k.rails[`w${i}` as 'w0'].at(io(f), v); this.k.put(v, 0.085, 0, 0, 1.2, false); }
       if (cut && t > 0.38 && t < 1.2) { this.k.rails.w5.at(0.5, v); const d = t - 0.38; v.y -= 9 * d * d; v.z += d * 0.6; if (v.y > Y.live + 0.08) this.k.put(v, 0.085, 3, 0, 0, false); }
-      const on = !cut && t > 0.62 && t < 2.5 ? 1 : 0; s.lit += (on - s.lit) * Math.min(1, dt * (on ? 16 : 4)); s.mat.uniforms.tMap.value = s.lit > 0.4 ? this.got : this.idle; s.mat.uniforms.uGlow.value = 0.1 + s.lit * 0.75;
-      L.uniforms.uOn.value = cut ? 0.9 : 0.12 + s.lit; color(L, cut ? BAD : GOOD); const S = this.k.part[`sock${i}`]; S.rotation.set(i === 5 ? -0.42 * this.lag : 0, turnOf(i), 0); S.position.y = this.k.pivot(`sock${i}`)[1] + s.lit * 0.05 * Math.sin(Math.min(1, (t - 0.62) * 3) * Math.PI);
+      const on = !cut && t > 0.62 && t < 2.5 ? 1 : 0; s.lit += (on - s.lit) * Math.min(1, dt * (on ? 16 : 4)); s.mat.uniforms.tMap.value = s.lit > 0.4 ? s.got : s.idle; s.mat.uniforms.uGlow.value = cut ? 0 : 0.42 + s.lit * 0.5; s.mat.uniforms.uBad.value = cut ? 1 : 0;
+      L.uniforms.uOn.value = cut ? 0.9 : 0.12 + s.lit; color(L, cut ? BAD : GOOD); const S = this.k.part[`sock${i}`]; S.scale.setScalar(size); L.uniforms.uOn.value *= 1 - away; S.rotation.set(cut ? -0.42 : 0, turnOf(i), 0); S.position.y = this.k.pivot(`sock${i}`)[1] + s.lit * 0.05 * Math.sin(Math.min(1, (t - 0.62) * 3) * Math.PI);
     });
   }
 }
@@ -122,24 +126,37 @@ export class Cloud {
       const want = up > 0 && (b.kind !== 'task' || b.i < 2 || load > (b.i === 2 ? 0.35 : 0.7)) ? 1 : 0; b.on += (want - b.on) * Math.min(1, dt * 5); const a = back(clamp(b.on)), g = clamp((gone - (b.kind === 'lb' ? 0.5 : b.kind === 'task' ? 0.3 + b.i * 0.04 : 0.18 + b.i * 0.04)) / 0.42), e = g * g * (3 - 2 * g); if (g >= 1 && !b.in) { b.in = true; if (b.on > 0.5) { v.set(b.home.x * 0.4 - 0.35, Y.cloud + 1.0, 2.6); this.k.fx.ring(v, 0.7, 'stone', UP, 0.4, 0.7); } } if (g < 0.9) b.in = false; b.m.visible = b.on > 0.02 && g < 1; if (!b.m.visible) continue; if (b.kind === 'task') tasks++;
       b.m.position.copy(b.home); b.m.position.y += (1 - a) * -1.4 + Math.sin(now * 1.3 + b.i * 2) * 0.018 * (1 - e); b.m.position.lerp(v.set(b.home.x * 0.4 - 0.35, Y.cloud + 0.95, 2.6), e); b.m.scale.setScalar(Math.max(0.01, a * (1 - 0.78 * e))); if (b.on > 0.9 && !b.up) { b.up = true; v.copy(b.home).y -= b.kind === 'task' ? 0.5 : 0.24; v.z += 0.3; this.k.fx.ring(v, b.kind === 'lb' ? 2.6 : 1.3, 'stone', UP, 0.5, 0.8); this.k.fx.dust(v, 4, 0.7, 0.9); } if (b.on < 0.3) b.up = false; b.lamp && (b.lamp.uniforms.uOn.value = 0.4 + 0.8 * Number(hash(Math.floor(now * (4 + load * 14)) + b.i * 17) > 0.4));
     }
-    if (up > 0 && gone < 0.05) for (let i = 0; i < 6 + load * 22; i++) { const c = this.flow * 0.55 + i * 0.137, u = c % 1, n = Math.floor(c), to = this.box[1 + Math.floor(hash(n * 3 + i) * Math.max(1, tasks))]; if (!to?.m.visible) continue; const x0 = (hash(i * 5 + n) - 0.5) * 4.6, y = Y.cloud; if (u < 0.45) v.set(x0, y + 6.3 - u / 0.45 * 1.75, 3.5); else v.set(lerp(x0, to.home.x, io(seg(u, 0.45, 1))), y + lerp(4.0, 3.36, seg(u, 0.45, 1)), 3.5); this.k.put(v, 0.075, 0, 0, 0.35, false); }
   }
 }
 
+/** What's in each pull request, and the line that's wrong with it: three good ones, a leaked key, a query made from what somebody typed, and a broken test. */
+const DIFFS: Array<[file: string, rows: string[], bad: number]> = [
+  ['planner.ts', [' if (late) {', '- moveAll(day)', '+ moveAfter(now)', ' }'], -1], ['feed.sql', [' ORDER BY tier,', '- likes DESC', '+ published_at DESC'], -1], ['island.dart', [' final queue =', '+ PriorityQueue()', '+ ..add(error)'], -1],
+  ['config.ts', [' export const', '- key = env.KEY', '+ key = "sk-9f…"', ' }'], 2], ['search.ts', [' db.query(', '+ `… ${typed}`', ' )'], 1], ['retry.test.ts', [' send(twice)', '+ expect(2)', '- expect(1)'], 1],
+];
+
 /** Every change to the app comes through here as a pull request: the machine checks it three ways, and one red light keeps it out. */
 export class Ship {
-  private crates: Array<{ m: THREE.Mesh; mat: THREE.ShaderMaterial; bad: THREE.Mesh; ok: THREE.Mesh }> = []; private clock = 0; private blade = new Spring1(0, 15, 0.5); private hands = [0, 1, 2].map((i) => new Spring1(0, 9 + i, 0.32)); alarm = 0; /** which of the three caught it: 0 Actions, 1 scanners, 2 reviewers */ caught = 0; private red = 0; private spoiled = -1; /** a bad build has just been turned away */ onRefuse: () => void = () => {}; private told = false;
-  constructor(private k: Kit) { for (let i = 0; i < 3; i++) { const mat = solid([1, 4, 2][i]), m = new THREE.Mesh(slab(0.64, 0.6, 0.06, 0.62, 0.035), mat), ok = k.sign('Change', 0.54, 0.2, '', '#17181d'), bad = k.sign('Stopped', 0.58, 0.2, '#ff3b30', '#fff'); ok.position.z = bad.position.z = 0.315; m.add(ok, bad); k.root.add(m); this.crates.push({ m, mat, ok, bad }); } }
+  private crates: Array<{ card: Card; m: THREE.Group; beam: THREE.Mesh; what: number }> = []; private light = lamp('#8fffd0', 1); private clock = 0; private blade = new Spring1(0, 15, 0.5); private hands = [0, 1, 2].map((i) => new Spring1(0, 9 + i, 0.32)); alarm = 0; /** which of the three caught it: 0 Actions, 1 scanners, 2 reviewers */ caught = 0; private red = 0; private spoiled = -1; /** a bad build has just been turned away */ onRefuse: () => void = () => {}; private told = false;
+  constructor(private k: Kit) { for (let i = 0; i < 3; i++) { const card = new Card(1.2, 1.04, { r: 0.08, deep: 0.1, body: 6, dense: 250, glow: 0.7 }), beam = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1.12, 0.05), this.light); beam.position.z = 0.09; card.root.add(beam); k.root.add(card.root); this.crates.push({ card, m: card.root, beam, what: i }); } }
+  /** The diff itself. What's wrong with it turns red once the scanner has gone over it. */
+  private diff(c: Card, what: number, state: 0 | 1 | 2): void {
+    const [file, rows, bad] = DIFFS[what]; c.paint(`${what}|${state}`, '#101418', (g, W, H) => {
+      g.fillStyle = '#fff'; g.font = SANS(700, H * 0.105); line(g, file, W * 0.06, H * 0.1, W * 0.62); g.textAlign = 'right'; g.fillStyle = '#8fa39b'; g.font = MONO(600, H * 0.09); g.fillText(`+${rows.filter((r) => r[0] === '+').length} −${rows.filter((r) => r[0] === '-').length}`, W * 0.94, H * 0.1); g.textAlign = 'left';
+      rows.forEach((r, i) => { const y = H * (0.25 + i * 0.132), hit = i === bad && state === 2; if (r[0] !== ' ') { g.fillStyle = hit ? '#ff3b30' : r[0] === '+' ? 'rgba(70, 200, 130, .26)' : 'rgba(255, 90, 80, .22)'; g.fillRect(W * 0.03, y - H * 0.061, W * 0.94, H * 0.122); } g.fillStyle = hit ? '#fff' : r[0] === '+' ? '#a5f3c4' : r[0] === '-' ? '#ffb1a8' : '#8fa39b'; g.font = MONO(600, H * 0.092); line(g, r, W * 0.055, y + H * 0.004, W * 0.89); });
+      if (state) { g.fillStyle = state === 2 ? '#ff3b30' : '#1f7a55'; g.fillRect(0, H * 0.865, W, H * 0.135); g.fillStyle = '#fff'; g.font = SANS(740, H * 0.098); g.textAlign = 'center'; g.fillText(state === 2 ? 'Stopped' : 'Passed', W / 2, H * 0.93); g.textAlign = 'left'; }
+    });
+  }
   /** Something is wrong with the next build that hasn't reached the gate yet. */
   spoil(): void { let best = -1, far = -1; this.crates.forEach((_, i) => { const t = this.clock + i / 3, u = t % 1; if (u < 0.3 && u > far) { far = u; best = Math.floor(t) * 3 + i; } }); if (best < 0) { const next = this.crates.map((_, i) => { const t = this.clock + i / 3; return [Math.ceil(t) - t, Math.ceil(t) * 3 + i]; }).sort((a, b) => a[0] - b[0])[0]; best = next[1]; } this.spoiled = best; this.told = false; }
   step(dt: number, now: number, load: number): void {
-    const du = dt * 0.17, fx = this.k.fx; this.clock += du; this.red = Math.max(0, this.red - dt); let checking = 0; let open = 0, refuse = 0; const y = Y.ship + 0.58 + 0.3;
+    const du = dt * 0.17, fx = this.k.fx; this.clock += du; this.red = Math.max(0, this.red - dt); let checking = 0; let open = 0, refuse = 0; const y = Y.ship + 0.58 + 0.53;
     this.crates.forEach((c, i) => {
-      const t = this.clock + i / 3, u = t % 1, n = Math.floor(t), mine = n * 3 + i === this.spoiled, fail = mine || (i === 1 && n % 4 === 0); if (mine && u > 0.4 && !this.told) { this.told = true; this.red = 5; this.onRefuse(); } checking = Math.max(checking, pulse(u, 0.12, 0.2, 0.36, 0.44)); let x: number, z = 0.95, up = 0, turn = 0, sway = tip(clamp(u / 0.36), Math.max(0, u - 0.36) / 0.17), s = back(seg(u, 0, 0.06));
-      if (u < 0.36) x = lerp(-2.75, 0.18, io(u / 0.36)); else if (!fail) { open = Math.max(open, pulse(u, 0.38, 0.44, 0.62, 0.68)); x = lerp(0.18, 2.8, io(seg(u, 0.45, 0.9))); s *= 1 - io(seg(u, 0.93, 1)); }
-      else { refuse = Math.max(refuse, pulse(u, 0.36, 0.38, 0.62, 0.66)); x = 0.18 - 0.12 * Math.abs(Math.sin(seg(u, 0.36, 0.5) * Math.PI * 3)) * (1 - seg(u, 0.36, 0.5)); const f = seg(u, 0.56, 0.74); x -= f * 0.5; z += f * 1.7; up = Math.sin(f * Math.PI) * 0.6 - f * f * 2.1; turn = f * 1.9; s *= 1 - seg(u, 0.7, 0.76); }
+      const t = this.clock + i / 3, u = t % 1, n = Math.floor(t), mine = n * 3 + i === this.spoiled, fail = mine || (i === 1 && n % 4 === 0); if (u < 0.04) c.what = mine ? { key: 3, risky: 4, test: 5, clean: 0 }[page.change] : i === 1 && n % 4 === 0 ? 4 : i; if (mine && u < 0.35) c.what = { key: 3, risky: 4, test: 5, clean: 0 }[page.change]; if (mine && u > 0.4 && !this.told) { this.told = true; this.red = 5; this.onRefuse(); } checking = Math.max(checking, pulse(u, 0.12, 0.2, 0.36, 0.44)); let x: number, z = 1.02, up = 0, turn = 0, sway = tip(clamp(u / 0.36), Math.max(0, u - 0.36) / 0.17), s = back(seg(u, 0, 0.06));
+      if (u < 0.36) x = lerp(-2.6, -0.1, io(u / 0.36)); else if (!fail) { open = Math.max(open, pulse(u, 0.38, 0.44, 0.62, 0.68)); x = lerp(-0.1, 2.75, io(seg(u, 0.45, 0.9))); s *= 1 - io(seg(u, 0.93, 1)); }
+      else { refuse = Math.max(refuse, pulse(u, 0.36, 0.38, 0.62, 0.66)); x = -0.1 - 0.12 * Math.abs(Math.sin(seg(u, 0.36, 0.5) * Math.PI * 3)) * (1 - seg(u, 0.36, 0.5)); const f = seg(u, 0.56, 0.74); x -= f * 0.5; z += f * 1.7; up = Math.sin(f * Math.PI) * 0.6 - f * f * 2.1; turn = f * 1.9; s *= 1 - seg(u, 0.7, 0.76); }
       const at = (a: number): boolean => u >= a && u - du < a; if (fail) { [0.36, 0.4067, 0.4533].forEach((a, j) => { if (at(a + 0.004)) { v.set(0.53, y + 0.05, 1.05); fx.hit(v, 'bad', 0.95 - j * 0.28, w.set(-1, 0, 0).clone()); } }); if (at(0.56)) { v.set(-0.1, Y.ship + 0.62, 1.2); fx.dust(v, 5, 0.6, 0.9); } } else if (at(0.905)) { v.set(2.8, Y.ship + 0.62, 0.95); fx.ring(v, 0.8, 'good', UP, 0.5, 0.8); }
-      if (u > 0.45 && !fail) sway = tip(seg(u, 0.45, 0.9), Math.max(0, u - 0.9) / 0.17); c.m.position.set(x, y + up + Math.abs(sway) * 0.3, z); c.m.rotation.set(turn, 0, sway); c.m.scale.setScalar(Math.max(0.001, s)); c.bad.visible = fail && u > 0.38; c.ok.visible = !c.bad.visible;
+      if (u > 0.45 && !fail) sway = tip(seg(u, 0.45, 0.9), Math.max(0, u - 0.9) / 0.17); c.m.position.set(x, y + up + Math.abs(sway) * 0.3, z); c.m.rotation.set(turn, 0, sway); c.m.scale.setScalar(Math.max(0.001, s)); this.diff(c.card, c.what, u < 0.35 ? 0 : fail ? 2 : 1); const k = seg(u, 0.13, 0.34); c.beam.visible = k > 0 && k < 1; c.beam.position.x = -0.6 + 1.2 * k;
     });
     { const b = this.blade; b.to(open, dt); if (b.x < 0) { if (b.v < -1.2) { v.set(0.6, Y.ship + 0.6, 1.0); fx.hit(v, 'steel', 0.7); fx.dust(v, 5, 0.8, 0.9); } b.x = 0; b.v *= -0.35; } this.k.part.blade.position.y = this.k.pivot('blade')[1] + b.x * 1.02; } const G = this.k.lamps.lamp_gate; color(G, refuse ? BAD : open ? GOOD : WARM); G.uniforms.uOn.value = refuse ? Number(now % 0.3 < 0.15) * 1.3 : 0.4 + open;
     [0, 1, 2].forEach((i) => { const hit = this.red > 0 && this.caught === i, g = hit ? 0.96 : 0.12 + checking * (0.5 + 0.08 * i) + load * 0.1, n = clamp(g + 0.012 * Math.sin(now * (1.3 + i) + i * 2)); this.k.part[`gn${i}`].rotation.z = this.hands[i].to((0.5 - n) * 4.19, dt); const L = this.k.lamps[`lamp_alarm${i}`], hot = hit || (this.alarm && i === 0); color(L, hot ? BAD : GOOD); L.uniforms.uOn.value = hot ? Number(now % 0.5 < 0.3) * 1.5 : 0.3 + checking * 0.8; });
