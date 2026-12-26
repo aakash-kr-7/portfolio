@@ -5,6 +5,7 @@ import { Api, Cloud, Evals, Live, Meno, Queues, Rack, Ship, type Kit } from './f
 import { Fork } from './fork';
 import { AT, back, clamp, CUP, io, Journey, pulse, R, RS, seg, Trip, type Pose } from './journey';
 import { ballMaterial, DAY_PAINT, dome, enamel, FLOORS, FLOOR_Y, FULL, GLASS, glass, ink, lamp, MAX_BALLS, printed, shared, solid, WALL, Y, type FloorName, type Maps } from './light';
+import { Books } from './books';
 import { Controls } from './controls';
 import { Fx, FRONT, UP } from './fx';
 import { Land } from './land';
@@ -48,7 +49,8 @@ export class Tower {
   private pocketKind = new Uint8Array(22).fill(1); private pocketSize = new Float32Array(22).fill(1); private lost = new Uint8Array(22); /** what a message sets off on its way, and when */ private marks: Array<{ t: number; go: (k: number) => void }> = []; private prev: number[] = []; private pose3: Pose = { p: new THREE.Vector3(), kind: 0, r: R, shown: false, spin: 0 }; private squash = new Spring1(0, 19, 0.32); private wobble = new Spring1(0, 27, 0.16); private rattle = 0; private dim = 0; private shards!: Shards; private slid = 0; private shred = 0; private poured = 0; private queue: number[] = []; private rep = 0; private power: { t: number } | null = null;
   attacking: { a: Attack; t: number; said: number; n: number; did: Set<string> } | null = null;
   onSay: (s: string) => void = () => {};
-  constructor(private low: boolean, private small = low) {}
+  /** the stories, lying on their floors */ books!: Books;
+  constructor(private low: boolean, private small = low, private stories: string[] = []) {}
 
   async load(base: string, video: THREE.Texture): Promise<void> {
     const tl = new THREE.TextureLoader(), sfx = this.small ? '_s' : '';
@@ -99,6 +101,7 @@ export class Tower {
     this.api = new Api(kit); this.evals = new Evals(kit); this.queues = new Queues(kit); this.live = new Live(kit); this.cloud = new Cloud(kit); this.ship = new Ship(kit); this.meno = new Meno(kit); this.rack = new Rack(kit);
     this.controls = new Controls(this.you); this.clear.push(...this.controls.glassy); this.talk = new Talk(kit); this.talk.onCatch = () => { this.hop = 1; }; this.loom = new Loom(this.path.wheel); this.root.add(this.loom.root);
     this.shards = new Shards(pt, new THREE.Vector3(-1.1, Y.queue + 1.31, 0.7), new THREE.Vector3(0.93, 1.19, 0.76)); this.root.add(this.shards.root); this.score();
+    this.books = new Books(this.stories); this.root.add(this.books.root);
     this.fork = new Fork(kit); this.root.add(this.fork.root); this.fork.onClaim = () => { this.hop = 1; };
   }
   /** Every place on the way where something touches something else. */

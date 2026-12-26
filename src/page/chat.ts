@@ -3,7 +3,7 @@ import { ask, type Now, type Turn } from './clock';
 import type { Glass, Track } from './glass';
 
 /** Texting V: what you say, the call that makes, what the code answers and what V may say back. The rules are clock.ts. */
-const TRY = ['Remind me to leave at 5:30', 'Remind me to call Nani', 'Delete everything today'], NOW: Record<string, Now> = { '4:13 pm': { hour: 16, minute: 13 }, '5:00 am': { hour: 5, minute: 0 } };
+const TRY = ['Remind me to leave at 5:30', 'remind me to call Nani in 20 mintues', 'Delete everything today'], NOW: Record<string, Now> = { '4:13 pm': { hour: 16, minute: 13 }, '5:00 am': { hour: 5, minute: 0 } };
 const el = (tag: string, cls = '', text = ''): HTMLElement => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
 export class Chat {

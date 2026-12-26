@@ -20,9 +20,9 @@ export class World {
   private last = 0; private raf = 0; private times: number[] = []; private dpr = 1; private max = 1; private level: number; private w = 2; private h = 2; private ray = new THREE.Raycaster(); private a = new THREE.Vector3(); private b = new THREE.Vector3();
   onFrame: (dt: number) => void = () => {}; /** the graphics driver gave up */ onLost: () => void = () => {};
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly low: boolean, private forced: number | null, /** a small graphics chip: smaller textures */ small = low) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly low: boolean, private forced: number | null, /** a small graphics chip: smaller textures */ small = low, stories: string[] = []) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; this.renderer.toneMapping = THREE.NoToneMapping; this.renderer.info.autoReset = false;
-    this.level = forced ?? Number(sessionStorage.getItem('level') ?? (low ? 1 : 0)); this.tower = new Tower(low, small); this.post = new Post(this.renderer, low ? 2 : 4); this.scene.add(this.tower.root); shared.tBack.value = this.post.back.texture; this.scene.matrixWorldAutoUpdate = false; this.setLevel(this.level);
+    this.level = forced ?? Number(sessionStorage.getItem('level') ?? (low ? 1 : 0)); this.tower = new Tower(low, small, stories); this.post = new Post(this.renderer, low ? 2 : 4); this.scene.add(this.tower.root); shared.tBack.value = this.post.back.texture; this.scene.matrixWorldAutoUpdate = false; this.setLevel(this.level);
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') this.mouse.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1, 0); }, { passive: true });
     canvas.addEventListener('webglcontextlost', () => { this.stop(); this.ready = false; this.onLost(); });
   }
@@ -85,5 +85,5 @@ export class World {
   private aim(x: number, y: number): void { this.cam.updateMatrixWorld(); this.ray.setFromCamera(new THREE.Vector2(x / this.w * 2 - 1, -(y / this.h) * 2 + 1), this.cam); }
   /** The line from the eye through the pointer. */
   sight(x: number, y: number): THREE.Ray { this.aim(x, y); return this.ray.ray; }
-  pick(x: number, y: number): string | null { this.aim(x, y); const P = this.tower.part; for (const [n, o] of [['bell', P.bell], ['V', P.V]] as const) if (o && this.ray.intersectObject(o, true).length) return n; if (this.tower.stage.fork) for (const [i, o] of this.tower.fork.halves.entries()) if (this.ray.intersectObject(o).length) return i ? 'b' : 'a'; return null; }
+  pick(x: number, y: number): string | null { this.aim(x, y); const P = this.tower.part; for (const [id, o] of this.tower.books.all) if (this.ray.intersectObject(o, true).length) return `book:${id}`; for (const [n, o] of [['bell', P.bell], ['V', P.V]] as const) if (o && this.ray.intersectObject(o, true).length) return n; if (this.tower.stage.fork) for (const [i, o] of this.tower.fork.halves.entries()) if (this.ray.intersectObject(o).length) return i ? 'b' : 'a'; return null; }
 }
