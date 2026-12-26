@@ -22,7 +22,9 @@ Everything that can be pressed has an arrow on it. An arrow fades once its thing
 - **No sound.** The only sounds are the app's own, in their box in the extras.
 - **If it can be pressed, it has an arrow.** In the page that's a `.tip` right after it; in the building it's a pin in `main.ts`.
 - **White marble and brass are the building, colour and steel are the machines.** One wall colour to a room.
-- **Orange is the message,** or the thing that just changed. Don't use it for decoration.
+- **Orange is the message,** or the thing that just changed. Don't use it for decoration. There's one: `--hot`, `#ff5416`. Only the picture of the app's own palette uses the app's `#ff6a1f`.
+- **Nothing in the building stands left of 40% of the screen,** or it melts under the words. The camera moves in, not along.
+- **On a phone the machine gets the space between the bar and the words,** so check the long sections there after adding a line.
 - **The mechanism has to be true.** 137 pins because there are 137 tables. If the app changes, change the machine.
 - **Numbers carry their conditions.** Estimated, local test, dated: say so.
 
@@ -68,6 +70,8 @@ After changing how a section looks, remake the fallback pictures, which are also
 ```bash
 node tooling/stills.mjs
 ```
+
+It shoots every part twice, wide and upright (`public/media/still/tall`), and the page picks by the shape of the window.
 
 ## The stories
 
@@ -218,8 +222,10 @@ Not registered yet on December 26, 2026. Don't add the `CNAME` file before it is
 `tools/film.ts` holds the stops: when the camera reaches each floor and leaves it, where the message is, and the view. With the dev server running, open `/?debug&quality=0` in Chrome, import `/tools/film.ts`, `await ready(world, 2560, 1280)` and then `shoot(world, i, false)` for each frame, saving the canvas every time (`ready(world, 1080, 2160)` and `shoot(world, i, true)` for phones). Then:
 
 ```bash
-ffmpeg -framerate 60 -i wide/%04d.jpg -vf "scale=1600:800:flags=lanczos" -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -movflags +faststart -an public/media/film/wide.mp4
-ffmpeg -framerate 60 -i tall/%04d.jpg -vf "scale=640:1280:flags=lanczos" -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an public/media/film/tall.mp4
+ffmpeg -framerate 60 -i wide/%04d.jpg -vf "scale=1600:800:flags=lanczos:out_color_matrix=bt709:out_range=tv,noise=alls=3:allf=t" -c:v libx264 -preset slow -crf 24 -aq-mode 3 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart -an public/media/film/wide.mp4
+ffmpeg -framerate 60 -i tall/%04d.jpg -vf "scale=640:1280:flags=lanczos:out_color_matrix=bt709:out_range=tv,noise=alls=3:allf=t" -c:v libx264 -preset slow -crf 25 -aq-mode 3 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart -an public/media/film/tall.mp4
 ```
+
+The bit of noise keeps the plain sky from breaking into blocks. The colour tags matter: without them the browser shows the film brighter than the live building, and the sky flashes when they swap. On a computer the film's crop slides to the right in its last second (`.film` in `main.css`), so the building is where the live one stands when they swap.
 
 The words are timed to the stops by `data-from` and `data-to` in `index.html`, and `TITLE` in `src/page/opening.ts` is when the page's own title comes in. The link preview, `public/media/og.jpg`, is the opening at 1200 x 630 while the letters are windows. `node tooling/stills.mjs og` would replace it with the first view of the page. `?fast` opens the page without the film.
