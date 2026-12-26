@@ -8,15 +8,15 @@ next: v-tools
 about: My coding agents forgot what we’d decided, and keeping notes for them by hand cost me time and tokens. So I built MENO, and it’s open source.
 alt: MENO’s building, with Claude, ChatGPT and Antigravity on the top floor.
 ---
-I built Asweare to learn technologies, and I learned the ones I wanted to learn. I did it with coding agents: mostly Claude Code, with ChatGPT and Antigravity next to it.
+I built Asweare with coding agents helping me: mostly Claude Code, with ChatGPT and Antigravity next to it. The full development life cycle took about 4 months.
 
-So I also had to learn how to work with them. I wrote my own skills for the things I kept repeating, like checking a database change or going through everything before a release. I wrote hooks that stop an agent from touching files it shouldn’t. That part worked.
+So I had to learn how to work with them. I wrote my own skills for the things I kept repeating, like checking a database change or going through everything before a release. I wrote hooks that stop an agent from touching files it shouldn’t. That part worked.
 
 Memory didn’t.
 
 ## What it was like without it {meno-team}
 
-You decide something in one chat, and the next chat has no idea. So I kept a big pile of notes for them, and I maintained it myself.
+You decide something in one chat, and the next chat has no idea. So there was an MD file for everything, and I maintained all of them myself.
 
 It got out of hand. At one point there were 542 records and about 260,000 words, and every agent was supposed to go through the parts that mattered before it did anything. That’s a lot of tokens before a single line of code gets written.
 

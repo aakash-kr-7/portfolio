@@ -12,13 +12,13 @@ const LINE: Record<Side, [string, string]> = {
 };
 const arrow = (side: Side): SVGSVGElement => { const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg'); const thin = side === 'up' || side === 'down'; s.setAttribute('viewBox', thin ? '0 0 38 46' : '0 0 56 46'); if (thin) s.classList.add('thin'); s.setAttribute('aria-hidden', 'true'); for (const d of LINE[side]) { const p = document.createElementNS(N, 'path'); p.setAttribute('d', d); p.setAttribute('pathLength', '1'); s.append(p); } return s; };
 
-export interface Pin { id: string; text: string; /** the features it shows in */ on: string[]; at: () => THREE.Vector3; side: Side }
+export interface Pin { id: string; text: string; /** the features it shows in */ on: string[]; at: () => THREE.Vector3; side: Side; /** pressing the name does the same as pressing the thing */ press?: () => void }
 export class Tips {
   constructor() { for (const t of document.querySelectorAll<HTMLElement>('.tip')) { const side = (t.dataset.arrow ?? 'up') as Side; t.classList.add(side); t.prepend(arrow(side)); } }
   /** An arrow points at what comes right before it. Use that, and the arrow steps back. */
   watch(): void { for (const t of document.querySelectorAll<HTMLElement>('.tip')) { let at = t.dataset.arrow === 'down' ? t.nextElementSibling : t.previousElementSibling; if (at?.classList.contains('fine')) at = at.previousElementSibling; at?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button, a')) t.classList.add('used'); }); } }
   pins(list: Pin[], w: World): { step: (key: string) => void; used: (id: string) => void } {
-    const box = document.createElement('div'); box.className = 'pins'; box.setAttribute('aria-hidden', 'true'); document.querySelector('main')!.append(box); const all = list.map((p) => { const e = document.createElement('p'); e.className = `pin ${p.side}`; e.append(arrow(p.side === 'left' ? 'right' : p.side === 'right' ? 'left' : p.side === 'up' ? 'down' : 'up'), Object.assign(document.createElement('b'), { textContent: p.text })); box.append(e); return { p, e, used: false, was: '' }; });
+    const box = document.createElement('div'); box.className = 'pins'; box.setAttribute('aria-hidden', 'true'); document.querySelector('main')!.append(box); const all = list.map((p) => { const e = document.createElement('p'); e.className = `pin ${p.side}`; e.append(arrow(p.side === 'left' ? 'right' : p.side === 'right' ? 'left' : p.side === 'up' ? 'down' : 'up'), Object.assign(document.createElement('b'), { textContent: p.text })); box.append(e); if (p.press) { e.classList.add('can'); e.addEventListener('click', p.press); } return { p, e, used: false, was: '' }; });
     return {
       step: (key) => { for (const x of all) { const on = !x.used && x.p.on.includes(key) && innerWidth > 860; x.e.classList.toggle('on', on); if (!on) continue; const q = w.toPage(x.p.at()), to = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; if (to !== x.was) { x.was = to; x.e.style.transform = to; } } },
       used: (id) => { for (const x of all) if (x.p.id === id) x.used = true; },

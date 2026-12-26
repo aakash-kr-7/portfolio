@@ -26,7 +26,7 @@ export class Api {
   private plate: THREE.Mesh; private notes: THREE.Mesh[]; private shown = -1; private seen = 0; private was = false;
   constructor(private k: Kit) {
     const [x, y, z] = k.spots.stampface; this.plate = new THREE.Mesh(slab(1.9, 0.42, 0.1, 0.06, 0.02), solid(0)); this.plate.position.set(x, y, z + 0.05); k.root.add(this.plate);
-    this.notes = [k.sign('New: runs once', 1.75, 0.3, '', '#17181d'), k.sign('Seen: same answer', 1.75, 0.3, '', '#c2360a')]; for (const n of this.notes) { n.position.z = 0.036; this.plate.add(n); }
+    this.notes = [k.sign('New: saved', 1.75, 0.3, '', '#17181d'), k.sign('Repeat: skipped', 1.75, 0.3, '', '#c2360a')]; for (const n of this.notes) { n.position.z = 0.036; this.plate.add(n); }
   }
   /** t is how far a repeat has got, on the same clock as a message, or below 0 for none. */
   repeat(t: number, at: (t: number) => THREE.Vector3, from: number, off: number, now: number): void {
@@ -163,8 +163,8 @@ export class Meno {
       t.forEach((l, i) => { const y = 236 + i * 88, code = /[:({})]/.test(l); if (i === hot) { g.fillStyle = '#ff5416'; g.fillRect(24, y - 60, 672, 84); g.fillStyle = '#260b02'; } else g.fillStyle = ink; g.font = code ? '600 52px "Geist Mono Variable", monospace' : '620 62px "Hubot Sans Variable", sans-serif'; g.save(); g.translate(48, y); g.scale(code ? 0.78 : 1, 1); g.fillText(l, 0, 0); g.restore(); });
       if (stamp) { g.fillStyle = '#ff5416'; g.fillRect(0, 690, 720, 174); g.fillStyle = '#260b02'; g.font = '760 94px "Hubot Sans Variable", sans-serif'; g.textAlign = 'center'; g.letterSpacing = '-2px'; g.fillText(stamp, 360, 810); }
       const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; const m = printed(x); m.uniforms.uGlow.value = 0.5; return m; };
-    const said = ['One server until', 'we need more.', '', 'It quotes:', 'maxCapacity: 1'], code = (n: number): string[] => ['new AutoScaling({', '  minCapacity: 1,', `  maxCapacity: ${n},`, '})'], P = '#fbf8ef', I = '#17181d';
-    const mats: Array<[THREE.ShaderMaterial, THREE.ShaderMaterial]> = [[page('The note', said, P, I), page('The note', said, P, I, -1, 'Check first')], [page('The code', code(1), I, P), page('The code', code(4), I, P, 2)]];
+    const said = ['Login codes last', '10 minutes.', '', 'It quotes:', 'minutes: 10'], code = (n: number): string[] => ['loginCode({', '  digits: 6,', `  minutes: ${n},`, '})'], P = '#fbf8ef', I = '#17181d';
+    const mats: Array<[THREE.ShaderMaterial, THREE.ShaderMaterial]> = [[page('The note', said, P, I), page('The note', said, P, I, -1, 'Check first')], [page('The code', code(10), I, P), page('The code', code(5), I, P, 2)]];
     S.check.forEach(([x, y, z], i) => { const back_ = new THREE.Mesh(slab(1.52, 1.8, 0.06, 0.08, 0.02), solid(i ? 6 : 0)); back_.position.set(x, y, z); back_.rotation.x = -0.06; const f = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 1.73), mats[i][0]); f.position.z = 0.043; back_.add(f); k.root.add(back_); this.boards.push({ m: f, mats: mats[i], turn: 0, v: 0 }); });
   }
   /** mood: 0 idle, 1 it's speaking, 2 it's wrong */

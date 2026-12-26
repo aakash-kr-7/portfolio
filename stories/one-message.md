@@ -42,7 +42,7 @@ Being signed in doesn’t mean you’re in Riya’s conversation. My API checks 
 
 Now the message is saved and Riya needs to know. The database rings a bell (`LISTEN/NOTIFY` in PostgreSQL), and every open app that cares hears it.
 
-The bell only says something changed. It never carries the message. If one phone is on bad signal and more than 64 KiB is waiting for it, I drop that one so it doesn’t slow down everybody else. It reconnects and catches up by itself.
+The bell only says something changed. It never carries the message. If one phone is on a slow connection and more than 64 KiB is waiting for it, I drop that one so it doesn’t slow down everybody else. It reconnects and catches up by itself.
 
 ## The empty push {m-push}
 

@@ -104,7 +104,13 @@ addEventListener('keydown', (e) => {
 const chapters = $$('[data-ch]').map((e) => ({ el: e, id: e.dataset.ch!, top: 0, h: 1, words: 0.45, flows: $$('.flow', e), at: -1, lift: null as ReturnType<Glass['track']> | null })), solids = $$('.took, .author'), top_ = $('.top'); type Chapter = (typeof chapters)[number]; let vh = innerHeight, heroEnd = 0;
 /** How much of the screen the words take up, from the bottom. On a phone the machine keeps clear of that. */
 const wordsOf = (c: Chapter): void => { const b = c.flows[Math.max(0, c.at)] ?? c.el.querySelector<HTMLElement>('.panel, .map-words'); if (!b) return; const kids = [...b.children].filter((k) => (k as HTMLElement).offsetParent), last = c.id === 'tower' ? $('.labels') : kids[kids.length - 1]; if (!kids.length) return; const own = last.getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top; c.words = clamp(((c.flows.length && innerWidth < innerHeight ? (c.flows[c.at]?.id === 'front-glass' ? own : Math.max(own, ...c.flows.map((f) => f.offsetHeight))) : own) + 14) / vh, 0.3, 0.86); };
-const measure = (): void => { vh = innerHeight; heroEnd = ($('.hero-in').getBoundingClientRect().bottom - $('.hero').getBoundingClientRect().top) / vh; for (const c of chapters) { const r = c.el.getBoundingClientRect(); c.top = r.top + scrollY; c.h = r.height; wordsOf(c); } };
+/** A short window gets smaller words, never words that run off the bottom. Each one only shrinks until the window changes size. */
+const fits = new Map<HTMLElement, number>(); let fitFor = '';
+const fit = (): void => {
+  const size = `${innerWidth}x${innerHeight}`; if (size !== fitFor) { fitFor = size; for (const e of fits.keys()) { e.style.removeProperty('--fit'); e.style.fontSize = ''; } fits.clear(); } if (html.classList.contains('still')) return; const tall = innerWidth <= 860 || innerWidth <= innerHeight;
+  for (const e of $$('.flow, .act > .panel')) { const box = e.closest<HTMLElement>('.stick') ?? e, from = box.getBoundingClientRect().top, /* on a phone the words stand on the bar and grow upwards, to the menu at the top */ most = tall ? innerHeight - 78 - (box === e ? 62 : 114) : innerHeight - 12, low = (): number => { const all = [...e.children].filter((k) => (k as HTMLElement).offsetParent); return all.length ? all[all.length - 1].getBoundingClientRect().bottom - (tall ? all[0].getBoundingClientRect().top : from) : 0; }; let k = fits.get(e) ?? 1; const full = parseFloat(getComputedStyle(e).fontSize) / k; while (k > 0.72 && low() > most) { k -= 0.04; fits.set(e, k); e.style.setProperty('--fit', k.toFixed(2)); e.style.fontSize = `${(full * k).toFixed(2)}px`; } }
+};
+const measure = (): void => { fit(); vh = innerHeight; heroEnd = ($('.hero-in').getBoundingClientRect().bottom - $('.hero').getBoundingClientRect().top) / vh; for (const c of chapters) { const r = c.el.getBoundingClientRect(); c.top = r.top + scrollY; c.h = r.height; wordsOf(c); } };
 const chapterAt = (y: number): Chapter => { let c = chapters[0]; for (const x of chapters) if (y >= x.top - vh * 0.5) c = x; return c; };
 /** How far through a section we are, from the moment it arrives to the moment it leaves. */
 const through = (c: Chapter, y: number): number => clamp((y - c.top + vh * 0.5) / Math.max(1, c.h));
@@ -115,6 +121,8 @@ const keyOf = (c: Chapter, y: number): string => (c.flows.length ? c.flows[flowA
 for (const c of chapters) if (c.flows.length) { c.el.style.setProperty('--n', String(c.flows.length)); for (const f of c.flows) [...f.children].forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 7)))); const stops = $$<HTMLAnchorElement>('.stops a', c.el), t = c.lift = glass.track($('.stops', c.el), stops); glass.plate($('.lift', c.el)); t.onPick = (i) => goTo(stops[i].hash.slice(1)); }
 /** Brings up the right feature and marks it on the lift. */
 function turn(): void { if (html.classList.contains('still')) return; const y = scrollY; for (const c of chapters) { if (!c.flows.length) continue; const i = flowAt(c, y); if (i === c.at) continue; c.at = i; c.flows.forEach((f, j) => { f.classList.toggle('on', j === i); f.inert = j !== i; }); const stops = $$<HTMLAnchorElement>('.stops a', c.el), n = stops.findIndex((a) => a.hash === `#${c.flows[i].id}`); c.lift!.go(n); stops.forEach((a, j) => { if (j === n) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); /* also when it's off the screen: that's how it's found when someone scrolls back up */ wordsOf(c); } }
+/** A side menu is only there while its section is the one on the screen. Two of them sliding past each other, and under the bar, is a mess. */
+function lifts(): void { if (html.classList.contains('still')) return; for (const c of chapters) { if (!c.flows.length) continue; const l = $('.lift', c.el), o = clamp(1 - Math.abs($('.stick', c.el).getBoundingClientRect().top) / (vh * 0.14)), to = o > 0.99 ? '' : o.toFixed(2); if (l.style.opacity === to) continue; l.style.opacity = to; l.style.visibility = o ? '' : 'hidden'; } }
 /** Is one of the solid pages covering the middle of the screen? */
 const covering = (at: number): HTMLElement | null => solids.find((s) => { const r = s.getBoundingClientRect(); return r.top < at && r.bottom > at; }) ?? null;
 
@@ -131,10 +139,9 @@ const melting = $$('.hero-in, .panel, .map-words, .break-in'), masks = new Map<H
 function melt(): void { if (html.classList.contains('still')) { for (const e of masks.keys()) e.style.maskImage = ''; masks.clear(); return; } const wide = innerWidth > 860, top = wide ? 66 : 50, soft = wide ? 46 : 22; for (const e of melting) { const r = e.getBoundingClientRect(); let m = ''; if (r.top < top - 20 && r.bottom > 0) m = `linear-gradient(transparent ${Math.round(top - r.top)}px, #000 ${Math.round(top + soft - r.top)}px)`; if (masks.get(e) === m || (!m && !masks.has(e))) continue; masks.set(e, m); e.style.maskImage = m; } }
 
 // ---------------------------------------------------------------- the switches and buttons in each section
-let sends = 1, grown = 1, awsPicked = false, pick = -1;
-$('[data-again]').addEventListener('click', () => { sends++; $('[data-sends]').textContent = `${sends} requests`; world?.tower.repeat(); });
+let grown = 1, awsPicked = false, pick = -1;
 $('[data-ring]').addEventListener('click', () => world?.tower.ring(1.2));
-const kit: Kit = { glass, isle, calm, world: () => world, grown: () => measure(), set: { brain: 0, dark: false } }; demos(kit);
+const kit: Kit = { glass, isle, calm, world: () => world, grown: () => measure(), set: { brain: 0, dark: false, room: null } }; demos(kit);
 
 const bills = $$<HTMLTableRowElement>('.receipt tr'), awsB = $$('[data-aws]'), awsT = glass.track($('#aws .switch'), awsB); let billRaf = 0; awsT.go(0); awsT.onPick = (i) => awsB[i].click();
 /** The bill counts to its new amounts, and lines that are gone get crossed out. */
@@ -192,10 +199,8 @@ async function startWorld(): Promise<void> {
   const pins = tips.pins([
     { id: 'glass', text: 'Grab this', on: ['front-glass'], at: () => m.you.point(1.06, 1.12, 0.8, spot), side: 'right' },
     { id: 'bar', text: 'Slide this', on: ['front-glass'], at: () => m.you.point(-1.1, -1.74, 0.7, spot), side: 'left' },
-    { id: 'V', text: 'Poke V', on: ['v-first', 'v-plan'], at: () => spot.set(-0.85, L.Y.v + 0.75, 1.2), side: 'right' },
-    { id: 'bell', text: 'Ring it', on: ['people-feed', 'people-chat'], at: () => spot.set(-0.5, L.Y.live + 2.55, 1.35), side: 'right' },
-    // a notebook on the floor, for the sections that have a story
-    /* in Security the report lies over it */ ...BOOKS.filter((b) => b.id !== 'security').map((b) => ({ id: `book:${b.id}`, text: 'The story', on: [b.back], at: () => m.books.above(b.id, spot), side: 'up' as const })),
+    { id: 'V', text: 'Poke V', on: ['v-first', 'v-plan'], at: () => spot.set(-0.85, L.Y.v + 0.75, 1.2), side: 'right', press: () => { m.poke('V'); pins.used('V'); } },
+    { id: 'bell', text: 'Ring it', on: ['people-feed', 'people-chat'], at: () => spot.set(-0.5, L.Y.live + 2.55, 1.35), side: 'right', press: () => { m.poke('bell'); pins.used('bell'); } },
   ], w);
   /** What each floor is built with, next to it. Floors 4 to 1 are named on the left, because MENO stands on the right at that height. */
   const rows = $$('.tech > div').map((e) => ({ e, at: e.dataset.at!, i: (L.FLOORS as readonly string[]).indexOf(e.dataset.at!) })), tech = $('.tech'), hero = $('.hero');
@@ -225,7 +230,7 @@ async function startWorld(): Promise<void> {
     if (ch === 'tower') side = tall ? 0 : 0.8;
     if (ch === 'top') { shot = tall ? S.TOP_TALL : innerWidth < 1180 ? { ...S.MAP, x: 0.38 } : S.MAP; st = S.stage({ show: showOf() }); room = '#93c1ec'; quick = 2.6; side = tall ? 0 : 0.8; if (tall) { /* it stands in the space between the words and the bar, however much that is */ const from = clamp(heroEnd - (y - chapter.top) / vh, 0.1, 0.62), room_ = 0.9 - from; up = 0.53 - from - room_ / 2; shot = S.off(shot, clamp(0.5 / room_, 0.7, 2.4)); } }
     if (ch === 'tower') { shot = tall ? S.MAP_TALL : S.MAP; st = S.stage({ show: showOf() }); room = '#93c1ec'; quick = 2.6; if (tall) { up = clamp(chapter.words * 0.5, 0.16, 0.3); side = 1; } }
-    if (act) { const [a, b] = tall && act.tall ? act.tall : [act.a, act.b], e = chapter.flows.length ? clamp(k) : clamp((k - 0.12) / 0.76); shot = S.between(a, b, e * e * (3 - 2 * e)); st = S.stage(act.stage(k)); st.pick = pick; side = 1; if (key === 'front-look' && kit.set.dark) { night = 1; room = NIGHT; }
+    if (act) { const [a, b] = tall && act.tall ? act.tall : [act.a, act.b], e = chapter.flows.length ? clamp(k) : clamp((k - 0.12) / 0.76); shot = S.between(a, b, e * e * (3 - 2 * e)); st = S.stage(act.stage(k)); st.pick = pick; side = 1; if (key === 'front-look' && kit.set.dark) { night = 1; room = NIGHT; } if (key === 'front-look' && kit.set.room) room = kit.set.room;
       if (key === 'v-talk' && since > 0.9) chat.hello(); if (key === 'meno-team' && since > 1.5) remember(); if (key === 'v-first' && since > 1.1 && spoke !== key) { spoke = key; firstAgain(); } if (key === 'front-island' && spoke !== key && since > 1.4) { spoke = key; $('[data-isle] button').click(); } if (key.startsWith('front-') && key !== 'front-island' && spoke === 'front-island') spoke = '';
       if (ch === 'aws') { if (!awsPicked) { const g = k < 0.52 ? 1 : 0; if (g !== grown) { grown = g; bill(g ? 0 : 1); } } st.cloud = strip(grown ? 1 : 0, dt); } }
     if (ch === 'security') { shot = attack ? S.ATTACKS[attack] : S.ATTACKS.server; st = S.stage({ mode: 'break' }); room = NIGHT; night = 1; side = 0.9; up = tall ? -0.03 : 0.02; }
@@ -242,23 +247,23 @@ async function startWorld(): Promise<void> {
     m.books.show(story ? story.id : BOOKS.find((b) => b.back === key)?.id ?? '', story ? '' : ch);
     if (ch !== 'security') { broke = false; if (attack) stopAttack(); } else if (!broke && since > 0.7) { broke = true; startAttack('steal'); }
     html.classList.toggle('night', night > 0.5 && !riding && !openId); html.classList.toggle('broken', ch === 'security' && !openId && !riding); html.classList.toggle('mapped', ch === 'tower' && !openId && !riding); if (ch === 'tower' && !openId) placeLabels(); html.classList.toggle('named', ch === 'top' && !openId && !riding); if (ch === 'top' && !openId) placeRows(); pins.step(openId || riding || since < 0.7 || covering(vh * 0.5) || covering(vh * 0.8) ? '' : key);
-    glass.dark = html.classList.contains('night'); glass.real = w.quality < 2; html.classList.toggle('lite', w.quality > 1); melt(); w.post.panes = glass.step(dt);
+    glass.dark = html.classList.contains('night'); /* not before the picture has faded in, or the glass has nothing behind it */ glass.real = w.quality < 2 && litAt > 0 && performance.now() - litAt > 720; html.classList.toggle('lite', w.quality > 1); melt(); lifts(); w.post.panes = glass.step(dt);
     const filming = st.glass || st.focus === 'phone' || (ch === 'front' && key !== 'front-look' && !openId); if (filming === film.paused) { if (filming) void film.play().catch(() => {}); else film.pause(); }
-  }; let fold = 0, read = '', spoke = '';
+  }; let fold = 0, read = '', spoke = '', litAt = 0;
 
   const buttons = $$('[data-attack]'), attacksT = glass.track($('.attacks'), buttons); attacksT.onPick = (i) => buttons[i].click();
   function startAttack(a: Attack): void { attack = a; attacksT.go(buttons.findIndex((b) => b.dataset.attack === a)); for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.attack === a)); for (const d of $$('[data-why]')) d.classList.toggle('on', d.dataset.why === a); $('.result').textContent = ''; m.attack(a); }
   function stopAttack(): void { attack = null; m.stop(); say.textContent = ''; for (const b of buttons) b.setAttribute('aria-pressed', 'false'); for (const d of $$('[data-why]')) d.classList.remove('on'); }
   for (const b of buttons) b.addEventListener('click', () => { broke = true; startAttack(b.dataset.attack as Attack); if (innerWidth < 861) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
 
-  w.onLost = () => { world = null; stopRide(); closeSheet(); for (const s of $$('.unread')) s.classList.remove('unread'); html.classList.remove('lit', 'night', 'broken', 'mapped'); plain(); }; measure(); w.onFrame = cue; cue(1); setInterval(() => { if (!world) return; const act = S.ACTS[keyOf(chapter, scrollY)]; paintEdge(openId || riding ? w.cue.room : html.classList.contains('night') ? '#141b33' : act?.edge ?? EDGE[chapter.id]); html.style.setProperty('--room', act?.room ?? DAY); }, 250);
+  w.onLost = () => { world = null; stopRide(); closeSheet(); for (const s of $$('.unread')) s.classList.remove('unread'); html.classList.remove('lit', 'night', 'broken', 'mapped'); plain(); }; measure(); w.onFrame = cue; cue(1); setInterval(() => { if (!world) return; const act = S.ACTS[keyOf(chapter, scrollY)]; paintEdge(openId || riding ? w.cue.room : html.classList.contains('night') ? '#141b33' : (chapter.id === 'front' && kit.set.room) || (act?.edge ?? EDGE[chapter.id])); html.style.setProperty('--room', act?.room ?? DAY); }, 250);
   // the machine rests while something solid is in front of it
   rest = (): void => { const hid = solids.some((s) => { const r = s.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }); if (document.hidden || (openId ? !!story && /* a phone reads on a whole page of paper */ narrow.matches : hid)) { pins.step(''); w.stop(); } else { if (!w.running) w.jump = true; w.start(); } };
   addEventListener('scroll', () => rest(), { passive: true }); document.addEventListener('visibilitychange', () => rest());
   w.tune();
   // the words of a section wait until it's really on screen, then settle in one after another. Anything reached by keyboard shows at once
   { const boxes = '.panel, .break-head', seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.remove('unread'); seen.unobserve(e.target); } }, { rootMargin: '0px 0px -38% 0px' }); for (const s of $$('.act, .break')) { for (const box of $$(boxes, s)) [...box.children].forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 8)))); if (s.getBoundingClientRect().top > innerHeight * 0.62) { s.classList.add('unread'); s.addEventListener('focusin', () => s.classList.remove('unread'), { once: true }); seen.observe(s); } } }
-  rest(); requestAnimationFrame(() => requestAnimationFrame(() => { html.classList.add('lit'); performance.mark('lit'); })); addEventListener('resize', () => w.size());
+  rest(); requestAnimationFrame(() => requestAnimationFrame(() => { html.classList.add('lit'); litAt = performance.now(); performance.mark('lit'); })); addEventListener('resize', () => w.size());
   if (import.meta.env.DEV || q.has('debug')) Object.assign(window, { world: w, acts: S.ACTS, startAttack, openSheet, closeSheet, startRide: () => startRide(), chapters });
 }
 
@@ -270,7 +275,7 @@ for (const a of $$<HTMLAnchorElement>('a[href^="#"]')) if (!a.classList.contains
 const carry = (): void => { const p = $('.carry'); p.hidden = message === DEFAULT; $('b', p).textContent = message; $<HTMLAnchorElement>('a', p).href = mailTo('From your portfolio', message); };
 $<HTMLFormElement>('.send').addEventListener('submit', (e) => { e.preventDefault(); void setMessage($<HTMLInputElement>('#msg').value.trim() || DEFAULT); $('#msg').blur(); carry(); isle.say('sending', 'On its way to Riya…'); if (world) startRide(); else goTo('tower'); });
 $('#msg').addEventListener('input', (e) => { if (world) world.tower.message = (e.target as HTMLInputElement).value || DEFAULT; });
-const header = (): void => { top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); } }; addEventListener('scroll', header, { passive: true });
+const header = (): void => { top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); lifts(); } }; addEventListener('scroll', header, { passive: true });
 /** Over a plain page there's no picture to bend, so the glass is drawn the quiet way. */
 glass.over = (e) => !e.closest('.took, .author, .spec, .report, .friend, .card') && !(e.closest('.top') && top_.classList.contains('solid'));
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(measure, 120); }); new ResizeObserver(() => measure()).observe(document.body); measure(); header();

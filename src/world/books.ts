@@ -23,6 +23,4 @@ export class Books {
   }
   /** The one that's being talked about. On every other floor it's the first of its spot. */
   show(id: string, floor = ''): void { const here = LIE[id] ?? HERE[floor], seen = new Set<Spot>(); for (const [k, g] of this.all) { const at = LIE[k]; g.visible = here === at ? k === id : !seen.has(at); seen.add(at); } }
-  /** A little above it, for the arrow that points at it. */
-  above(id: string, out: THREE.Vector3): THREE.Vector3 { return out.copy(this.all.get(id)?.position ?? out).add(new THREE.Vector3(0, 0.3, 0)); }
 }

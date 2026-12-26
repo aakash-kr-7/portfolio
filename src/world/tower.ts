@@ -150,7 +150,7 @@ export class Tower {
   }
   private paints: THREE.Color[] = PAINTS.building.map((c) => new THREE.Color(c)); private painting = 0;
   /** The whole building in other colours. It's only paint: the light on it is worked out again every frame. */
-  repaint(which: keyof typeof PAINTS): void { this.paints = PAINTS[which].map((c) => new THREE.Color(c)); this.painting = 3; }
+  repaint(which: string): void { const c = which.trim(), app = PAINTS.app; this.paints = (c in PAINTS ? PAINTS[c as keyof typeof PAINTS] : /* one colour on every wall, and the app's own for the rest */ app.map((x, i) => ([1, 2, 4, 9].includes(i) ? c : x))).map((x) => new THREE.Color(x)); this.painting = 3; }
   private repainting(dt: number): void { if (this.painting <= 0) return; this.painting -= dt; shared.uPal.value.forEach((c, i) => c.lerp(this.paints[i], 1 - Math.exp(-dt * 4))); }
   poke(w: string): void { if (w === 'bell') this.ring(); if (w === 'V') { this.hop = 1; this.fx.ink(v1.set(-2.0, Y.v + 1.45, 1.5), 1.15); } }
   /** One more copy of a request that already ran. */

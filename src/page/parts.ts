@@ -7,7 +7,7 @@ import type { Kind } from './island';
  * Without JavaScript the markup still has to say what it says, so the starting state is always in the HTML.
  */
 export interface Teller { say: (kind: Kind, text: string, action?: string, onAction?: () => void) => void }
-export interface Kit { glass: Glass; isle: Teller; calm: boolean; world: () => World | null; grown: () => void; set: { brain: 0 | 1 | 2; dark: boolean } }
+export interface Kit { glass: Glass; isle: Teller; calm: boolean; world: () => World | null; grown: () => void; set: { brain: 0 | 1 | 2; dark: boolean; /** the light behind the building, once somebody has picked a colour */ room: string | null } }
 export const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document): T => r.querySelector<T>(s)!, $$ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document): T[] => [...r.querySelectorAll<T>(s)];
 export const el = (tag: string, cls = '', text = ''): HTMLElement => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 export const button = (text: string, onClick: () => void): HTMLButtonElement => { const b = el('button', '', text) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', onClick); return b; };
@@ -88,8 +88,8 @@ export function find({ glass, calm, isle, grown }: Kit, root: HTMLElement): void
 // ---------------------------------------------------------------- MENO
 /** One note, the line it quotes, and MENO's own check that the line is still there. */
 export function stale({ glass, world, grown }: Kit, root: HTMLElement): void {
-  const out = $('.answer', root), CODE = (n: number): string => `new AutoScaling({\n  minCapacity: 1,\n  maxCapacity: ${n},\n})`, QUOTE = '  maxCapacity: 1,'; let find: ((text: string, quote: string) => unknown) | null = null, at = 0;
-  const draw = (): void => { const holds = find ? find(CODE(at ? 4 : 1), QUOTE) !== null : !at; out.replaceChildren(el('b', holds ? 'ok' : 'old', holds ? 'Still true' : 'Check first'), document.createTextNode(holds ? ' “One server until we need more.” The code it quotes is still there.' : ' “One server until we need more” was the decision, but the code has changed since. Check it before using it.')); const w = world(); if (w) w.tower.meno.stale = !holds; grown(); };
+  const out = $('.answer', root), CODE = (n: number): string => `loginCode({\n  digits: 6,\n  minutes: ${n},\n})`, QUOTE = '  minutes: 10,'; let find: ((text: string, quote: string) => unknown) | null = null, at = 0;
+  const draw = (): void => { const holds = find ? find(CODE(at ? 5 : 10), QUOTE) !== null : !at; out.replaceChildren(el('b', holds ? 'ok' : 'old', holds ? 'Still true' : 'Check first'), document.createTextNode(holds ? ' “Login codes last 10 minutes.” The line it quotes is still in the code, so the agent can use it.' : ' The note says 10 minutes, but that line has changed since. So the agent opens the code before it answers, instead of telling you the wrong thing.')); const w = world(); if (w) w.tower.meno.stale = !holds; grown(); };
   choice(glass, $('.switch', root), (i) => { at = i; draw(); }); draw(); void import('./meno/engine.js').then(({ menoRank, MENO_SETTINGS }) => { const m = menoRank(MENO_SETTINGS); find = (t, q) => m.findLines(t, q); draw(); }).catch(() => {});
 }
 

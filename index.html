@@ -83,22 +83,22 @@
         <p class="lead">They’re all built the same way, so I can change one without breaking the rest. It works in light and dark, and with large text.</p>
         <ul class="stack" aria-label="Built with"><li>Flutter</li><li>Dart</li><li>Riverpod</li></ul>
         <!--read screens-->
-        <div class="demo"><div class="row"><div class="switch" data-paint role="group" aria-label="Paint the building"><button type="button" aria-pressed="true">This building</button><button type="button" aria-pressed="false">The app’s colours</button></div><div class="switch" data-dark role="group" aria-label="Light or dark"><button type="button" aria-pressed="true">Light</button><button type="button" aria-pressed="false">Dark</button></div></div><ul class="swatches" aria-label="The app’s palette"><li style="--c:#ff6a1f">Ember</li><li style="--c:#19191f">Ink</li><li style="--c:#fafaf7">Paper</li><li style="--c:#e9e5fa">Lavender</li><li style="--c:#d9f3e6">Done</li></ul></div>
-        <p class="tip" data-arrow="up">Repaint the building.</p>
+        <div class="demo"><div class="row"><div class="switch" data-paint role="group" aria-label="Paint the building"><button type="button" aria-pressed="true">This building</button><button type="button" aria-pressed="false">The app’s colours</button></div><div class="switch" data-dark role="group" aria-label="Light or dark"><button type="button" aria-pressed="true">Light</button><button type="button" aria-pressed="false">Dark</button></div></div><div class="swatches" role="group" aria-label="The app’s palette"><button type="button" style="--c:#ff6a1f" aria-pressed="false">Ember</button><button type="button" style="--c:#19191f" aria-pressed="false">Ink</button><button type="button" style="--c:#fafaf7" aria-pressed="false">Paper</button><button type="button" style="--c:#e9e5fa" aria-pressed="false">Lavender</button><button type="button" style="--c:#d9f3e6" aria-pressed="false">Done</button></div></div>
+        <p class="tip" data-arrow="up">Repaint the building, or tap a colour.</p>
       </article>
       <article class="flow" id="front-glass">
-        <h2>I got liquid glass running on Android, with my own springs.</h2>
-        <p class="lead">I went a bit crazy with it. It stretches when you drag it and goes flat when you let go.</p>
-        <ul class="stack" aria-label="Built with"><li>Flutter</li><li>GLSL</li><li>Spring physics</li></ul>
+        <h2>I brought Apple’s liquid glass look to my Flutter app.</h2>
+        <p class="lead">Apple’s design was the inspiration. I found a Flutter library for it, liquid_glass_easy, and built it into my app, so I get the reflections, the refraction and the colours stretching at the edges. The spring physics on top are mine.</p>
+        <ul class="stack" aria-label="Built with"><li>Flutter</li><li>liquid_glass_easy</li><li>Spring physics</li></ul>
         <!--read glass-->
         <p class="tip" data-arrow="right">Grab one.</p>
       </article>
       <article class="flow" id="front-island">
-        <h2>I built a Dynamic Island for Android.</h2>
-        <p class="lead">It lives in the orange dot. It opens up to tell you what just happened, and if a few things happen at once, errors go first.</p>
-        <ul class="stack" aria-label="Built with"><li>Flutter</li><li>Priority queue</li></ul>
-        <div class="chips" data-isle><button type="button" data-say="news">Post something</button><button type="button" data-say="undo">Move a task</button><button type="button" data-say="sending">Send a photo</button><button type="button" data-say="error">Fail to send</button><button type="button" data-say="offline">Lose signal</button><button type="button" data-say="burst">All at once</button></div>
-        <p class="tip" data-arrow="up">Watch the dot.</p>
+        <h2>I built a Dynamic Island system to handle every state change in my app.</h2>
+        <p class="lead">When something posts, uploads, fails or can be undone, it shows up there. It runs on a priority queue, so if a few things happen at once, errors go first.</p>
+        <ul class="stack" aria-label="Built with"><li>Flutter</li><li>Riverpod</li><li>Priority queue</li></ul>
+        <div class="chips" data-isle><button type="button" data-say="news">Post something</button><button type="button" data-say="undo">Move a task</button><button type="button" data-say="sending">Send a photo</button><button type="button" data-say="error">Fail to send</button><button type="button" data-say="offline">Go offline</button><button type="button" data-say="burst">All at once</button></div>
+        <p class="tip" data-arrow="up">Watch the top of the phone.</p>
       </article>
       <article class="flow" id="front-settings">
         <h2>I check your privacy settings on the server, so off actually means off.</h2>
@@ -109,15 +109,15 @@
         <p class="tip" data-arrow="up">Turn it off.</p>
       </article>
       <article class="flow" id="front-offline">
-        <h2>I built it for bad signal, so it holds what you do and sends it later.</h2>
-        <p class="lead">You can still read what you last saw. If you post, react or tick something off, it says it’s waiting and goes when you’re back.</p>
-        <ul class="stack" aria-label="Built with"><li>Drift</li><li>SQLite</li><li>Encrypted cache</li></ul>
+        <h2>I built offline support, so your actions queue up and sync when you reconnect.</h2>
+        <p class="lead">The app reads from an encrypted local cache first. Posts, reactions and changes to your day wait in a write queue, and each one has an idempotency key, so a retry never does it twice.</p>
+        <ul class="stack" aria-label="Built with"><li>Drift</li><li>SQLite</li><li>Encrypted cache</li><li>Write queue</li></ul>
         <!--read offline-->
-        <div class="demo" data-offline><div class="row"><div class="switch" role="group" aria-label="Signal"><button type="button" aria-pressed="true">Online</button><button type="button" aria-pressed="false">Offline</button></div><button type="button" class="pill" data-tick>Tick off a task</button><button type="button" class="pill" data-react>React to a post</button></div><ul class="queue" aria-live="polite"></ul></div>
+        <div class="demo" data-offline><div class="row"><div class="switch" role="group" aria-label="Connection"><button type="button" aria-pressed="true">Online</button><button type="button" aria-pressed="false">Offline</button></div><button type="button" class="pill" data-tick>Tick off a task</button><button type="button" class="pill" data-react>React to a post</button></div><ul class="queue" aria-live="polite"></ul></div>
         <p class="tip" data-arrow="up">Go offline first.</p>
       </article>
     </div>
-    <nav class="lift" aria-label="On this floor"><p>On this floor</p><div class="stops"><a href="#front-look">Screens</a><a href="#front-glass">Liquid glass</a><a href="#front-island">Dynamic Island</a><a href="#front-settings">Settings</a><a href="#front-offline">Bad signal</a></div></nav>
+    <nav class="lift" aria-label="On this floor"><p>On this floor</p><div class="stops"><a href="#front-look">Screens</a><a href="#front-glass">Liquid glass</a><a href="#front-island">Dynamic Island</a><a href="#front-settings">Settings</a><a href="#front-offline">Offline sync</a></div></nav>
   </div>
 </section>
 
@@ -126,15 +126,16 @@
     <div class="panel">
       <p class="where v"><b>Floor 10</b> V, the planner</p>
       <article class="flow" id="v-talk">
-        <h2>I gave an AI real tools, so you can text it badly and it still sorts out your day.</h2>
+        <h2>I gave an AI real tools, so you can text it and it sorts out your day.</h2>
         <p class="lead">One message can change up to 20 things. My own code reads the easy ones, so about a quarter of my test messages don’t use a single token. V has to really save something before it can say it’s done.</p>
         <ul class="stack" aria-label="Built with"><li>Gemini</li><li>Tool calling</li><li>JSON Schema</li></ul>
         <!--read v-tools-->
         <div class="text-v">
           <div class="when"><span id="when-l">You’re texting at</span><div class="switch" role="group" aria-labelledby="when-l"><button type="button" data-now="4:13 pm" aria-pressed="true">4:13 pm</button><button type="button" data-now="5:00 am" aria-pressed="false">5:00 am</button></div></div>
+          <ul class="plan-now" aria-label="Your plan"></ul>
           <div class="chat" role="log" aria-live="polite" aria-label="Your messages with V"></div>
           <div class="picks"></div>
-          <form class="ask" autocomplete="off"><label class="sr" for="ask">Text V</label><input id="ask" maxlength="90" placeholder="Remind me to…" enterkeyhint="send"><button class="pill" type="submit">Text V</button></form>
+          <form class="ask" autocomplete="off"><label class="sr" for="ask">Text V</label><input id="ask" maxlength="90" placeholder="gym at 7 and call mom" enterkeyhint="send"><button class="pill" type="submit">Text V</button></form>
         </div>
         <p class="tip" data-arrow="up">Text it something.</p>
       </article>
@@ -143,19 +144,19 @@
         <p class="lead">The AI works out what you mean and my code does the planning. It can’t double-book you.</p>
         <ul class="stack" aria-label="Built with"><li>TypeScript</li><li>Scheduling</li></ul>
         <!--read planner-->
-        <div class="demo" data-plan><div class="daybar" aria-live="polite"></div><div class="row"><button type="button" class="pill" data-go="plan">Plan my day</button><button type="button" data-go="late">I’m 45 minutes late</button><button type="button" data-go="lazy">Lighten it</button></div></div>
+        <div class="demo" data-plan><div class="planned"><div class="daybar" aria-live="polite"></div><div class="prompt" hidden><b>The prompt</b><p>“ok so today is a mess. class is at 11 and that’s an hour, im having chai with someone at 6. somewhere in between i have to finish my lab record which is like an hour, hit the gym, call nani before she calls me, and buy stuff for the hostel but that one can wait. and pls keep lunch free. plan it”</p><small>One message in. 7 things out, 3 with a fixed time and 4 for my scheduler to place.</small></div></div><div class="row"><button type="button" class="pill" data-go="plan">Plan my day</button><button type="button" data-go="late">I’m 45 minutes late</button><button type="button" data-go="lazy">Lighten it</button><button type="button" data-prompt aria-pressed="false">See the prompt</button></div></div>
         <p class="tip" data-arrow="up">Plan first, then be late.</p>
       </article>
       <article class="flow" id="v-first">
-        <h2>I made V text you first, and know when to shut up.</h2>
-        <p class="lead">It won’t text you twice within 45 minutes. Reminders still come on time with the app closed.</p>
-        <ul class="stack" aria-label="Built with"><li>EventBridge</li><li>SQS</li><li>Firebase</li><li>Kotlin</li></ul>
+        <h2>I built proactive messaging, so V texts you first and knows when to shut up.</h2>
+        <p class="lead">Scheduled jobs decide when V speaks, with a 45 minute cooldown. Reminders go out as push notifications, so they come on time even with the app closed.</p>
+        <ul class="stack" aria-label="Built with"><li>EventBridge</li><li>SQS</li><li>Push notifications</li><li>Kotlin</li></ul>
         <!--read quiet-->
         <!--part first-->
         <p class="tip" data-arrow="up">Slide through the day.</p>
       </article>
     </div>
-    <nav class="lift" aria-label="What V does"><p>What V does</p><div class="stops"><a href="#v-talk">Reads your texts</a><a href="#v-plan">Plans your day</a><a href="#v-first">Texts first</a></div></nav>
+    <nav class="lift" aria-label="What V does"><p>What V does</p><div class="stops"><a href="#v-talk">Reads your texts</a><a href="#v-plan">Plans your day</a><a href="#v-first">Messages you first</a></div></nav>
   </div>
 </section>
 
@@ -164,12 +165,12 @@
     <div class="panel">
       <p class="where"><b>Floor 8</b> People, live</p>
       <article class="flow" id="people-feed">
-        <h2>I wrote my own feed algorithm in PostgreSQL, and it doesn’t look at likes.</h2>
-        <p class="lead">The maths is simple. It’s newest first, but one friend can’t fill your whole page while somebody else is waiting.</p>
-        <ul class="stack" aria-label="Built with"><li>PostgreSQL</li><li>PL/pgSQL</li></ul>
+        <h2>I wrote my own feed ranking algorithm in PostgreSQL, and it doesn’t look at likes.</h2>
+        <p class="lead">Your signals decide what you see: who you follow, who you’re close to and what you hide. It pulls the candidates, filters them, then ranks by recency with a cap per author. It never ranks more than 500 posts, so it stays fast.</p>
+        <ul class="stack" aria-label="Built with"><li>PL/pgSQL</li><li>Candidate generation</li><li>Cursor pagination</li></ul>
         <!--read feed-->
         <div class="demo" data-feed><div class="switch" role="group" aria-label="How the feed is sorted"><button type="button" aria-pressed="true">Newest first</button><button type="button" aria-pressed="false">My ranking</button></div><ol class="posts"></ol></div>
-        <p class="tip" data-arrow="up">Switch it.</p>
+        <p class="tip" data-arrow="up">Switch it, or hide a post.</p>
       </article>
       <article class="flow" id="people-add">
         <h2>I connected the social side to the planner with one tap.</h2>
@@ -180,11 +181,11 @@
         <p class="tip" data-arrow="up">Add it, then look at Riya’s side.</p>
       </article>
       <article class="flow" id="people-chat">
-        <h2>I built real-time chat with WebSockets, and one slow phone can’t hold it up.</h2>
-        <p class="lead">If a phone can’t keep up, the server drops it and it catches up by itself. Notifications go through Google, so they never have your message in them.</p>
+        <h2>I built real-time chat with WebSockets.</h2>
+        <p class="lead">Every open phone gets told the moment something changes. If one can’t keep up, the server drops that connection so it doesn’t slow down the rest, and the phone reconnects and catches up. Push goes through Google, so it never has your message in it.</p>
         <ul class="stack" aria-label="Built with"><li>WebSockets</li><li>Node.js</li><li>Firebase</li></ul>
         <!--read one-message-->
-        <div class="play"><button type="button" class="pill" data-ring>Ring the bell</button><p><b>64 KB</b> <span>waiting, then it drops that phone</span></p></div>
+        <div class="play"><button type="button" class="pill" data-ring>Ring the bell</button><p><b>64 KB</b> <span>send buffer for each phone</span></p></div>
         <p class="tip" data-arrow="up">Ring it.</p>
       </article>
     </div>
@@ -195,11 +196,11 @@
 <section class="act" id="api" data-ch="api" aria-labelledby="api-h">
   <div class="panel">
     <p class="where"><b>Floor 6</b> API</p>
-    <h2 id="api-h">I built 312 API endpoints, and a message sent twice only gets saved once.</h2>
-    <p class="lead">On bad signal your phone can’t tell if it went through, so it tries again. Every message has its own ID, so I know I’ve already got it.</p>
-    <ul class="stack" aria-label="Built with"><li>TypeScript</li><li>Node.js</li><li>Fastify</li><li>REST</li></ul>
+    <h2 id="api-h">I built 312 API endpoints, and your message never shows up twice.</h2>
+    <p class="lead">If your internet drops right after you hit send, your phone sends the same message again. Every message has an idempotency key, so the server knows it already has that one and doesn’t save a copy.</p>
+    <ul class="stack" aria-label="Built with"><li>TypeScript</li><li>Node.js</li><li>Fastify</li><li>REST</li><li>Idempotency keys</li></ul>
     <!--read one-message-->
-    <div class="play"><button type="button" class="pill" data-again>Send it again</button><p role="status"><b data-sends>1 request</b> <span>1 message saved</span></p></div>
+    <div class="demo" data-retry><div class="both"><div class="on"><b>What your phone sent</b><ol class="sent"></ol></div><div class="on"><b>What’s in the chat</b><p class="bub" data-msg>Chai at 6?</p></div></div><div class="row"><button type="button" class="pill" data-again>Send it again</button><p role="status" data-sends>1 request, 1 message</p></div></div>
     <p class="tip" data-arrow="up">Press it all you want.</p>
     <form class="send" autocomplete="off">
       <label for="msg">Or send one through the building</label>
@@ -321,7 +322,8 @@
 <section class="took notes-page" id="meno-why" aria-labelledby="why-h">
   <div class="notes-in">
     <h2 id="why-h">I built skills and tools for my coding agents too, but they kept forgetting everything.</h2>
-    <p class="lead">I built Asweare to learn all of this, and I did. The hard part was memory. I was keeping hundreds of notes up to date by hand, and it was eating my time and my tokens.</p>
+    <p class="lead">They helped me through the whole development life cycle. The hard part was memory. There was an MD file for everything, and keeping hundreds of them up to date was eating my time and my tokens.</p>
+    <p class="side-note">Side note: the full development life cycle took about 4 months.</p>
     <!--read meno-twice-->
     <div class="pile" aria-hidden="true"></div>
   </div>
@@ -332,19 +334,19 @@
     <div class="panel">
       <p class="where"><b>Next door</b> MENO</p>
       <article class="flow" id="meno-team">
-        <h2>So I built MENO, my own memory system for AI agents, and open sourced it.</h2>
+        <h2>So I built MENO, my own memory system for AI agents.</h2>
         <p class="lead">It saves each decision as a small text file in your project. An agent only gets the notes that match what it’s doing, so it doesn’t burn tokens reading everything.</p>
         <ul class="stack" aria-label="Built with"><li>Python</li><li>MCP</li><li>Markdown</li><li>Git</li></ul>
         <div class="demo" data-talk><div class="switch" role="group" aria-label="With or without MENO"><button type="button" aria-pressed="true">Without MENO</button><button type="button" aria-pressed="false">With MENO</button></div><div class="days" aria-live="polite"></div></div>
         <p class="tip" data-arrow="up">Switch it on.</p>
-        <div class="links"><a class="pill" data-link="meno">View MENO on GitHub</a></div>
       </article>
       <article class="flow" id="meno-stale">
         <h2>MENO checks every note against the code before an agent trusts it.</h2>
-        <p class="lead">Each note quotes the lines it’s about. If those lines have changed, the agent gets told to check first.</p>
+        <p class="lead">Each note quotes the lines it’s about. If those lines have changed, the agent gets told to check first. It’s open source, so you can use it too.</p>
         <ul class="stack" aria-label="Built with"><li>MCP</li><li>Claude Code hooks</li></ul>
         <!--part stale-->
         <p class="tip" data-arrow="up">Change the code.</p>
+        <div class="links"><a class="pill" data-link="meno">View MENO on GitHub</a></div>
       </article>
     </div>
     <nav class="lift" aria-label="About MENO"><p>About MENO</p><div class="stops"><a href="#meno-why">Why I built it</a><a href="#meno-team">What it is</a><a href="#meno-stale">Old notes</a></div></nav>
@@ -354,9 +356,11 @@
 <section class="author" id="contact" aria-labelledby="author-h">
   <img src="media/aakash.webp" width="1122" height="1402" loading="lazy" alt="Aakash in a green sweatshirt and green headphones, one arm resting on a knee.">
   <div class="bio">
-    <h2 id="author-h">I’m Aakash Kumar, and I’m <mark>open to tech jobs.</mark></h2>
-    <p class="lead">I built Asweare from the first screen to the server, and MENO so my agents stop forgetting. I’m finishing my computer science degree at Bennett University, and I’m looking in Delhi NCR.</p>
+    <h2 id="author-h">Yeah, that was it. I’m Aakash Kumar.</h2>
+    <p class="lead">I built Asweare from the first screen to the server, and MENO so my agents stop forgetting. I’m finishing my computer science degree at Bennett University.</p>
     <p>Before Asweare I built <a data-link="sol">Sol</a>, an AI companion app, and <a data-link="shouldbuild">ShouldBuild</a>, which tells you if an idea is worth building.</p>
+    <h3>I custom built this building too.</h3>
+    <p>I modelled it in Blender, and it runs live in your browser with Three.js and shaders written in GLSL. The glass on the buttons uses the same springs as my app. The rest is TypeScript and Vite.</p>
     <h3>What are you building?</h3>
     <p>Tell me about it.</p>
     <div class="links"><a class="pill" data-link="email">Email me</a><a class="pill" data-link="whatsapp">WhatsApp me</a></div>
@@ -367,7 +371,6 @@
       <li><a data-link="email"><b>Email</b><span data-email-text></span></a><button class="copier" type="button" data-copy="email"><span>Copy</span><span aria-hidden="true">Copied</span></button><span class="sr" role="status" data-copied></span></li>
     </ul>
     <a data-link="resume" download hidden>Resume</a>
-    <p class="fine">Fun fact: I made this building too, with Blender, Three.js, GLSL, TypeScript and Vite.</p>
   </div>
   <p class="sign" aria-hidden="true"><span>Aakash</span> <span>Kumar<i class="stop"></i></span></p>
 </section>

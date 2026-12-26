@@ -1,6 +1,6 @@
 ---
 no: 10
-title: What the app does when your signal drops
+title: How offline sync works in my app
 where: Floor 11, The app
 floor: phone
 back: front-offline

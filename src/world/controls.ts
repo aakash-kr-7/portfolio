@@ -35,7 +35,7 @@ const TABS: Scene[] = ['planner', 'people', 'discover', 'messages'];
 
 /** Something for the island to say. Kinds and their order are the app's: see page/island.ts. */
 export interface Tell { kind: string; text: string; action?: string }
-const DOT = new THREE.Vector3(-0.27, 1.105, 0.13), ISLE = 2.9, FIRST = ['error', 'undo', 'offline', 'sending', 'news', 'live'];
+/** where the island rests: round the camera, at the top of the screen */ const DOT = new THREE.Vector3(0.02, 1.84, 0.2), ISLE = 2.9, FIRST = ['error', 'undo', 'offline', 'sending', 'news', 'live'];
 
 export class Controls {
   private span = 1.3; /** only the island, and larger */ only = false;
@@ -50,7 +50,7 @@ export class Controls {
     const drop = new THREE.Mesh(slab(0.46, 0.46, 0.23, 0.2, 0.09), glass(0.1, HOT, 1.15)); (drop.material as THREE.ShaderMaterial).depthWrite = true; drop.renderOrder = 6; const plus = new Decal(0.3, 0.3, (g, w) => { g.strokeStyle = INK; g.lineWidth = 11; g.beginPath(); g.moveTo(w / 2, w * 0.24); g.lineTo(w / 2, w * 0.76); g.moveTo(w * 0.24, w / 2); g.lineTo(w * 0.76, w / 2); g.stroke(); }); plus.paint('+'); plus.mesh.position.z = 0.13; this.orb.add(drop, plus.mesh); this.glassy.push(drop, plus.mesh); this.root.add(this.orb);
     // the island: a dot until there's something to say
     this.isleGlass = new THREE.Mesh(slab(1, 1, 0.5, 0.16, 0.07), glass(0.08, '#2a2830', 0.72, 0, false, 0.012, true)); (this.isleGlass.material as THREE.ShaderMaterial).depthWrite = true; this.isleGlass.renderOrder = 6; this.isleWords = new Decal(ISLE, 0.5, (g, w, h) => { const c = this.cur ?? { kind: 'undo', text: 'Done.', action: 'Undo' }, u = 460; let size = 74; const all = c.action ? `${c.text}   ${c.action}` : c.text; for (; size > 34; size -= 2) { g.font = F(640, size); if (g.measureText(all).width < (ISLE - 0.72) * u) break; } const tw = g.measureText(all).width, x0 = w / 2 - tw / 2 + 0.13 * u; this.span = tw / u + 0.72; g.textAlign = 'left'; const x = x0 - 0.2 * u; g.lineWidth = 7; g.fillStyle = g.strokeStyle = c.kind === 'error' ? '#ff6b5e' : HOT; g.beginPath(); g.arc(x, h / 2, 15, 0, 7); if (c.kind === 'offline') g.stroke(); else g.fill(); if (c.kind === 'sending') { g.globalAlpha = 0.35; g.lineWidth = 9; g.beginPath(); g.arc(x, h / 2, 26, 0, 7); g.stroke(); g.globalAlpha = 1; } g.fillStyle = '#fff'; g.fillText(c.text, x0, h * 0.52); if (c.action) { g.fillStyle = '#ffa678'; g.fillText(c.action, x0 + g.measureText(`${c.text}   `).width, h * 0.52); } }); this.isleWords.paint('1'); this.isleWords.mesh.position.z = 0.1;
-    // it leaves from the full stop of the page's title
+    // the orange light inside it while there's nothing to say
     this.dot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 28, 20), solid(7, { gloss: 0.05 })); this.root.add(this.dot); this.isle.add(this.isleGlass, this.isleWords.mesh); this.isle.position.set(0.05, 1.86, 0.62); this.glassy.push(this.isleGlass, this.isleWords.mesh); this.root.add(this.isle); this.root.visible = false;
   }
   private slide(at: THREE.Vector3, w: number, h: number, stops: number[], tw: number, th: number, place: number, draw: Draw, key: () => string, grow: [number, number]): Slide {
@@ -77,9 +77,9 @@ export class Controls {
       s.thumb.visible = l > 0.03; s.thumb.position.set(v.mid, 0, 0.12 + l * 0.14); size(s.thumb, v.w, v.h, 0.35 + l * 0.75); const flat = 1 - Math.min(1, l * 1.6); s.mark.visible = flat > 0.02; s.mark.position.x = v.mid; size(s.mark, v.w * (0.94 + 0.06 * flat), v.h, 1); (s.mark.material as THREE.ShaderMaterial).uniforms.uBody.value = 0.15 * flat; s.words.show = Math.min(1, e * 1.4);
     });
     const sw = this.swell.to(this.hold === 'orb' ? 1 : 0, dt), x = this.px.to(0, this.hold === 'orb' ? 0 : dt), y = this.py.to(0, this.hold === 'orb' ? 0 : dt), far = Math.hypot(x, y); this.orb.visible = rest > 0.05; this.orb.position.set(1.2 + x, -1.28 + y, 0.95 * Math.min(1, o) + sw * 0.05); this.orb.scale.set((1 + sw * 0.2) * (1 + far * 0.5), (1 + sw * 0.2) * (1 - far * 0.4), 1 + sw * 0.5); this.orb.rotation.z = far > 0.01 ? Math.atan2(y, x) * Math.min(1, far * 8) * 0 : 0;
-    // the dot swells off the title, flies to the top of the screen, and opens
+    // a small pill at the top of the screen, which opens when there's something to say
     const talks = this.told > 0 && (this.only ? !!this.cur : true), k = this.wide.to(talks ? 1 : 0, dt), fly = this.away.to(talks ? 1 : 0, dt), big = this.only ? 1 : 0.62 + 0.38 * Math.min(1, Math.max(0, solo)), w = this.isleW.to(talks ? this.span : 0.16, dt), open = Math.min(1, Math.max(0, k));
-    const H = 0.12 + 0.3 * Math.min(1, open * 2.2); size(this.isleGlass, Math.max(H, w * Math.min(1, open * 1.15)), H, 1); this.isle.visible = o > 0.5 && k > 0.03; this.isleWords.mesh.visible = k > 0.5; this.isleWords.show = Math.max(0, Math.min(1, (k - 0.62) * 3.2)); this.isleWords.mesh.scale.setScalar(0.94 + 0.06 * open); this.isle.scale.setScalar(big);
-    const f = Math.min(1, Math.max(0, fly)); this.isle.position.set(DOT.x + (0.02 - DOT.x) * f, DOT.y + (1.72 - DOT.y) * f + Math.sin(f * Math.PI) * 0.12, DOT.z + (0.8 - DOT.z) * f); this.dot.position.copy(this.isle.position); this.dot.visible = o > 0.5 && this.only; this.dot.scale.setScalar((1 + 0.9 * Math.sin(Math.min(1, f * 1.4) * Math.PI)) * (1 - Math.min(1, open * 1.8)) * (1 + 0.06 * Math.sin(now * 2.6)) + 0.001);
+    const thin = this.only ? 0.17 : 0.12, H = thin + (0.42 - thin) * Math.min(1, open * 2.2); size(this.isleGlass, Math.max(this.only ? 0.56 : H, w * Math.min(1, open * 1.15)), H, 1); this.isle.visible = o > 0.5 && (this.only || k > 0.03); this.isleWords.mesh.visible = k > 0.5; this.isleWords.show = Math.max(0, Math.min(1, (k - 0.62) * 3.2)); this.isleWords.mesh.scale.setScalar(0.94 + 0.06 * open); this.isle.scale.setScalar(big);
+    const f = Math.min(1, Math.max(0, fly)); this.isle.position.set(DOT.x + (0.02 - DOT.x) * f, DOT.y + (1.72 - DOT.y) * f, DOT.z + (0.8 - DOT.z) * f); this.dot.position.copy(this.isle.position); this.dot.position.x += 0.17 * big; this.dot.position.z += 0.1; this.dot.visible = o > 0.5 && this.only; this.dot.scale.setScalar(0.8 * (1 - Math.min(1, open * 3)) + 0.001);
   }
 }

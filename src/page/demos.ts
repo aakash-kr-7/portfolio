@@ -7,9 +7,9 @@ import { play } from './play';
 function offline({ glass, isle, grown, calm }: Kit): void {
   const root = $('[data-offline]'), list = $('.queue', root), run = runner(calm), turn = (all: string[]): (() => string) => { let n = 0; return () => all[n++ % all.length]; }; let on = true;
   const task = turn(['Tick off Lab record', 'Tick off Gym', 'Tick off Call Nani']), post = turn(['You felt Riya’s lab photo', 'You felt Kabir’s badminton score', 'You felt Ira’s new poster', 'You felt Dev’s chai rating']);
-  /* back online they go one by one, the oldest first */ const settle = (li: HTMLElement): void => { li.classList.remove('waiting'); $('small', li).textContent = 'Sent'; };
-  choice(glass, $('.switch', root), (i) => { const was = on; on = i === 0; if (on === was) return; if (!on) { isle.say('offline', 'You’re offline. It’ll send when you’re back.'); return; } const wait = $$('.waiting', root).reverse(); run(wait.map((li, k) => [k ? 250 : 500, () => settle(li)] as [number, () => void]).concat([[200, () => isle.say('news', wait.length ? `Back online. ${wait.length} sent.` : 'Back online.')]])); });
-  const add = (text: string): void => { const li = el('li', 'waiting'); li.append(el('i'), el('span', '', text), el('small', '', on ? 'Sending' : 'Waiting for signal')); list.prepend(li); while (list.children.length > 4) list.lastElementChild!.remove(); if (on) setTimeout(() => settle(li), calm ? 0 : 520); grown(); };
+  /* back online they go one by one, the oldest first */ const settle = (li: HTMLElement): void => { li.classList.remove('waiting'); $('small', li).textContent = 'Synced'; };
+  choice(glass, $('.switch', root), (i) => { const was = on; on = i === 0; if (on === was) return; if (!on) { isle.say('offline', 'Offline. Changes are queued.'); return; } const wait = $$('.waiting', root).reverse(); run(wait.map((li, k) => [k ? 250 : 500, () => settle(li)] as [number, () => void]).concat([[200, () => isle.say('news', wait.length ? `Back online. ${wait.length} synced.` : 'Back online.')]])); });
+  const add = (text: string): void => { const li = el('li', 'waiting'); li.append(el('i'), el('span', '', text), el('small', '', on ? 'Syncing' : 'Queued')); list.prepend(li); while (list.children.length > 4) list.lastElementChild!.remove(); if (on) setTimeout(() => settle(li), calm ? 0 : 520); grown(); };
   $('[data-tick]', root).addEventListener('click', () => add(task())); $('[data-react]', root).addEventListener('click', () => add(post())); add('Your new post');
 }
 /** One privacy switch, and what somebody else's phone gets because of it. Their side only changes once the choice has been to the server and back. */
@@ -20,14 +20,21 @@ function suggest({ glass, grown, calm }: Kit): void {
 
 /** The island on the phone and the one by my name say the same thing. */
 function island({ glass, isle, world }: Kit): void {
-  const back = (): void => isle.say('news', 'Back where it was.'), LINES = { news: ['news', 'Posted to your people.'], undo: ['undo', 'Moved to Anytime.', 'Undo'], sending: ['sending', 'Sending your photo…'], error: ['error', 'Couldn’t send. Your words are kept.', 'Try again'], offline: ['offline', 'You’re offline. It’ll send when you’re back.'] } as const;
+  const back = (): void => isle.say('news', 'Back where it was.'), LINES = { news: ['news', 'Posted to your people.'], undo: ['undo', 'Moved to Anytime.', 'Undo'], sending: ['sending', 'Sending your photo…'], error: ['error', 'Send failed. Draft kept.', 'Retry'], offline: ['offline', 'Offline. Changes are queued.'] } as const;
   const say = (k: keyof typeof LINES): void => { const [kind, text, act] = LINES[k] as readonly [typeof LINES[typeof k][0], string, string?]; isle.say(kind, text, act, act === 'Undo' ? back : act ? () => isle.say('news', 'Sent this time.') : undefined); world()?.tower.controls.tell({ kind, text, action: act }); };
   for (const b of $$('[data-isle] button')) { glass.add(b); b.addEventListener('click', () => { if (b.dataset.say === 'burst') for (const k of ['news', 'sending', 'undo', 'error'] as const) say(k); else { say(b.dataset.say as keyof typeof LINES); if (b.dataset.say === 'sending') setTimeout(() => say('news'), 1900); } }); }
 }
 
 /** Puts the building's own colours back, for when somebody scrolls on. */
 export let unpaint = (): void => {};
-function look({ glass, world, set }: Kit): void { let painted = false; const all = $$('[data-paint] button'); choice(glass, $('[data-paint]'), (i) => { painted = i === 1; world()?.tower.repaint(i ? 'app' : 'building'); }); choice(glass, $('[data-dark]'), (i) => { set.dark = i === 1; }); unpaint = () => { if (painted) all[0].click(); }; }
+function look({ glass, world, set }: Kit): void {
+  const all = $$('[data-paint] button'), dark = $$('[data-dark] button'), dots = $$('.swatches button'), press = (on: HTMLElement | null): void => { for (const d of dots) d.setAttribute('aria-pressed', String(d === on)); }; let painted = false;
+  /* the light behind the building changes with the paint, or the change is easy to miss */ const ROOMS: Record<string, string> = { Ember: '#ff9a66', Ink: '#19191f', Paper: '#f3f2ec', Lavender: '#c9bff0', Done: '#b4e6cd' };
+  const paints = choice(glass, $('[data-paint]'), (i) => { painted = i === 1; if (dots[1].getAttribute('aria-pressed') === 'true') dark[0].click(); press(null); set.room = i ? ROOMS.Lavender : null; world()?.tower.repaint(i ? 'app' : 'building'); }), nights = choice(glass, $('[data-dark]'), (i) => { set.dark = i === 1; });
+  const mark = (t: typeof paints, row: HTMLElement[], i: number): void => { t.go(i); row.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j))); };
+  for (const d of dots) d.addEventListener('click', () => { const name = d.textContent!, ink = name === 'Ink'; painted = true; press(d); mark(paints, all, 1); mark(nights, dark, Number(ink)); set.dark = ink; set.room = ROOMS[name]; world()?.tower.repaint(d.style.getPropertyValue('--c')); });
+  unpaint = () => { if (painted) all[0].click(); if (set.dark) dark[0].click(); };
+}
 
 // ---------------------------------------------------------------- V
 interface Job { t: string; m: number; at?: number; lunch?: boolean; low?: boolean; c: string }
@@ -41,7 +48,8 @@ function plan({ glass, isle, grown }: Kit): void {
   const root = $('[data-plan]'), bar = $('.daybar', root), clock = (m: number): string => `${Math.floor(m / 60) % 12 || 12}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''}`, jobs: Job[] = [{ t: 'Class', m: 60, at: 660, c: '#1d5a49' }, { t: 'Lunch', m: 45, at: 780, lunch: true, c: '#d8d2c4' }, { t: 'Chai', m: 45, at: 1080, c: '#ff5416' }, { t: 'Lab', m: 60, c: '#f3c04a' }, { t: 'Gym', m: 45, c: '#a6cfe6' }, { t: 'Shop', m: 45, low: true, c: '#f4b3b6' }, { t: 'Nani', m: 45, c: '#b2dcc6' }]; const A = 575, B = 19 * 60; let now = 585, light = false, planned = false; const items = new Map<string, HTMLElement>();
   for (const j of jobs) { const e = el('div', 'job'); e.style.setProperty('--c', j.c); if (['#1d5a49'].includes(j.c)) e.style.color = '#fff'; e.append(el('b', '', j.t), el('small')); bar.append(e); items.set(j.t, e); } const tick = el('i', 'now'); bar.append(tick);
   const draw = (): void => { const got = planned ? arrange(jobs.filter((j) => !(light && j.low)), now) : arrange(jobs.filter((j) => j.at !== undefined), now); let k = 0; for (const j of jobs) { const e = items.get(j.t)!, g = got.find((x) => x.t === j.t); e.classList.toggle('loose', !g); if (g) { e.style.left = `${(g.from - A) / (B - A) * 100}%`; e.style.width = `${j.m / (B - A) * 100}%`; $('small', e).textContent = clock(g.from); e.title = `${j.t}, ${clock(g.from)}`; } else { e.style.left = `${2 + k++ * 25}%`; e.style.width = '23%'; $('small', e).textContent = light && j.low && planned ? 'Tomorrow' : 'No time yet'; } } tick.style.left = `${(now - A) / (B - A) * 100}%`; grown(); };
-  for (const b of $$('[data-go]', root)) { glass.add(b); b.addEventListener('click', () => { const g = b.dataset.go; if (g === 'plan') { planned = true; light = false; now = 585; isle.say('undo', 'Day planned.', 'Undo', () => { planned = false; draw(); }); } else if (g === 'late') { if (!planned) planned = true; now = Math.min(now + 45, 870); isle.say('undo', 'Moved everything after now.', 'Undo', () => { now -= 45; draw(); }); } else { planned = true; light = true; isle.say('undo', 'Shopping can wait till tomorrow.', 'Undo', () => { light = false; draw(); }); } draw(); }); }
+  for (const b of $$('[data-go]', root)) { glass.add(b); b.addEventListener('click', () => { const g = b.dataset.go; if (g === 'plan') { planned = true; light = false; now = 585; isle.say('undo', 'Day planned.', 'Undo', () => { planned = false; draw(); }); } else if (g === 'late') { if (!planned) planned = true; now = Math.min(now + 45, 870); isle.say('undo', 'Day rescheduled.', 'Undo', () => { now -= 45; draw(); }); } else { planned = true; light = true; isle.say('undo', 'Shop is tomorrow now.', 'Undo', () => { light = false; draw(); }); } draw(); }); }
+  { const see = $('[data-prompt]', root), box = $('.prompt', root), show = (on: boolean): void => { box.hidden = !on; bar.classList.toggle('under', on); see.setAttribute('aria-pressed', String(on)); see.textContent = on ? 'See the plan' : 'See the prompt'; grown(); }; glass.add(see); see.addEventListener('click', () => show(box.hidden)); for (const b of $$('[data-go]', root)) b.addEventListener('click', () => show(false)); }
   draw();
 }
 
@@ -51,11 +59,17 @@ interface Post { who: string; text: string; c: string }
 export function rank(posts: Post[], size: number): Post[] {
   const left = [...posts], out: Post[] = []; while (out.length < size && left.length) { const last = out[out.length - 1]?.who, run = last ? [...out].reverse().findIndex((p) => p.who !== last) : 0, row = run < 0 ? out.length : run, had = (w: string): number => out.filter((p) => p.who === w).length, tier = (p: Post): number => (had(p.who) < 3 ? (last !== p.who || row < 2 ? 0 : 1) : last !== p.who || row < 2 ? 2 : 3); let best = 0; left.forEach((p, i) => { if (tier(p) < tier(left[best])) best = i; }); out.push(...left.splice(best, 1)); } return out;
 }
-function feed({ glass, calm, grown }: Kit): void {
+function feed({ glass, isle, calm, grown }: Kit): void {
   const root = $('[data-feed]'), list = $('.posts', root), K = { who: 'Kabir', c: '#a6cfe6' }, posts: Post[] = [{ ...K, text: 'game 6. we lost again' }, { ...K, text: 'game 5, knees are gone' }, { ...K, text: 'samosa break' }, { ...K, text: 'game 4!!' }, { ...K, text: 'game 3' }, { who: 'Riya', c: '#f4b3b6', text: 'page 41. marigolds' }, { ...K, text: 'badminton day' }, { who: 'Ira', c: '#f3c04a', text: 'finished the poster' }, { who: 'Dev', c: '#b2dcc6', text: 'chai rating: 7/10' }, { who: 'Riya', c: '#f4b3b6', text: 'lab is finally over' }];
-  const rows = new Map(posts.map((p) => { const li = el('li'); li.style.setProperty('--c', p.c); li.append(el('u', '', p.who[0]), el('b', '', p.who), el('span', '', p.text)); return [p, li] as const; }));
-  const draw = (mine: boolean): void => { const was = new Map([...rows.values()].map((e) => [e, e.isConnected ? e.getBoundingClientRect().top : null])); list.replaceChildren(...(mine ? rank(posts, 6) : posts.slice(0, 6)).map((p) => rows.get(p)!)); if (!calm) for (const e of list.children as Iterable<HTMLElement>) { const a = was.get(e), b = e.getBoundingClientRect().top; e.animate(a === null ? [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: 'none' }] : [{ translate: `0 ${a! - b}px` }, { translate: 'none' }], { duration: 460, easing: 'cubic-bezier(.23, 1, .32, 1)' }); } grown(); };
-  choice(glass, $('.switch', root), (i) => draw(i === 1)); draw(false);
+  const hidden = new Set<Post>(); let mine = false; const rows = new Map(posts.map((p) => { const li = el('li'), x = button('Hide', () => { hidden.add(p); draw(); isle.say('undo', 'Post hidden.', 'Undo', () => { hidden.delete(p); draw(); }); }); x.setAttribute('aria-label', `Hide ${p.who}’s post`); li.style.setProperty('--c', p.c); li.append(el('u', '', p.who[0]), el('b', '', p.who), el('span', '', p.text), el('small'), x); return [p, li] as const; }));
+  const draw = (): void => { const can = posts.filter((p) => !hidden.has(p)), seen = mine ? rank(can, 6) : can.slice(0, 6); seen.forEach((p, i) => { $('small', rows.get(p)!).textContent = mine && can.indexOf(p) > i ? 'Moved up' : ''; }); const was = new Map([...rows.values()].map((e) => [e, e.isConnected ? e.getBoundingClientRect().top : null])); list.replaceChildren(...seen.map((p) => rows.get(p)!)); if (!calm) for (const e of list.children as Iterable<HTMLElement>) { const a = was.get(e), b = e.getBoundingClientRect().top; e.animate(a === null ? [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: 'none' }] : [{ translate: `0 ${a! - b}px` }, { translate: 'none' }], { duration: 460, easing: 'cubic-bezier(.23, 1, .32, 1)' }); } grown(); };
+  choice(glass, $('.switch', root), (i) => { mine = i === 1; draw(); }); draw();
+}
+/** The same message, sent again and again. Every copy has the same key, so only the first one is saved. */
+function retry({ world, grown }: Kit): void {
+  const root = $('[data-retry]'), sent = $('.sent', root), says = $('[data-sends]', root), bub = $('.bub', root); let n = 0;
+  const add = (): void => { n++; const li = el('li'); li.append(el('span', '', `Try ${n}, key 7f3a`), el('small', n === 1 ? 'new' : '', n === 1 ? 'Saved' : 'Already saved')); sent.prepend(li); while (sent.children.length > 3) sent.lastElementChild!.remove(); says.textContent = `${n} request${n === 1 ? '' : 's'}, 1 message`; if (n > 1) { bub.classList.remove('safe'); void bub.offsetWidth; bub.classList.add('safe'); } grown(); };
+  add(); $('[data-again]', root).addEventListener('click', () => { add(); world()?.tower.repeat(); });
 }
 /** A friend's post goes into your day, and only one line goes back to them. Pressing it again takes it back. */
 function addToPlan({ isle, world, grown, calm }: Kit): void {
@@ -92,4 +106,4 @@ function days({ glass, world, grown }: Kit): void {
 export let remember = (): void => {};
 /** V says its line in the tower when the section arrives. */
 export let firstAgain = (): void => {};
-export function demos(k: Kit): void { offline(k); suggest(k); island(k); look(k); firstAgain = first(k, $('[data-first]')); plan(k); feed(k); addToPlan(k); pulls(k); extras(k); days(k); stale(k, $('[data-stale]')); }
+export function demos(k: Kit): void { offline(k); suggest(k); island(k); look(k); firstAgain = first(k, $('[data-first]')); plan(k); feed(k); retry(k); addToPlan(k); pulls(k); extras(k); days(k); stale(k, $('[data-stale]')); }

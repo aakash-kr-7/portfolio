@@ -8,7 +8,7 @@ next: settings
 about: I got liquid glass working on Android, put it on everything, and it looked cheap. It got better when I made it flat until you touch it.
 alt: The phone on the roof of the building, with its glass tab bar and buttons floating off the screen.
 ---
-I went a bit crazy on the liquid glass. It started with one tab bar. Then I wanted it everywhere, and getting it to work on Android was such a task to do.
+Apple’s liquid glass was the inspiration. I wanted the same reflections and the same colours stretching at the edges in my Flutter app, so I found a library that does it, liquid_glass_easy, and started building it in. It began with one tab bar. Then I wanted it everywhere, and getting it to work on Android was such a task to do.
 
 And after all that work, it just looked cheap.
 
@@ -36,7 +36,7 @@ It’s the same on this page. I moved the springs over from the app with the sam
 
 ## What isn’t mine {glass}
 
-The shader that bends the light is an open-source package called liquid_glass_easy, so I didn’t write that part. The springs, the controls and what happens on slower phones are mine.
+The shader that bends the light comes from liquid_glass_easy, which is open source, so I didn’t write that part. The springs, the controls and what happens on slower phones are mine.
 
 I also had to draw every control more than once. There’s the real glass, a painted version for phones that can’t keep up, and a plain one if you’ve turned motion off. They all have to be the same size and feel the same under your finger.
 
