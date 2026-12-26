@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How the database decides who sees what | Aakash Kumar</title>
+<meta name="description" content="823 rules live inside PostgreSQL, so one mistake in my API can’t show your messages to someone else. What that costs, and how I made it fast again.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="How the database decides who sees what">
+<meta property="og:description" content="823 rules live inside PostgreSQL, so one mistake in my API can’t show your messages to someone else. What that costs, and how I made it fast again.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/database.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/database">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/database">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 3, Database. A 2 minute read.</p>
+    <h1>How the database decides who sees what.</h1>
+    <figure class="still"><img src="../media/read/database.jpg" width="1200" height="630" alt="The database floor of the building, a wheel with a pin for every table."><figcaption><a href="../#data">See it in the building</a></figcaption></figure>
+<section data-scene="db">
+<p>Normally your app decides what people are allowed to see. You write a check in every place that reads something. It works until you forget one, and then somebody’s reading a message that isn’t theirs.</p>
+<p>I didn’t want to depend on never forgetting. So the rules are in the database itself. PostgreSQL calls it row-level security.</p>
+</section>
+<section data-scene="db">
+<h2>How it works</h2>
+<p>Every time my API asks for something, the database already knows who’s asking. Before it hands over a row, it checks if that person is allowed to see it. If my API forgets to ask nicely, the answer is just empty.</p>
+<p>There are 823 of these rules, and they’re on all 136 of the app’s tables.</p>
+</section>
+<section data-scene="db">
+<h2>The catch</h2>
+<p>It’s slow. The database now has to think about every single row, and a feed is a lot of rows.</p>
+<p>I found 14 checks that were being worked out from scratch every time, even though they were always the same. I made them remember how they’d done it. With 100 people on the app at once, 95% of requests now finish in 2.6 seconds on the small database, down from 3.2. On the next size up it’s 0.22.</p>
+<p>So I know what I need to do when more people come, and it’s about $15 a month.</p>
+</section>
+<section data-scene="feed">
+<h2>The hardest part is faces</h2>
+<p>Under a post you see who reacted. It sounds simple, but which faces you see depends on who you are. Maybe one of them blocked you. Maybe another one only shows up for close friends. So two people can look at the same post and see different names, and every face gets checked for every person.</p>
+<p>That’s why there’s no number there. A number would’ve been so much easier.</p>
+</section>
+<section data-scene="cloud">
+<h2>It isn’t the same on AWS</h2>
+<p>On my laptop the database lets me do anything. On AWS your main login has less power, and a few things that worked at home failed only there. Undo was one of them. So now I test with that weaker login at home too.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="security">How I keep people out of Asweare</a>, 2 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#data">Close</a></p></footer>
+  </article>
+</main>
+</body>
+</html>

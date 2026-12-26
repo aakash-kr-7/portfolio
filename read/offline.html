@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What the app does when your signal drops | Aakash Kumar</title>
+<meta name="description" content="Asweare keeps a saved copy to read and holds what you do until you’re back. Most of it came from fixing a limit I’d set too low myself.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="What the app does when your signal drops">
+<meta property="og:description" content="Asweare keeps a saved copy to read and holds what you do until you’re back. Most of it came from fixing a limit I’d set too low myself.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/offline.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/offline">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/offline">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 11, The app. A 2 minute read.</p>
+    <h1>What the app does when your signal drops.</h1>
+    <figure class="still"><img src="../media/read/offline.jpg" width="1200" height="630" alt="The phone on the roof of the building."><figcaption><a href="../#front-offline">See it in the building</a></figcaption></figure>
+<section data-scene="phone">
+<p>A lot of this started with a mistake of mine.</p>
+<p>Early on I put a rule on my server: one request a second for each person. It was a guardrail for quick testing. There was no need for anything bigger at that point, and I’d underestimated how many requests the app could actually handle.</p>
+<p>Then the app grew. When you open it, it wants your feed, your day, your messages and the photos on all of them, and my own server kept saying no.</p>
+</section>
+<section data-scene="phone">
+<h2>The waiting line</h2>
+<p>The app sent each request as soon as the last one came back, so most of them landed in the same second and got refused. Then they all tried again together, got refused together, and gave up. If you switched tabs quickly, Discover just didn’t load.</p>
+<p>So I made one line in the app that everything has to go through. What you tapped goes first, then what’s on your screen, and background stuff waits.</p>
+<p>Then I fixed the actual rule. Now you can do about ten quick reads in a row, and it fills back up at about five a second. Floods still get stopped. That’s called a token bucket.</p>
+<p>I kept the line, because it turned out to be good. When your signal is bad, what you tapped really should go before everything else.</p>
+</section>
+<section data-scene="phone">
+<h2>No signal at all</h2>
+<p>The app keeps a saved copy of what you last saw: your day, your people, your messages, the photos. It opens from that straight away and updates when it can.</p>
+<p>If you do something with no signal, it isn’t done yet, and the app doesn’t pretend it is. It tells you you’re offline, shows that it’s waiting, and sends it when you’re back. That goes for posts, messages, reactions and changes to your day.</p>
+<p>Each one has its own ID. So even if your phone has to send it a few times, my server only does it once.</p>
+<p>The saved copy is encrypted on your phone, it’s for one account, and it’s gone after 30 days. If you sign out it gets wiped. If you block somebody, they’re removed from it too, because otherwise you’d open the app in the metro and still see them.</p>
+</section>
+<section data-scene="door">
+<h2>Staying signed in</h2>
+<p>To stay signed in, your phone has a pass that works once. You use it and you get a new one. If the signal drops while the new one is on its way, your phone has used the old one and never got the new one.</p>
+<p>The lazy fix is to try the old one again. But that’s also what it looks like when somebody stole it, so the server has to refuse. So the app never does that. It asks you to sign in again and keeps all your drafts.</p>
+<p>It’s annoying when it happens, but I couldn’t find a safe way around it.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="one-message">What happens to one message</a>, 3 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#front-offline">Close</a></p></footer>
+  </article>
+</main>
+</body>
+</html>

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Why my first glass looked cheap | Aakash Kumar</title>
-<meta name="description" content="I put liquid glass on every control in the app, all the time, and it looked cheap. It got better when I made it flat until you touch it.">
+<meta name="description" content="I got liquid glass working on Android, put it on everything, and it looked cheap. It got better when I made it flat until you touch it.">
 <meta name="author" content="Aakash Kumar">
 <meta property="og:title" content="Why my first glass looked cheap">
-<meta property="og:description" content="I put liquid glass on every control in the app, all the time, and it looked cheap. It got better when I made it flat until you touch it.">
+<meta property="og:description" content="I got liquid glass working on Android, put it on everything, and it looked cheap. It got better when I made it flat until you touch it.">
 <meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/glass.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -17,9 +17,9 @@
 <link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/glass">
 <meta name="theme-color" content="#fbf8ef">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="../assets/glass-DshOauFe.js"></script>
-  <script type="module" crossorigin src="../assets/read-BaJosYks.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/read-CZ-4BHm2.css">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
 </head>
 <body class="reading">
 <a class="skip" href="#story">Skip to the story</a>
@@ -30,37 +30,33 @@
     <h1>Why my first glass looked cheap.</h1>
     <figure class="still"><img src="../media/read/glass.jpg" width="1200" height="630" alt="The phone on the roof of the building, with its glass tab bar and buttons floating off the screen."><figcaption><a href="../#front-glass">See it in the building</a></figcaption></figure>
 <section data-scene="phone">
-<p>I went a bit crazy on the liquid glass. It started with one tab bar. Then I wanted it on every bar, switch and button in the app, so I built the whole set.</p>
-<p>I put it on everything, all the time. And after all that work, it just looked cheap.</p>
+<p>I went a bit crazy on the liquid glass. It started with one tab bar. Then I wanted it everywhere, and getting it to work on Android was such a task to do.</p>
+<p>And after all that work, it just looked cheap.</p>
 </section>
 <section data-scene="glass">
-<h2>Everything was shiny</h2>
-<p>When one thing on a screen is glass, you look at it. When everything is, you don’t know where to look, and it starts to feel like a sticker.</p>
+<h2>I’d put it on everything</h2>
+<p>If one thing on the screen is glass, you look at it. If everything’s glass, you don’t know where to look.</p>
 <p>It was also expensive. A phone running at 60 frames a second gets about 16 milliseconds to draw each one, and I was spending that on bending light through buttons that weren’t even moving.</p>
+<p>It’s very easy to make this look cheap and quite difficult to make it look premium.</p>
 </section>
 <section data-scene="phone">
-<h2>Flat until you touch it</h2>
-<p>So now everything lies flat. A switch that’s on is just a flat mark.</p>
-<p>Put your finger on it and it lifts up into glass. Drag it and it stretches. Let go and it lands, and it’s flat again. You only see the glass when you’re the one doing something.</p>
+<h2>Now it’s flat until you touch it</h2>
+<p>A switch that’s on is just a flat mark. It only turns into glass when you put your finger on it. It stretches when you drag it and goes flat again when you let go.</p>
 <div class="demo springs" data-springs><div><p>Before: glass all the time</p><div class="switch fake" role="group" aria-label="The first version"><button type="button" aria-pressed="true">Planner</button><button type="button" aria-pressed="false">People</button><button type="button" aria-pressed="false">Letters</button></div></div><div><p>Now: flat until you touch it</p><div class="switch real-one" role="group" aria-label="The version that shipped"><button type="button" aria-pressed="true">Planner</button><button type="button" aria-pressed="false">People</button><button type="button" aria-pressed="false">Letters</button></div></div><p class="nudge">Drag both of them.</p></div>
 </section>
 <section data-scene="island">
-<h2>The stretch is two springs</h2>
-<p>The part I like most is how it moves. Every thumb has two edges, and each edge is on its own spring.</p>
-<p>The one in front takes 0.27 seconds for a swing. The one behind takes 0.43. So the front runs ahead, the back is late, and in between it’s long. Then the back catches up. Nobody drew that stretch. It’s just what happens when two springs disagree.</p>
-<p>It’s the same thing on this page. I moved the springs over from the app, number for number.</p>
+<h2>How the stretch works</h2>
+<p>This is the part I like most. Everything you drag has two edges, and each edge is on its own spring. The front one takes 0.27 seconds for a swing and the back one takes 0.43.</p>
+<p>So the front runs ahead, the back is late, and in between it’s long. I didn’t animate the stretch at all. It just comes out of the two springs moving at different speeds.</p>
+<p>It’s the same on this page. I moved the springs over from the app with the same numbers.</p>
 </section>
 <section data-scene="glass">
 <h2>What isn’t mine</h2>
-<p>The shader that bends the light is an open-source package called liquid_glass_easy. I didn’t write that, and I’m not going to pretend I did. The springs, the controls and what happens on slower phones are mine.</p>
+<p>The shader that bends the light is an open-source package called liquid_glass_easy, so I didn’t write that part. The springs, the controls and what happens on slower phones are mine.</p>
+<p>I also had to draw every control more than once. There’s the real glass, a painted version for phones that can’t keep up, and a plain one if you’ve turned motion off. They all have to be the same size and feel the same under your finger.</p>
+<p>I’ve run it on a few different Androids, and the oldest is a Redmi that’s about six years old. It’s smooth on all of them.</p>
 </section>
-<section data-scene="phone">
-<h2>What it cost me</h2>
-<p>I had to draw every control more than once. There’s real glass, a painted version for phones that can’t keep up, and a plain one if you’ve turned motion off. They all have to be the same size and feel the same under a finger.</p>
-<p>And there’s something I still owe you: a frame-rate recording from a real phone. I built it to run at 60, but until I’ve recorded that, it’s a target and not a result.</p>
-<p>In the end I didn’t make the glass better by adding anything. I made it better by hiding it most of the time.</p>
-</section>
-    <footer class="onward"><p>Next: <a href="quiet">How V knows when to stay quiet</a>, 3 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p></footer>
+    <footer class="onward"><p>Next: <a href="settings">How I made a switch do what it says</a>, 2 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#front-glass">Close</a></p></footer>
   </article>
 </main>
 </body>

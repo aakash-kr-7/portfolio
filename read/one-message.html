@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>What happens to one message | Aakash Kumar</title>
-<meta name="description" content="You text Riya “Chai at 6?”. Everything that happens between your phone and hers, one floor at a time.">
+<meta name="description" content="You text Riya “Chai at 6?”. This is everything that happens between your phone and hers, one floor at a time.">
 <meta name="author" content="Aakash Kumar">
 <meta property="og:title" content="What happens to one message">
-<meta property="og:description" content="You text Riya “Chai at 6?”. Everything that happens between your phone and hers, one floor at a time.">
+<meta property="og:description" content="You text Riya “Chai at 6?”. This is everything that happens between your phone and hers, one floor at a time.">
 <meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/one-message.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -17,9 +17,9 @@
 <link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/one-message">
 <meta name="theme-color" content="#fbf8ef">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="../assets/glass-DshOauFe.js"></script>
-  <script type="module" crossorigin src="../assets/read-BaJosYks.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/read-CZ-4BHm2.css">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
 </head>
 <body class="reading">
 <a class="skip" href="#story">Skip to the story</a>
@@ -40,7 +40,7 @@
 <section data-scene="m-door">
 <h2>Are you still signed in?</h2>
 <p>At the server, the first question is who you are. Your phone shows a token, a kind of pass. I check that it’s real and hasn’t expired.</p>
-<p>Then I ask one more thing: is this sign-in still alive? A pass stays valid until it runs out, even if you signed out because you lost your phone. So I look it up every time.</p>
+<p>Then I check if that sign-in is still alive. A pass stays valid until it runs out, even if you’ve signed out since, so I look it up every time.</p>
 </section>
 <section data-scene="m-api">
 <h2>Have I seen this one?</h2>
@@ -49,8 +49,8 @@
 </section>
 <section data-scene="m-seal">
 <h2>Locked with its own key</h2>
-<p>Before it’s stored, the text gets encrypted. Every message has its own key, tied to the exact row it lives in. If somebody walks off with a copy of the database, they’ve got gibberish.</p>
-<p>My server can still open it, so this isn’t end-to-end encryption. I’d rather say that than let you assume it.</p>
+<p>Before it’s stored, the text gets encrypted with AES-256-GCM. Every message has its own key, tied to the exact row it lives in. If somebody walks off with a copy of the database, they’ve got gibberish.</p>
+<p>My server can still open it, so this isn’t end-to-end encryption.</p>
 </section>
 <section data-scene="m-db">
 <h2>The database checks too</h2>
@@ -58,22 +58,22 @@
 </section>
 <section data-scene="m-bell">
 <h2>The bell</h2>
-<p>Now the message is saved and Riya needs to know. The database rings a bell, and every open app that cares hears it.</p>
-<p>The bell only says “something changed”. It never carries the message. And if one phone is on bad signal and can’t keep up, I hang up on that one, so it doesn’t slow down everybody else. It reconnects and catches up by itself.</p>
+<p>Now the message is saved and Riya needs to know. The database rings a bell (<code>LISTEN/NOTIFY</code> in PostgreSQL), and every open app that cares hears it.</p>
+<p>The bell only says something changed. It never carries the message. If one phone is on bad signal and more than 64 KiB is waiting for it, I drop that one so it doesn’t slow down everybody else. It reconnects and catches up by itself.</p>
 </section>
 <section data-scene="m-push">
 <h2>The empty push</h2>
-<p>If Riya’s app is closed, a notification has to wake her phone. Those go through Google and sit on a lock screen, so mine has nothing in it. It just says there’s something new.</p>
+<p>If Riya’s app is closed, a notification has to wake her phone. Those go through Google and sit on a lock screen, so mine only says there’s something new.</p>
 <p>Her phone wakes up, asks my server for the rest, and I check again if she’s allowed to see it. If she blocked you a second ago, she gets nothing.</p>
 <div class="demo" data-push><ol class="hops"><li>It’s 5:30</li><li>Empty push</li><li>Phone asks</li><li>You see it</li></ol><div class="notice" hidden><b>Leave for chai</b><p>It’s time.</p><div class="row"><button type="button" data-do="done">Done</button><button type="button" data-do="snooze">In 10 minutes</button><button type="button" data-do="later">In an hour</button></div></div><button type="button" class="pill" data-buzz>Make it 5:30</button></div>
 </section>
 <section data-scene="m-done">
-<h2>What it costs</h2>
-<p>A lot of small trips. An extra lookup at the door, an extra trip to fetch the words, a receipt to store for every send. I could save all of that by trusting things a bit more.</p>
-<p>I tested the live part with 150 people at once for an hour, on my own machine. 147,909 requests, and 99.96% of them worked. So the extra trips are fine at that size. I don’t know yet what they’re like at a hundred times that, because I haven’t been there.</p>
+<h2>Is it fast enough?</h2>
+<p>That’s a lot of small trips. There’s an extra lookup at the door, an extra trip to fetch the words, and a record to store for every send. I could skip all of that by trusting things a bit more.</p>
+<p>I tested it with 150 people at once for an hour, on my own machine. 147,909 requests, and 99.96% of them worked. 95% of messages arrived within 2.1 seconds. That’s fine for where the app is now.</p>
 <p>And after all that, it says “Chai at 6?”.</p>
 </section>
-    <footer class="onward"><p>Next: <a href="missed">The bug 3,137 tests missed</a>, 2 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p></footer>
+    <footer class="onward"><p>Next: <a href="database">How the database decides who sees what</a>, 2 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#api">Close</a></p></footer>
   </article>
 </main>
 </body>

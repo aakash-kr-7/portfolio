@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How I made a switch do what it says | Aakash Kumar</title>
+<meta name="description" content="There are 23 things you can change in Asweare, and off means off. What it takes to make a simple switch do what it says.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="How I made a switch do what it says">
+<meta property="og:description" content="There are 23 things you can change in Asweare, and off means off. What it takes to make a simple switch do what it says.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/settings.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/settings">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/settings">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
+  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 11, The app. A 2 minute read.</p>
+    <h1>How I made a switch do what it says.</h1>
+    <figure class="still"><img src="../media/read/settings.jpg" width="1200" height="630" alt="The phone on the roof of the building."><figcaption><a href="../#front-settings">See it in the building</a></figcaption></figure>
+<section data-scene="phone">
+<p>A switch looks like the easiest thing you can build. It’s on or it’s off.</p>
+<p>You can make one in ten minutes that hides something in the app. The problem is that the server doesn’t know about it, so it keeps doing the thing you turned off. You just can’t see it.</p>
+<p>I wanted people to have actual control, so I had to do it the long way. There are 23 things you can change right now.</p>
+</section>
+<section data-scene="phone">
+<h2>One switch, followed all the way</h2>
+<p>Take the one that suggests you to new people. You turn it off, and now you shouldn’t show up anywhere as a suggestion.</p>
+<p>So the check isn’t in the app at all. It’s in the database, in the place where suggestions get picked. And it looks at both people. If you’ve turned it off, or the other person has, neither of you sees the other.</p>
+<p>That’s how most of the private ones work. My server looks at your choice at the moment it’s about to send something or show something. It means one switch can get checked in a lot of different places, and if I miss one of them it doesn’t do what it says.</p>
+</section>
+<section data-scene="v">
+<h2>Off also means forget it</h2>
+<p>V learns what time you usually open the app, so its first message comes at a good time. There’s a switch for that.</p>
+<p>If I only stopped using those times when you turn it off, I’d still have them. So turning it off deletes them.</p>
+<p>And you can turn V’s AI off completely. The planner keeps working without it, and a reminder you set still rings.</p>
+</section>
+<section data-scene="phone">
+<h2>When people flip it fast</h2>
+<p>If you flipped a switch quickly, on, off, on, the server would say wait a moment. A quarter of a second, that’s all.</p>
+<p>The app didn’t know what to do with that. It couldn’t tell if your choice had been saved, so it showed a message saying so, the message never went away, and it never asked the server again.</p>
+<p>Now the flips wait their turn and only your last one gets sent. If the app isn’t sure something was saved, it keeps checking until it knows, even if you’ve already left Settings.</p>
+<p>Every save also says which version of your settings it’s changing. If you’ve got two phones and both change something, the older one gets told to look again.</p>
+<p>23 is a lot, so I had to put a search in there.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="offline">What the app does when your signal drops</a>, 2 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p><p><a class="pill glass" href="../#front-settings">Close</a></p></footer>
+  </article>
+</main>
+</body>
+</html>
