@@ -22,7 +22,7 @@ export function play(root: HTMLElement, calm: boolean): { poke: () => void; shak
     if (wake() || held || mood === 'dizzy' || mood === 'sat') return; taps = t - lastTap < 1.5 ? taps + 1 : 1; lastTap = t;
     if (taps === 1) { vy = -320; ink(0.9); tell('One tap: a little hop.'); } else if (taps === 2) { lean.v += 9; squash.v += 3; ink(1); tell('Two: it’s ticklish.'); } else if (taps === 3) { vy = -620; ink(1.25); say('Wheee!'); tell('Three: a proper leap.'); } else { mood = 'dizzy'; until = t + 2.5; taps = 0; say('Okay, okay.'); tell('Four or more and it gets dizzy. Then it shakes it off and the count starts again.'); }
   };
-  const shake = (): void => { if (wake() || mood === 'sat') return; held = false; mood = 'sat'; until = t + 2.9; lean.v += 16; if (y > -2) vy = -190; tell('Shaken: it wobbles, sits down and gets back up. In the app it won’t say a word about it.'); };
+  const shake = (): void => { if (wake() || mood === 'sat') return; held = false; mood = 'sat'; until = t + 2.9; lean.v += 16; if (y > -2) vy = -190; tell('Shake it and it wobbles, sits down and gets back up.'); };
   // --- hands
   const at = (e: PointerEvent): { x: number; y: number } => { const m = svg.getScreenCTM(); if (!m) return { x: 0, y: 0 }; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return { x: p.x, y: p.y }; };
   let down = { x: 0, y: 0, t: 0 }, moved = false;

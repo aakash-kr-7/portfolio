@@ -1,6 +1,6 @@
 /**
  * His name, as big as the screen lets it be. The letters come up one after another, then each one empties from the top and
- * turns into a window onto the film playing behind. Last, the page falls through the full stop. It's drawn from the letters'
+ * turns into a window onto the first view behind it. Last, the page falls through the full stop. It's drawn from the letters'
  * own outlines (Hubot Sans at its blackest and narrowest), so it never waits for a font and stays sharp however far in it goes.
  */
 /** the site's one orange, --hot in main.css */ const HOT = '#ff5416';
@@ -21,13 +21,13 @@ const LETTERS = ['AAKASH', 'KUMAR'].flatMap((word, row) => { let x = 0; return [
 export const LANDED = LETTERS.length * STEP + RISE + 340;
 
 export class Name {
-  private g: CanvasRenderingContext2D; private w = 0; private h = 0; private low = 0;
+  private g: CanvasRenderingContext2D; private w = 0; private h = 0; private low = 0; /** where the name ends, down the screen: the line goes under it */ foot = 0;
   constructor(readonly canvas: HTMLCanvasElement) { this.g = canvas.getContext('2d')!; }
   /** One frame. `t` is since the start and `open` since the windows began to open, or null before that. True once we're through. */
   draw(t: number, open: number | null): boolean {
     const { canvas: c, g } = this, dpr = Math.min(devicePixelRatio || 1, 2), W = c.clientWidth; if (this.w !== W || this.h !== innerHeight) { this.w = W; this.h = innerHeight; /* a phone's address bar can slide away, so the orange goes on under it */ this.low = Math.max(innerHeight, c.clientHeight); c.width = Math.round(W * dpr); c.height = Math.round(this.low * dpr); }
-    const { w, h, low } = this, s = Math.min(w * 0.955 / WIDE, h * 0.93 / (CAP * 2 + GAP)), /* on a phone the letters stretch upwards */ up = w < h ? Math.min(1.9, h * 0.6 / ((CAP * 2 + GAP) * s)) : 1, x0 = (w - WIDE * s) / 2, y0 = (h - (CAP * 2 + GAP) * s * up) / 2, rowY = (row: number): number => y0 + row * (CAP + GAP) * s * up;
-    const r = R * s, dx = x0 + (2686 + 30 + R) * s, dy = rowY(1) + CAP * s * up - r, fall = open === null ? 0 : clamp((open - LOOK) / FALL), far = Math.hypot(Math.max(dx, w - dx), Math.max(dy, low - dy)) / r * 1.08, zoom = (1 + 0.04 * clamp((open ?? 0) / LOOK)) * Math.exp(Math.log(far) * fall ** 1.7);
+    const { w, h, low } = this, s = Math.min(w * 0.955 / WIDE, h * 0.8 / (CAP * 2 + GAP)), /* on a phone the letters stretch upwards */ up = w < h ? Math.min(1.9, h * 0.6 / ((CAP * 2 + GAP) * s)) : 1, x0 = (w - WIDE * s) / 2, y0 = (h * 0.94 - (CAP * 2 + GAP) * s * up) / 2, rowY = (row: number): number => y0 + row * (CAP + GAP) * s * up;
+    this.foot = y0 + (CAP * 2 + GAP) * s * up; const r = R * s, dx = x0 + (2686 + 30 + R) * s, dy = rowY(1) + CAP * s * up - r, fall = open === null ? 0 : clamp((open - LOOK) / FALL), far = Math.hypot(Math.max(dx, w - dx), Math.max(dy, low - dy)) / r * 1.08, zoom = (1 + 0.04 * clamp((open ?? 0) / LOOK)) * Math.exp(Math.log(far) * fall ** 1.7);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, low); g.fillStyle = HOT; g.fillRect(0, 0, w, low); if (fall >= 1) return true; g.translate(dx, dy); g.scale(zoom, zoom); g.translate(-dx, -dy);
     LETTERS.forEach((l, i) => {
       const a = clamp((t - i * STEP) / RISE); if (a <= 0) return; const y = rowY(l.row), e = 1 - 2 ** (-10 * a) * (1 - a), gone = open === null ? 0 : clamp((open - i * 34) / 300);

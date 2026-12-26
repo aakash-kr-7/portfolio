@@ -1,51 +1,45 @@
 ---
-no: 9
-title: I built it big, then took it apart
+no: 15
+title: How I put it on AWS and cut the bill
 where: Floor 1, AWS
 floor: cloud
 back: aws
 next: meno-twice
-about: I designed my AWS setup for 10,000 users, ran it for nine days, saw the estimate, and cut it from about $158 a month to about $40.
+about: My first real deploy on AWS, what broke on the way, and how I got it from about $158 a month to about $40.
 alt: The bottom floor of the building, a server cabinet with its drawer open and one server inside.
 ---
-I’d never deployed anything like this before. So I learned AWS and built it properly, designed for 10,000 users.
+I’d never deployed anything like this before. I wanted to learn AWS properly, so I built it the way you’re supposed to for a big app. Then I saw what it would cost.
 
-Then I looked at what it would cost. About $158 a month. The pilot was planned for about 50 people.
+## The big version {big}
 
-## What “properly” meant {big}
+It had two copies of the API on Fargate, a load balancer to split people between them, and two small servers so everything inside could reach the internet without being on it.
 
-There was a load balancer in front, which shares visitors out between servers. There were network gateways, so the servers could reach the internet without being on it. There were extra copies of things, so one could fail and another would carry on.
+It didn’t go up in one go. For those two small servers I’d picked a type called `t4g.micro`, and that part of Mumbai was out of them for hours. AWS can just run out of a type of computer. So now the code has a second and a third choice.
 
-All of that is what you’re supposed to do. I still think it’s a good design. It just wasn’t for the app I had.
+Then the database changes stopped halfway. On my laptop I’m the superuser, so I can do anything. On RDS the main login isn’t a superuser, and it can’t touch things owned by a role it made itself. So it borrows that role, does the one change, and gives it back.
 
-## Nine days {big}
+## The bill {small}
 
-I ran the big version for nine days. It worked. Nothing was wrong with it except the size.
-
-But a load balancer that shares visitors between servers is a strange thing to pay for when one server is nearly asleep.
-
-## Taking it apart {small}
-
-For every line on that bill the question was the same. What happens to 50 people if this isn’t here?
+The estimate for all of that was about $158 a month. The pilot was planned for about 50 people.
 
 [[bill]]
 
-The load balancer went. The gateways went. The extra copies went. The app moved to one ARM server, which is cheaper for the same work.
+So I went through it and asked what happens to 50 people if this isn’t here. For the load balancer and the two small servers, nothing happens to them.
 
-The database is the one thing I didn’t move onto that server to save more. It stayed on RDS, where backups are looked after. If a server dies, I can make a new one. If the data’s gone, it’s gone.
+I moved everything onto one ARM server. A program called Caddy sits in front of it and handles the certificate, and if the API restarts it holds your request for up to 30 seconds. The database is the one thing I didn’t put on there to save more, because AWS looks after it for me and I can’t get lost data back.
 
-These are estimates from the Mumbai price list, before credits and tax, and the $40 isn’t from a real bill yet.
+It now costs me about $1.3 to $1.5 a day for everything, so about $40 a month.
 
-<!-- Aakash: the real bill, to replace the estimate. -->
+## What I gave up {small}
 
-## What it cost me {small}
+If that one server dies, the app is down until a new one is up. I’m okay with that for now. I wouldn’t be for thousands of people.
 
-One server means one thing that can go down. If the API restarts, the proxy in front holds your request for up to 30 seconds, so you probably won’t notice. If the whole machine goes, the app goes with it until a new one is up.
+The big version is still there in the code, so I can go back to it. And I can practise the whole setup in Docker on my laptop, firewall and everything, before I touch AWS.
 
-I decided that’s okay for a pilot, and it wouldn’t be for 10,000 people.
+## Backups, and people who left {cloud}
 
-## I didn’t throw the big one away {big}
+A locked copy of the database leaves AWS every night. The tricky part is what happens after you restore one. If somebody deleted their account last week and I bring back a copy from before that, they’re in there again.
 
-Everything is written as code, in TypeScript. Both versions are in Git. If people show up, I can deploy the big one again without having to remember how I did it.
+So I also keep a list of deletions, and after a restore my code runs all of them again. I tried it for real. I deleted an account, restored it from a backup, and deleted it again.
 
-That’s the part I’d tell someone starting out. I don’t regret building it big, because that’s how I learned what each piece is for. I’d just check the price before switching it on, not after.
+I don’t regret building it big, because that’s how I learned what each piece is for. I’d just check the price first next time.

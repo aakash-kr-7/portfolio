@@ -29,7 +29,7 @@ const DAY: Array<[string, string, string, string[], string]> = [
   ['3:30', 'Lab record', 'Any luck with Lab record?', ['Done', 'Later'], 'You added it this morning, gave it no time, and it’s still open.'],
   ['6', 'Reply to Dev', 'Two-minute one: done?', ['Done', 'Not yet'], 'Something small enough to finish right now.'],
   ['8', 'Gym', 'Still on today’s list. Did it happen?', ['Done', 'Not yet'], 'The evening look at what’s left.'],
-  ['9:15', 'Today, in short', '2 done today: Class and Lab record. Still open: Gym. Move it to tomorrow?', ['Tomorrow'], 'Last one for the day. No streaks, no guilt trip.'],
+  ['9:15', 'Today, in short', '2 done today: Class and Lab record. Still open: Gym. Move it to tomorrow?', ['Tomorrow'], 'Last one for the day. It doesn’t count streaks.'],
 ];
 /** Gives back a way to have V say its line again, for when the section arrives. */
 export function first({ glass, world, grown }: Kit, root: HTMLElement): () => void {
@@ -79,9 +79,9 @@ export function discover(all: Person[], into: string[], no: string[]): Person[] 
 function shuffle(list: HTMLElement, rows: HTMLElement[], calm: boolean): void { const was = new Map([...list.children].map((e) => [e, e.getBoundingClientRect().top])); list.replaceChildren(...rows); if (calm) return; for (const e of rows) { const a = was.get(e), b = e.getBoundingClientRect().top; e.animate(a === undefined ? [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: 'none' }] : [{ translate: `0 ${a - b}px` }, { translate: 'none' }], { duration: 480, easing: 'cubic-bezier(.23, 1, .32, 1)' }); } }
 export function find({ glass, calm, isle, grown }: Kit, root: HTMLElement): void {
   const chips = $('.chips', root), list = $('.found', root), into = new Set(['badminton']), no = new Set<string>();
-  const ALL: Person[] = [{ who: 'Meher', c: '#a6cfe6', into: 'film cameras', days: 3 }, { who: 'Arjun', c: '#f3c04a', into: 'badminton', days: 5 }, { who: 'Zoya', c: '#f4b3b6', into: 'cooking', club: 'Sunday Run Club', days: 2 }, { who: 'Dev', c: '#b2dcc6', into: 'film cameras', club: 'Hostel Kitchen', days: 6 }, { who: 'Kabir', c: '#f0cba8', into: 'badminton', known: true, days: 1 }];
+  const ALL: Person[] = [{ who: 'Meher', c: '#a6cfe6', into: 'film cameras', days: 3 }, { who: 'Arjun', c: '#f3c04a', into: 'badminton', days: 5 }, { who: 'Zoya', c: '#f4b3b6', into: 'cooking', club: 'running', days: 2 }, { who: 'Dev', c: '#b2dcc6', into: 'film cameras', club: 'cooking', days: 6 }, { who: 'Kabir', c: '#f0cba8', into: 'badminton', known: true, days: 1 }];
   const rows = new Map(ALL.map((p) => { const li = el('li'), x = button('Not interested', () => { if (no.has(p.into)) { no.delete(p.into); } else { no.add(p.into); isle.say('news', `Less ${p.into} for 7 days.`); } draw(); }); li.style.setProperty('--c', p.c); li.append(el('u', '', p.who[0]), el('b', '', p.who), el('span'), x); return [p, li] as const; }));
-  const draw = (): void => { const order = discover(ALL, [...into], [...no]); for (const p of ALL) { const li = rows.get(p)!, off = no.has(p.into), hit = into.has(p.into); $('span', li).textContent = p.known ? 'You already follow each other' : off ? `Less ${p.into} for a week` : hit ? `Also into ${p.into}` : p.club ? `You’re both in ${p.club}` : 'New here'; li.dataset.why = p.known || off ? 'last' : hit ? 'first' : p.club ? 'second' : ''; const b = $('button', li); b.hidden = !!p.known; b.textContent = off ? 'Undo' : 'Not interested'; } shuffle(list, order.map((p) => rows.get(p)!), calm); grown(); };
+  const draw = (): void => { const order = discover(ALL, [...into], [...no]); for (const p of ALL) { const li = rows.get(p)!, off = no.has(p.into), hit = into.has(p.into); $('span', li).textContent = p.known ? 'You already follow each other' : off ? `Less ${p.into} for a week` : hit ? `Also into ${p.into}` : p.club ? `You’re both into ${p.club}` : 'New here'; li.dataset.why = p.known || off ? 'last' : hit ? 'first' : p.club ? 'second' : ''; const b = $('button', li); b.hidden = !!p.known; b.textContent = off ? 'Undo' : 'Not interested'; } shuffle(list, order.map((p) => rows.get(p)!), calm); grown(); };
   for (const t of ['badminton', 'film cameras', 'cooking']) { const b = button(t[0].toUpperCase() + t.slice(1), () => { if (into.has(t)) into.delete(t); else { into.add(t); no.delete(t); } b.setAttribute('aria-pressed', String(into.has(t))); draw(); }); b.setAttribute('aria-pressed', String(into.has(t))); chips.append(b); glass.add(b); } draw();
 }
 
@@ -95,27 +95,6 @@ export function stale({ glass, world, grown }: Kit, root: HTMLElement): void {
 
 
 // ---------------------------------------------------------------- only in the stories
-/** The 18 reminders, before and after the fix. In the building the two balls run as well. */
-function boards({ glass, calm, world }: Kit, root: HTMLElement): void {
-  const all = $$('.dots li', root), go = $('button', root), run = runner(calm), good = all.map((d) => d.classList.contains('ok')); glass.add(go);
-  go.addEventListener('click', () => {
-    all.forEach((d) => { d.className = 'wait'; }); const w = world(); if (w?.tower.stage.fork) w.tower.fork.send(['a', 'b']);
-    run(Array.from({ length: 18 }, (_, i) => [70, () => { for (const k of [i, i + 18]) all[k].className = good[k] ? 'ok' : ''; }] as [number, () => void]));
-  });
-}
-/** What the API holds in memory while photos from nobody come in. */
-function flood({ glass, calm }: Kit, root: HTMLElement): void {
-  const go = $('button', root), tanks = $$('.tank', root); let raf = 0; glass.add(go);
-  go.addEventListener('click', () => {
-    cancelAnimationFrame(raf); const t0 = performance.now();
-    const f = (t: number): void => {
-      const k = calm ? 1 : Math.min(1, Math.max(0, (t - t0) / 1700));
-      for (const e of tanks) { $('i', e).style.width = `${Number(e.dataset.to) * k}%`; $('span', e).textContent = k === 1 ? e.dataset.end! : `${Math.round(Number(e.dataset.n) * k)} photos`; }
-      if (k < 1) raf = requestAnimationFrame(f);
-    };
-    raf = requestAnimationFrame(f);
-  });
-}
 /** Puts back what was deleted, one thing at a time. */
 function undo({ glass, calm }: Kit, root: HTMLElement): void {
   const says = $('.verdict', root), list = $('ol', root), rows = $$('li', list); let back: string[] = [];
@@ -137,7 +116,7 @@ function springs({ glass }: Kit, root: HTMLElement): void {
   choice(glass, $('.real-one', root), () => {});
 }
 
-const PARTS: Record<string, (k: Kit, root: HTMLElement) => unknown> = { first, push, memory, rules, discover: find, stale, boards, flood, undo, springs };
+const PARTS: Record<string, (k: Kit, root: HTMLElement) => unknown> = { first, push, memory, rules, discover: find, stale, undo, springs };
 /** Brings every demo inside a story to life. What the island would have said is written under the demo, because the island isn't there. */
 export function mount(kit: Kit, scope: HTMLElement): void {
   for (const [name, start] of Object.entries(PARTS)) for (const root of $$(`[data-${name}]`, scope)) {

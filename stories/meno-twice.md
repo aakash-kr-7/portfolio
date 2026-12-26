@@ -1,59 +1,59 @@
 ---
-no: 10
-title: I built MENO twice
+no: 16
+title: Why I built my own memory for AI agents
 where: Next door, MENO
 floor: m2
 back: meno-team
-next: glass
-about: The first version had vector search, a knowledge graph and memories that faded with age. The second is a folder of text files, and it’s better.
+next: v-tools
+about: My coding agents forgot what we’d decided, and keeping notes for them by hand cost me time and tokens. So I built MENO, and it’s open source.
 alt: MENO’s building, with Claude, ChatGPT and Antigravity on the top floor.
 ---
-Claude did most of the coding on Asweare with me. ChatGPT measured things and gave me second opinions, and I used Antigravity too. None of them knew what I’d told the others.
+I built Asweare to learn technologies, and I learned the ones I wanted to learn. I did it with coding agents: mostly Claude Code, with ChatGPT and Antigravity next to it.
 
-So every new chat started from zero, and I kept explaining the same decision. MENO is the memory I built so I could stop doing that.
+So I also had to learn how to work with them. I wrote my own skills for the things I kept repeating, like checking a database change or going through everything before a release. I wrote hooks that stop an agent from touching files it shouldn’t. That part worked.
 
-I’ve built it twice.
+Memory didn’t.
 
-## The impressive one {meno-notes}
+## What it was like without it {meno-team}
 
-The first version had everything. Notes went into Postgres and got turned into vectors, so you could search by meaning. There was a knowledge graph that linked them together. There was a cache, and a server to run it all.
+You decide something in one chat, and the next chat has no idea. So I kept a big pile of notes for them, and I maintained it myself.
 
-And it had a memory that faded. A decision lost half its weight every 180 days, a bug report every 30, a bit like people forget.
+It got out of hand. At one point there were 542 records and about 260,000 words, and every agent was supposed to go through the parts that mattered before it did anything. That’s a lot of tokens before a single line of code gets written.
 
-It sounds great when you explain it. It was a lot to install for something that’s meant to save you time, and most of what broke in it broke because of all those parts.
+And I kept changing my mind, because that’s how you build something. The old decision was still in there, in the same confident voice as the new one, and the agent couldn’t tell which one I still meant. I had to remember it all myself. In the end I deleted 531 of those records.
 
-<!-- Aakash: the moment you decided to throw it out? -->
+## The first MENO {meno-notes}
 
-## Old isn’t wrong {meno-team}
+I already had something for this. MENO began as an open source project, when I was playing around with MCP, memory graphs and knowledge graphs. It was a pretty common problem and I wanted to see if I could solve it.
 
-The fading sounds clever. It was the wrong idea.
+It had everything. Your notes went into Postgres and got turned into vectors, so you could search by meaning. A graph linked them together. Redis kept the recent ones. There were nine tools and a server to run it all.
 
-A two-year-old decision can still be holding up the whole project. Something you decided yesterday might already be reversed. Age tells you nothing about which one that is.
+I think the idea was quite good. It was also a lot to install for something that’s meant to save you time.
 
-What you really want to know is if it’s still true. And for code, there’s a cheap way to check.
+## The one I use now {meno-stale}
 
-## Notes that quote the code {meno-stale}
+I kept building on it and using it, and it ended up as something much smaller.
 
-Now a memory is a small text file in your repo. It says what you decided and why, and it quotes the lines of code it’s about.
-
-When an agent reads it, MENO looks for those lines. Still there? Then here’s your answer. Gone? You still get the note, marked “check first”.
+A memory is a text file in your repo. It says what you decided and why, and it quotes the lines of code it’s about. When an agent asks, MENO opens the code and looks for those lines. If they’re still there, it gets the answer. If they’ve changed, it still gets the note, but it’s marked “check first”.
 
 [[stale]]
 
-No database, no account. You can open it, edit it, and review it in a pull request like everything else. And if you go back to an old branch, you get the decisions that were true on that branch, for free.
+There’s no database and no account. It’s in Git with everything else, so you can review it in a pull request, and an old branch has the decisions that were true on that branch.
 
-## Did it get worse at finding things? {meno-notes}
+## Not wasting tokens {meno-notes}
 
-I measured it, because throwing out vector search sounds like a step back.
+This was a big part of it for me. A memory tool that puts everything into every chat is just my pile of notes again.
 
-On made-up test projects it found every memory when the question was direct, and 56% when the question was reworded. Adding vectors back on top didn’t find any more, and it would’ve meant downloading a model first. So they stayed out.
+So MENO only gives the agent the notes that match what it’s doing. It gives each one once, not on every message. A note can quote 12 lines of code at most, because one of them once quoted a whole file. And when nothing matches, it says nothing.
 
-It’s test data that I generated, so it tells me which version is better. It doesn’t tell me how it’ll do on your project.
+Saying nothing is harder than it sounds. I tried vector search again, and one model could find 98% of the notes, but it couldn’t tell when there was nothing to find. It’d fill the chat with something unrelated. So I search by words, and each memory carries a few extra words that people might ask with. If you ask with the same words, it finds everything. If you say it differently, it finds a bit more than half.
 
-## What isn’t solved {meno-team}
+## Breaking it {meno-team}
 
-MENO notices that code changed. It can’t tell if the decision is now wrong. That’s why it says “check first” and never “wrong”.
+The first time I watched a real session with it, the agent did the work and didn’t write anything down. So now MENO asks once if a decision wasn’t saved.
 
-It also depends on the agent choosing to write things down. I can remind it, but I can’t force it. And I’ve only really used it in Claude Code on Windows. The other tools I’ve tested with sample inputs.
+Then I had it reviewed by something whose only job was to break it, and that found 15 problems. After that I still caught it keeping “use Postgres” and “use SQLite” next to each other as if both were true. All of those are fixed.
 
-The first version is more fun to explain. The second one is the one I use.
+It sees that the code changed. It doesn’t know if you were wrong, so that part is still on you.
+
+It’s free and open source. I use it with Claude Code, and it’s built to work with other agents too, so if you try it with one of those, tell me what breaks.
