@@ -15,7 +15,7 @@ def soften(a, s):
     k = np.exp(-.5*(np.arange(-int(3*s), int(3*s)+1)/s)**2); k /= k.sum(); n = len(k)//2
     for ax in (0, 1): a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, n, 'edge'), k, 'valid'), ax, a)
     return a
-for tag in ('set', 'cove'):
+for tag in ('set',):
     path['scale'][tag] = []
     for w in ('key', 'sky', 'lamp'):
         a = np.load(f'{O}/{tag}_{w}.npy').astype(np.float32); s = float(np.percentile(a.max(2), 99.7)); path['scale'][tag].append(round(s, 4)); e = np.sqrt(np.clip(a/s, 0, 1)); print(tag, w, a.shape, 'scale %.3f' % s, 'median %.3f' % np.median(a[a > .001]))
@@ -23,6 +23,10 @@ for tag in ('set', 'cove'):
             e = soften(e, 2.2 if w == 'key' else 5)
         save(e, f'{tag}_{w}', 84 if tag == 'set' else 94)
         if tag == 'set': save(e, f'{tag}_{w}_s', 80, 2048)
+# the stone floor: how much sky reaches it. It's grey, so it's small
+for w in ('sky',):
+    a = np.clip(np.load(f'{O}/land_{w}.npy').astype(np.float32), 0, 1.6); s = float(np.percentile(a, 99.7)); path['scale'][f'land_{w}'] = round(s, 4); im = Image.fromarray(np.clip(np.sqrt(np.clip(a/s, 0, 1))*255+rng.random(a.shape), 0, 255).astype('uint8')); print('land', w, 'scale %.3f' % s, 'median %.3f' % np.median(a))
+    for n, k in (('', None), ('_s', 512)): jobs.append(pool.submit((im.resize((k, k), Image.LANCZOS) if k else im).save, f'{W}/land_{w}{n}.webp', quality=82, method=6))
 rows = []
 for t in ('day', 'night'):
     for i in range(12):

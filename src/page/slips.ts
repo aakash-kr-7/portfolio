@@ -10,17 +10,17 @@ interface Slip { file: string; code: string; run: number[]; say: Record<number, 
 const cut = (s: string, n = 22): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s), q = (s: string, n?: number): string => `'${cut(s, n)}'`;
 
 export const SLIPS: Record<string, Slip> = {
-  phone: { file: 'message_actions.dart', code: `final command = {
-  'operation_id': newProfileOperationId(),
-  'content': messageText(text),
-};
-await recovery.write(RecoverySlot.messageDrafts, drafts);
-all[id] = {
-  'submitted_at': DateTime.now().toUtc().toIso8601String(),
-  'command': command,
-};
-await recovery.write(RecoverySlot.messageOperations, all);
-return _submit(id, all);`, run: [1, 2, 4, 6, 9, 10], say: { 1: (f) => q(f.operation, 14), 2: (f) => q(f.message, 26), 4: () => 'saved', 9: () => 'saved' } },
+  glass: { file: 'liquid_motion.dart', code: `// Seconds for one swing, and how soon it dies down.
+static const _ahead = (.27, .86), _behind = (.43, .74);
+…
+// An edge leads while the drop is growing its way,
+// and follows while it is drawn in.
+_startSpeed += _push(_start, _startSpeed, _aim,
+  _aim < _start ? ahead : behind, dt);
+_start += _startSpeed * dt;
+_endSpeed += _push(_end, _endSpeed, _aim,
+  _aim > _end ? ahead : behind, dt);
+_end += _endSpeed * dt;`, run: [1, 5, 7, 8, 10], say: {} },
   door: { file: 'auth.ts', code: `return async (token: string) => {
   const claims = await verifier.verify(token);
   if (typeof claims.origin_jti !== 'string')
