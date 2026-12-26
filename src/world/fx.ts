@@ -32,7 +32,7 @@ export class Fx {
     // x: size, y: how far through its life, z: how bright
     'varying vec2 vQ; varying vec3 vC, vR; void main() { float r = length(vQ); if (r > 1.0) discard; float e = 1.0 - pow(1.0 - vR.y, 3.0), at = 0.12 + 0.82 * e, w = mix(0.20, 0.035, e), d = (r - at) / w, a = exp(-d * d) + 0.07 * smoothstep(at, 0.0, r) * (1.0 - e); a *= (1.0 - vR.y) * vR.z; if (a < 0.003) discard; gl_FragColor = vec4(vC * a * 1.7, a * 0.12); }');
   private sparkP = new Pool(SPARKS, { aP: 3, aV: 3, aC: 3, aS: 2 }, 'attribute vec3 aP, aV, aC; attribute vec2 aS; varying vec2 vQ; varying vec3 vC; void main() { vQ = position.xy; vC = aC; vec4 p = viewMatrix * vec4(aP, 1.0); vec3 v = mat3(viewMatrix) * aV; float l = length(v.xy); vec2 d = l > 0.001 ? v.xy / l : vec2(1.0, 0.0); float len = aS.x + min(l * aS.y, 0.55); p.xy += d * position.x * len + vec2(-d.y, d.x) * position.y * aS.x; gl_Position = projectionMatrix * p; }',
-    'varying vec2 vQ; varying vec3 vC; void main() { float a = smoothstep(1.0, 0.1, abs(vQ.y)) * smoothstep(1.0, 0.55, abs(vQ.x)); if (a < 0.01) discard; gl_FragColor = vec4(vC * a, a * 0.55); }');
+    'varying vec2 vQ; varying vec3 vC; void main() { float a = smoothstep(1.0, 0.1, abs(vQ.y)) * smoothstep(1.0, 0.55, abs(vQ.x)); if (a < 0.01) discard; gl_FragColor = vec4(vC * a, a * 0.15); }');
   private puffP = new Pool(PUFFS, { aP: 3, aS: 4 }, 'attribute vec3 aP; attribute vec4 aS; varying vec2 vQ; varying vec4 vS; varying vec3 vW; void main() { vQ = position.xy; vS = aS; vec4 p = viewMatrix * vec4(aP, 1.0); p.xy += position.xy * aS.x; vW = aP; gl_Position = projectionMatrix * p; }',
     `${NOISE} varying vec2 vQ; varying vec4 vS; varying vec3 vW; uniform vec3 uRoom, uLampCol, uW; void main() { float r = length(vQ); if (r > 1.0) discard; float n = n3(vec3(vQ * 1.7, vS.z)) * 0.65 + n3(vec3(vQ * 4.1, vS.z + 3.0)) * 0.35, a = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.9) * vS.y; if (a < 0.004) discard; float up = 0.5 + 0.5 * vQ.y; vec3 c = mix(vec3(1.0, 0.95, 0.88), uRoom, 0.25) * (uW.x * (0.5 + 1.3 * up) + uW.y * 0.8) + uLampCol * uW.z * 0.10; c = mix(c, c * vec3(0.10, 0.09, 0.10), vS.w); gl_FragColor = vec4(c * a, a); }`);
   // --- a tail of light behind anything that rolls
@@ -51,8 +51,8 @@ export class Fx {
   // ------------------------------------------------------------------ the words for it
 
   ring(p: THREE.Vector3, size: number, look: Look = 'stone', n: THREE.Vector3 = UP, life = 0.55, k = 1): void { if (this.off(p)) return; if (this.rings.length >= RINGS) this.rings.shift(); this.rings.push({ p: p.clone().addScaledVector(n, 0.015), n, c: COLOR[look], r: size, t: 0, life, thick: 1, k }); }
-  /** Rings in the air, one after another, facing the reader: a sound, or a signal. */
-  wave(p: THREE.Vector3, size: number, look: Look = 'steel', n = 3): void { for (let i = 0; i < n; i++) this.ring(p, size * (1 - i * 0.16), look, FRONT, 0.9 + i * 0.22, 0.6 - i * 0.13); }
+  /** Rings in the air, one after another: a sound, or a signal. They face the reader, or lie flat on whatever they come from. */
+  wave(p: THREE.Vector3, size: number, look: Look = 'steel', n = 3, face: THREE.Vector3 = FRONT): void { for (let i = 0; i < n; i++) this.ring(p, size * (1 - i * 0.16), look, face, 0.9 + i * 0.22, 0.6 - i * 0.13); }
   spark(p: THREE.Vector3, n: number, speed: number, look: Look = 'steel', dir: THREE.Vector3 | null = null, size = 1): void {
     if (this.off(p)) return; const c = COLOR[look]; for (let i = 0; i < n; i++) { if (this.sparks.length >= SPARKS) this.sparks.shift(); const a = rnd(0, 6.283), up = rnd(0.1, 1), v = new THREE.Vector3(Math.cos(a) * rnd(0.4, 1), up, Math.sin(a) * rnd(0.3, 1)).multiplyScalar(speed * rnd(0.45, 1)); if (dir) v.addScaledVector(dir, speed * 0.9); const b = rnd(1.6, 3.6); this.sparks.push({ p: p.clone(), v, c: [c[0] * b, c[1] * b, c[2] * b], t: 0, life: rnd(0.28, 0.75), w: rnd(0.010, 0.022) * size, g: 13, drag: 1.1 }); }
   }

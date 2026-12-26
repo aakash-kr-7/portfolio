@@ -542,7 +542,7 @@ def meno():
     cut(cb, tools[:1]); finish(cb, .012, 1, 50)
     for r in range(R_):
         for c in range(C): SPOT['slots'].append((MX-1.36+c*.68, .02, z+.42+r*.76))
-    tube('cabl', [Vector((MX-1.7, .09, z+2.52)), Vector((MX+1.7, .09, z+2.52))], .02, 'brass', STEEL, 6); label('.meno/memory', (MX, .086, z+.2), .15, ink=True)
+    tube('cabl', [Vector((MX-1.7, .09, z+2.52)), Vector((MX+1.7, .09, z+2.52))], .02, 'brass', STEEL, 6); label('.meno/memory', (MX, .086, z+2.37), .15, ink=True)     # above the holes, not across them
     z = zs[0]; box('chk', (MX, -.35, z), (4.0, 1.0, .42), 'wine', bevel=.08); box('chkt', (MX, -.35, z+.42), (4.14, 1.12, .09), 'cream', bevel=.03)     # a note and its code, and a lens between them
     for i, x in enumerate((-1.24, 1.24)): box(f'easel{i}', (MX+x, -.2, z+.51), (1.3, .16, .1), 'brass', STEEL, .02)
     torus('mlens', (MX, -.62, z+1.42), .4, .05, 'brass', axis='y', N=60, M=12); cyl('glass_mlens', (MX, -.62, z+1.42), .37, .05, 'glass', OTHER, .015, 'y', 56); cyl('mlens_s', (MX, -.62, z+.51), .04, .5, 'brass', STEEL, 0, seg=16); cyl('mlens_f', (MX, -.62, z+.51), .2, .06, 'brass', STEEL, .02, seg=28)

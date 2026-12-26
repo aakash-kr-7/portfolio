@@ -55,13 +55,13 @@ function board(w: number, h: number, holes: Array<[number, number]>, r: number):
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 14 }); g.translate(0, 0, -0.09); return g;
 }
 
-type Leg = 'in' | 'fall' | 'rest' | Way | 'gone';
+type Leg = 'in' | 'fall' | 'rest' | Way | 'gone'; type Leg3 = 'in' | Way;
 export class Fork {
   readonly root = new THREE.Group(); /** invisible, for pointing at: the left and right half of the cradle */ readonly halves: THREE.Mesh[] = [];
   /** the cradle has just been tipped */ onSend: (w: Way) => void = () => {}; /** V says it did something */ onClaim: () => void = () => {}; /** one side has run and its board is up */ onDone: (w: Way) => void = () => {};
   /** what the score gauge should read */ share = 0; private speed = 0; private tail: THREE.Vector3[] = []; readonly ball = new THREE.Vector3();
   /** the ball is on its way somewhere */ get busy(): boolean { return this.doing !== null || this.plan.length > 0; }
-  private line = { in: new Line(LINE.in), a: new Line(LINE.a), b: new Line(LINE.b) }; private rail = {} as Record<Way, THREE.ShaderMaterial>; private cradle = new THREE.Group(); private ram = new THREE.Group(); private bubble: THREE.Mesh; private light: THREE.ShaderMaterial;
+  private line = { in: new Line(LINE.in), a: new Line(LINE.a), b: new Line(LINE.b) }; private rail = {} as Record<Leg3, THREE.ShaderMaterial>; private len: Record<Leg3, number> = { in: 1, a: 0, b: 0 }; private last: Way = 'b'; private cradle = new THREE.Group(); private ram = new THREE.Group(); private bubble: THREE.Mesh; private light: THREE.ShaderMaterial;
   private leg: Leg = 'gone'; private s = 0; private v = 0; private spin = 0; private t = 0; private from = new THREE.Vector3(); private to = new THREE.Vector3(); private next: Leg = 'rest'; private T = 0.2;
   private lean = 0; private leanV = 0; private want = 0; private hit = 0; private struck = false; private said = 0; private saying = 0; private plan: Way[] = []; private doing: Way | null = null; private filling: { w: Way; t: number } | null = null;
   private count: Record<Way, number> = { a: 0, b: 0 }; private pop: Record<Way, number[]> = { a: [], b: [] }; private holes: Array<[number, number]> = []; private age: Record<Way, number> = { a: 0.55, b: 0.55 }; private front: Record<Way, number> = { a: 0, b: 0 }; private out = 1; private away = true; private p = new THREE.Vector3(); private q = new THREE.Vector3();
@@ -72,13 +72,18 @@ export class Fork {
     const still = new Map<THREE.Material, THREE.BufferGeometry[]>(), fix = (g: THREE.BufferGeometry, m: THREE.Material, at: P3 = [0, 0, 0]): void => { const c = g.index ? g.toNonIndexed() : g.clone(); c.translate(...at); still.set(m, [...(still.get(m) ?? []), c]); };
     const rod = (a: P3, b: P3, r = 0.045, m: THREE.Material = steel): void => fix(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(...a), new THREE.Vector3(...b)), 1, r, 12), m);
     const steel = solid(11), brass = solid(12), wine = solid(5), green = solid(3), cream = solid(0), dark = solid(6);
-    fix(rods(this.line.in, 40), steel); for (const w of ['a', 'b'] as const) { this.rail[w] = worn(); add(rods(this.line[w], w === 'a' ? 18 : 40), this.rail[w]); }
+    // only the rail in use is out. The others draw back into where they start, or they'd all cross in front of V
+    const hang: Record<Leg3, Array<[P3, number]>> = { in: [[[-1.35, V0 + 2.58, Z], 0.6]], a: [], b: [[[2.5, V0 + 1.18, Z], 0.16], [[3.3, V0 - 0.08, Z], 0.55]] };
+    for (const w of ['in', 'a', 'b'] as const) {
+      const parts = [rods(this.line[w], w === 'a' ? 18 : 40)], at = (g: THREE.BufferGeometry, u: number): void => { const uv = g.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setX(i, u); parts.push(g); };
+      for (const [[x, y, z], u] of hang[w]) { const end = y > V0 + 2 ? V0 + 3.42 : V0 - 0.2; at(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(x, y, z), new THREE.Vector3(x, end, 2.2)), 1, 0.035, 12), u); }
+      this.rail[w] = worn(); this.rail[w].uniforms.uAge.value = 0; add(mergeGeometries(parts)!, this.rail[w]);
+    }
 
     // the cradle hangs from the floor above
     const dip = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => { const x = lerp(-HALF, HALF, i / 8); return new THREE.Vector3(x, DIP * (x / HALF) ** 2, 0); })); add(rods({ curve: dip }, 14), brass, [0, 0, 0], this.cradle); this.cradle.position.copy(PIVOT); this.root.add(this.cradle);
     const hub = new THREE.CylinderGeometry(0.1, 0.1, 0.42, 28); hub.rotateX(Math.PI / 2); add(hub, brass, [0, -0.32, -0.1], this.cradle); add(slab(0.09, 0.2, 0.04, 0.3, 0.02), brass, [0, -0.22, 0], this.cradle);
     fix(slab(0.62, 0.36, 0.08, 0.5, 0.05), wine, [PIVOT.x, V0 + 3.42, 2.3]); rod([PIVOT.x, V0 + 3.3, Z - 0.42], [PIVOT.x, PIVOT.y - 0.32, Z - 0.42], 0.055); rod([PIVOT.x, PIVOT.y - 0.32, Z - 0.44], [PIVOT.x, PIVOT.y - 0.32, Z - 0.1], 0.055, brass);
-    for (const [x, y, z] of [[-1.35, V0 + 2.58, Z], [2.5, V0 + 1.18, Z], [3.3, V0 - 0.08, Z]] as P3[]) { const high = y > V0 + 2; rod([x, y, z], [x, high ? V0 + 3.42 : V0 - 0.2, 2.2], 0.035); fix(slab(0.3, 0.2, 0.05, 0.16, 0.03), wine, [x, high ? V0 + 3.42 : V0 - 0.2, 2.2]); }
     for (const x of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 0.8)); m.visible = false; m.position.set(PIVOT.x + x * 0.58, PIVOT.y, Z); this.root.add(m); this.halves.push(m); }
 
     // the tool: the only thing here that can change the database
@@ -96,7 +101,7 @@ export class Fork {
 
     // what V says
     const c = document.createElement('canvas'); c.width = 1024; c.height = 352; const g = c.getContext('2d')!; g.fillStyle = '#fbf8f1'; g.beginPath(); g.roundRect(4, 4, 1016, 250, 96); g.fill(); g.beginPath(); g.moveTo(150, 230); g.quadraticCurveTo(150, 310, 84, 348); g.quadraticCurveTo(230, 330, 270, 240); g.fill(); g.fillStyle = '#17181d'; g.font = '680 98px "Hubot Sans Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('I’ve set a reminder.', 512, 132);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const bm = printed(tex); bm.uniforms.uGlow.value = 0.45; const bg = new THREE.PlaneGeometry(2.5, 0.86); bg.translate(0.95, 0.43, 0); this.bubble = add(bg, bm, [-2.0, V0 + 1.86, Z + 0.35]); this.bubble.visible = false; this.root.visible = false;
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const bm = printed(tex); bm.uniforms.uGlow.value = 0.45; const bg = new THREE.PlaneGeometry(2.1, 0.722); bg.translate(0.8, 0.36, 0); this.bubble = add(bg, bm, [-2.15, V0 + 2.36, Z + 0.35]); this.bubble.visible = false; this.root.visible = false;
   }
 
   /** Starts over from an empty pair of boards. */
@@ -121,9 +126,10 @@ export class Fork {
     this.cradle.rotation.z = -this.lean; this.hit = Math.max(0, this.hit - dt * 3.2); const down = this.hit > 0.7 ? 1 - (this.hit - 0.7) / 0.3 : io(this.hit / 0.7); this.ram.position.y = V0 + 0.5 - down * 0.32; this.light.uniforms.uOn.value = 0.15 + this.hit * 1.4; (this.light.uniforms.uC.value as THREE.Color).set(this.hit > 0 ? '#5dffa0' : '#ffb03a');
     this.said += ((this.saying > 0 ? 1 : 0) - this.said) * (1 - Math.exp(-dt * 12)); this.bubble.visible = this.said > 0.03; this.bubble.scale.setScalar(Math.max(0.01, back(clamp(this.said))));
     for (const w of ['a', 'b'] as const) {   // the rail in use is polished by the ball; the other one is left to the air
-      const used = this.doing === w || this.filling?.w === w; if (!used && this.doing) this.age[w] = Math.min(1, this.age[w] + dt * 0.34); if (!used && this.front[w] >= 1) { this.front[w] = 0; this.age[w] = 0.02; } this.rail[w].uniforms.uAge.value = this.age[w]; this.rail[w].uniforms.uFront.value = this.front[w];
+      const used = this.doing === w || this.filling?.w === w; if (used) this.last = w; if (!used && this.doing) this.age[w] = Math.min(1, this.age[w] + dt * 0.34); if (!used && this.front[w] >= 1) { this.front[w] = 0; this.age[w] = 0.02; } this.rail[w].uniforms.uAge.value = this.age[w]; this.rail[w].uniforms.uFront.value = this.front[w];
       this.pop[w].forEach((x, i) => { const e = this.pop[w][i] = Math.min(1, x + dt * 4.5); this.p.set(BOARD[w] + this.holes[i][0] + this.root.position.x, BY + this.holes[i][1], BZ - 0.01); this.k.put(this.p, 0.17 * back(e), 4, i * 1.7, 0, false); });
     }
+    for (const w of ['in', 'a', 'b'] as const) { const out = w === 'in' ? this.leg === 'in' : this.last === w && this.leg !== 'in'; this.len[w] = clamp(this.len[w] + dt * (out ? 4.5 : -2.6)); this.rail[w].uniforms.uLen.value = this.len[w] >= 1 ? 2 : io(this.len[w]) - 0.001; }
     if (this.leg === 'gone') { this.speed = 0; this.tail = []; return; } this.p.copy(this.ball).x += this.root.position.x; this.k.put(this.p, R, 4, this.spin); this.tail.unshift(this.p.clone()); if (this.tail.length > 26) this.tail.pop(); { const step = Math.max(dt, 0.004); this.k.fx.trail((ago, out) => { const i = Math.round(ago / step); if (!this.tail[i]) return false; out.copy(this.tail[i]); return true; }, R * 0.9, clamp(this.speed / 1.8)); }
   }
 

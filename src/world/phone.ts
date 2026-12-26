@@ -20,7 +20,7 @@ export class Chat {
     const box = (x: number, y: number, w: number, h: number, r: number, c: string): void => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
     if (this.side === 'friend') {
       const s = g.createLinearGradient(0, 0, W * 0.4, H); s.addColorStop(0, '#241a35'); s.addColorStop(0.55, '#5a2a45'); s.addColorStop(1, '#c9643c'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.fillStyle = '#fff4ea'; g.font = F(600, 38); g.fillText('Friday 25 December', W / 2, 224); g.font = F(620, 168); g.fillText('9:41', W / 2, 384); g.textAlign = 'left';
-      if (state) { const lines = state > 1 ? (g.font = F(500, 34), wrap(g, text, 440)).slice(0, 4) : ['']; box(32, 500, W - 64, 132 + lines.length * 46, 46, '#fbf6f0'); box(62, 532, 76, 76, 38, '#ff5a1f'); g.fillStyle = '#fff'; g.font = F(800, 42); g.textAlign = 'center'; g.fillText('w', 100, 583); g.textAlign = 'left'; g.fillStyle = '#17181d'; g.font = F(700, 35); g.fillText(state > 1 ? 'You' : 'asweare', 164, 562); g.font = F(500, 34); if (state > 1) lines.forEach((l, i) => g.fillText(l, 164, 612 + i * 46)); else { box(164, 590, 330, 20, 10, '#e4dcd4'); box(164, 624, 210, 20, 10, '#e4dcd4'); } if (state > 1) { g.fillStyle = '#b3400f'; g.font = F(700, 31); g.fillText('Reply', 164, 612 + lines.length * 46 + 4); } }
+      if (state) { const lines = state > 1 ? (g.font = F(500, 34), wrap(g, text, 440)).slice(0, 4) : ['']; box(32, 500, W - 64, 132 + lines.length * 46, 46, '#fbf6f0'); box(62, 532, 76, 76, 38, '#ff5416'); g.fillStyle = '#fff'; g.font = F(800, 42); g.textAlign = 'center'; g.fillText('w', 100, 583); g.textAlign = 'left'; g.fillStyle = '#17181d'; g.font = F(700, 35); g.fillText(state > 1 ? 'You' : 'asweare', 164, 562); g.font = F(500, 34); if (state > 1) lines.forEach((l, i) => g.fillText(l, 164, 612 + i * 46)); else { box(164, 590, 330, 20, 10, '#e4dcd4'); box(164, 624, 210, 20, 10, '#e4dcd4'); } if (state > 1) { g.fillStyle = '#b3400f'; g.font = F(700, 31); g.fillText('Reply', 164, 612 + lines.length * 46 + 4); } }
       this.texture.needsUpdate = true; return;
     }
     g.fillStyle = '#f6eef1'; g.fillRect(0, 0, W, H); g.fillStyle = '#17181d'; g.font = F(640, 32); g.fillText('9:41', 52, 70); box(W / 2 - 16, 40, 32, 32, 16, '#0c0c10');
@@ -64,6 +64,8 @@ export class Phone {
     this.bar.visible = o > 0.02 || look > 0.01; this.bar.position.z = PD / 2 + 0.1 + o * 1.2 + look * 0.32; this.bar.position.y = -1.62 + look * (0.75 + slide * 1.5); this.bar.scale.setScalar(1 + look * 0.12);
     this.root.rotation.set(o * 0.1 - lift * 0.05, this.turn - o * 0.95 - lift * 0.42, lift * 0.035); this.root.position.set(this.home.x + o * 0.7 + lift * 1.5, this.home.y + o * 0.5 + lift * 0.75, this.home.z + o * 0.6 + lift * 4.6);
   }
+  /** Which way the glass faces. */
+  facing(): THREE.Vector3 { return new THREE.Vector3(0, 0, 1).applyQuaternion(this.root.quaternion); }
   /** A point on the glass, in the room. x and y are from the middle of the screen. */
   point(x: number, y: number, z: number, out: THREE.Vector3): THREE.Vector3 { this.root.updateMatrixWorld(); return out.set(x, y, z).applyMatrix4(this.root.matrixWorld); }
 }
