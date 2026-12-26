@@ -8,7 +8,7 @@ import { slab, type Phone } from './phone';
  * three-way switch, the week and the little island that says what just happened. Each one works. Left alone they take turns.
  * The motion is the app's: see liquid.ts. At rest a thumb lies flat, on its way it's a drop.
  */
-const F = (w: number, s: number): string => `${w} ${s}px "Instrument Sans Variable", system-ui, sans-serif`, INK = '#17181d', HOT = '#ff5a1f';
+const F = (w: number, s: number): string => `${w} ${s}px "Geist Variable", system-ui, sans-serif`, INK = '#17181d', HOT = '#ff5a1f';
 type Draw = (g: CanvasRenderingContext2D, w: number, h: number, now: number) => void;
 
 /** Words and marks, printed on the glass. */

@@ -1,40 +1,43 @@
 /**
- * The opening: one short story, told by the orange dot. It starts as the full stop after his name, becomes the one in
- * Asweare's own wordmark, opens into the Dynamic Island, marks what's out, carries a note between coding agents, and
- * goes up as the sun over the building. Scrolling picks the scene; the scene then plays by itself, on transforms only,
- * so it stays smooth while the 3D is still loading behind it.
+ * The opening: one dark screen, five quick beats, then the building. His name types itself, and the orange full stop at
+ * the end of it is the only thing that travels from one beat to the next. Scrolling picks the beat; the beat then plays
+ * by itself, on transforms only, so it stays smooth while the 3D is still loading behind it. The last beat is empty: the
+ * screen turns clear, and the building and its first words are already standing there.
  */
-const DOT = 120, STEP = 0.8;
+const DOT = 120, STEP = 0.75, EARLY = 0.35, KEY = 46;
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export class Tale {
-  /** which scene is on */ at = -1; /** its colour, for the browser's own bar */ color = '#141b33'; /** page height in screens */ readonly screens: number;
-  private scenes: HTMLElement[]; private stage: HTMLElement; private dot: HTMLElement; private wipe: HTMLElement; private films: HTMLVideoElement[]; private flood: Animation | null = null; private rz = 0;
+  /** which beat is on */ at = -1; readonly color = '#141b33';
+  private scenes: HTMLElement[]; private stage: HTMLElement; private dot: HTMLElement; private films: HTMLVideoElement[]; private rz = 0; private turn = 0; /** his name is written: the heavy work can start */ readonly typed: Promise<void>;
   constructor(readonly el: HTMLElement, private calm: boolean) {
-    const $ = (s: string): HTMLElement => el.querySelector<HTMLElement>(s)!; this.stage = $('.tale-in'); this.dot = $('.dot'); this.wipe = $('.wipe'); this.scenes = [...el.querySelectorAll<HTMLElement>('.scene')]; this.films = [...el.querySelectorAll('video')];
-    this.screens = (this.scenes.length - 1) * STEP + 1.6; el.style.setProperty('--screens', String(this.screens));
-    for (const s of this.scenes) [...s.children].forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(i)));
+    const $ = (s: string): HTMLElement => el.querySelector<HTMLElement>(s)!; this.stage = $('.tale-in'); this.dot = $('.dot'); this.scenes = [...el.querySelectorAll<HTMLElement>('.scene')]; this.films = [...el.querySelectorAll('video')];
+    // it ends exactly where the last beat starts, so the building's own words are in place at that moment
+    el.style.setProperty('--screens', String((this.scenes.length - 1 - EARLY) * STEP + 1));
+    for (const s of this.scenes) [...s.querySelectorAll<HTMLElement>('[data-in]')].forEach((k, i) => k.style.setProperty('--i', String(i)));
     addEventListener('resize', () => { clearTimeout(this.rz); this.rz = window.setTimeout(() => this.place(false), 80); });
-    void document.fonts.ready.then(() => { this.place(false); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('begun'))); });
+    this.typed = document.fonts.ready.then(() => this.type($('h1')));
   }
   get last(): boolean { return this.at === this.scenes.length - 1; }
-  /** Where to scroll to for one scene. */
-  topOf(i: number): number { return (i + 0.1) * STEP * innerHeight; }
   step(y: number): void {
-    const i = Math.min(this.scenes.length - 1, Math.max(0, Math.floor(y / (STEP * innerHeight) + 0.35))); if (i === this.at) return; const first = this.at < 0; this.at = i;
-    this.scenes.forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; }); this.el.dataset.at = String(i); document.documentElement.dataset.tale = String(i); const film = this.scenes[i].dataset.films !== undefined;
+    const i = Math.min(this.scenes.length - 1, Math.max(0, Math.floor(y / (STEP * innerHeight) + EARLY + 1e-4))); if (i === this.at) return; const first = this.at < 0; this.at = i;
+    this.scenes.forEach((s, j) => { s.classList.toggle('on', j === i); s.classList.toggle('past', j < i); s.inert = j !== i; }); this.el.dataset.at = String(i); document.documentElement.dataset.tale = String(i); const s = this.scenes[i], film = s.dataset.films !== undefined;
     for (const v of this.films) { if (film && !this.calm) { v.preload = 'auto'; void v.play().catch(() => {}); } else v.pause(); }
-    this.place(!first); this.paint(this.scenes[i].dataset.color!, !first);
+    this.place(!first); const c = s.querySelector<HTMLCanvasElement>('canvas'); if (c && !this.calm) void this.sharpen(c, ++this.turn); if (first) document.documentElement.style.backgroundColor = this.color;
   }
-  /** Off the screen altogether: nothing in it needs to run. */
-  rest(): void { for (const v of this.films) if (!v.paused) v.pause(); }
-  /** The dot goes to its place in this scene. Places are read from the layout, so a line that's still sliding in doesn't matter. */
+  /** The name types itself. The cursor that typed it shrinks into the full stop. */
+  private async type(h: HTMLElement): Promise<void> {
+    const done = (): void => { this.place(false); this.el.classList.add('begun'); }; if (this.calm) { done(); return; }
+    const keys = [...h.querySelectorAll<HTMLElement>('b')], cursor = h.querySelector<HTMLElement>('.cursor')!, go = (k: HTMLElement, end: boolean): void => { cursor.style.transform = `translate(${k.offsetLeft + (end ? k.offsetWidth : 0)}px, ${k.offsetTop}px)`; };
+    go(keys[0], false); this.el.classList.add('typing'); await wait(240); for (const k of keys) { k.style.visibility = 'visible'; go(k, true); await wait(KEY); } await wait(140); done();
+  }
+  /** His photo comes in the way a slow image used to: a few big squares, then more, then him. */
+  private async sharpen(c: HTMLCanvasElement, turn: number): Promise<void> {
+    const im = c.previousElementSibling as HTMLImageElement, g = c.getContext('2d')!; c.style.visibility = 'visible'; g.fillStyle = '#27304f'; g.fillRect(0, 0, c.width, c.height); await im.decode().catch(() => {}); await wait(160);
+    const small = document.createElement('canvas'), sg = small.getContext('2d')!; for (const n of [5, 9, 16, 32, 64]) { if (turn !== this.turn) return; small.width = small.height = n; sg.drawImage(im, 0, 0, n, n); g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, c.width, c.height); await wait(75); } c.style.visibility = 'hidden';
+  }
+  /** The dot goes to its place in this beat. Places are read from the layout, so a line that's still sliding in doesn't matter. */
   private place(fly: boolean): void {
     const spot = this.scenes[Math.max(0, this.at)].querySelector<HTMLElement>('[data-dot]')!; let x = spot.offsetWidth / 2, y = spot.offsetHeight / 2; for (let e: HTMLElement | null = spot; e && e !== this.stage; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; }
-    if (!fly) this.dot.style.transition = 'none'; this.dot.style.transform = `translate(${x - DOT / 2}px, ${y - DOT / 2}px) scale(${spot.offsetWidth / DOT})`; this.wipe.style.left = `${x}px`; this.wipe.style.top = `${y}px`; if (!fly) { void this.dot.offsetWidth; this.dot.style.transition = ''; }
-  }
-  /** The next colour comes out of the dot and floods the screen. */
-  private paint(c: string, flow: boolean): void {
-    const was = this.color; this.color = c; document.documentElement.style.backgroundColor = c; if (this.flood) { this.flood.cancel(); this.flood = null; this.stage.style.backgroundColor = was; } this.wipe.style.visibility = 'hidden'; if (!flow || this.calm || c === was) { this.stage.style.backgroundColor = c; return; }
-    this.wipe.style.backgroundColor = c; this.wipe.style.visibility = 'visible'; const a = this.flood = this.wipe.animate([{ transform: 'translate(-50%, -50%) scale(0)' }, { transform: 'translate(-50%, -50%) scale(1)' }], { duration: 760, delay: 90, easing: 'cubic-bezier(.6, 0, .25, 1)', fill: 'both' });
-    a.onfinish = () => { this.stage.style.backgroundColor = c; this.wipe.style.visibility = 'hidden'; a.cancel(); this.flood = null; };
+    if (!fly) this.dot.style.transition = 'none'; this.dot.style.transform = `translate(${x - DOT / 2}px, ${y - DOT / 2}px) scale(${spot.offsetWidth / DOT})`; if (!fly) { void this.dot.offsetWidth; this.dot.style.transition = ''; }
   }
 }

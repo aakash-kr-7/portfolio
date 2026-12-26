@@ -7,7 +7,7 @@ function round(w: number, h: number, r: number): THREE.Shape { const s = new THR
 export function slab(w: number, h: number, r: number, d: number, bevel: number): THREE.ExtrudeGeometry { const g = new THREE.ExtrudeGeometry(round(w - bevel * 2, h - bevel * 2, Math.max(0.01, r - bevel)), { depth: d - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: bevel > 0.1 ? 14 : 4, curveSegments: 14 }); g.translate(0, 0, -d / 2 + bevel); return g; }
 function face(w: number, h: number, r: number): THREE.ShapeGeometry { const g = new THREE.ShapeGeometry(round(w, h, r), 14), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, 0.5 - p.getY(i) / h); return g; }
 
-const F = (w: number, s: number): string => `${w} ${s}px "Instrument Sans Variable", system-ui, sans-serif`;
+const F = (w: number, s: number): string => `${w} ${s}px "Geist Variable", system-ui, sans-serif`;
 function wrap(g: CanvasRenderingContext2D, t: string, max: number): string[] { const out: string[] = []; let cur = ''; for (let w of t.split(/\s+/)) { while (g.measureText(w).width > max) { let k = w.length; while (g.measureText(w.slice(0, k)).width > max) k--; if (cur) out.push(cur); cur = ''; out.push(w.slice(0, k)); w = w.slice(k); } const n = cur ? `${cur} ${w}` : w; if (g.measureText(n).width > max) { out.push(cur); cur = w; } else cur = n; } if (cur) out.push(cur); return out; }
 
 /** What's on a phone, drawn in 2D: the visitor's message leaves one and turns up on the other. */

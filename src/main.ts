@@ -1,6 +1,5 @@
-import '@fontsource-variable/kalnia/wdth.css';
-import '@fontsource-variable/instrument-sans/wdth.css';
-import '@fontsource-variable/martian-mono/wdth.css';
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist-mono/wght.css';
 import './styles/main.css';
 import { Chat } from './page/chat';
 import { choice, demos, firstAgain, raceAgain, type Kit } from './page/demos';
@@ -141,7 +140,7 @@ async function startWorld(): Promise<void> {
   const low = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700, w = new World($<HTMLCanvasElement>('#room'), low, q.has('quality') ? Number(q.get('quality')) : null, low || weak), m = w.tower;
   // the phone in the tower runs real recordings of the app, one for each tab
   const film = document.createElement('video'); Object.assign(film, { src: `${base}media/app/feed.mp4`, muted: true, loop: true, playsInline: true, preload: 'none', crossOrigin: 'anonymous' }); const ft = new THREE.VideoTexture(film); ft.flipY = false; ft.colorSpace = THREE.SRGBColorSpace;
-  await document.fonts.load('700 40px "Instrument Sans Variable"'); await w.load(base, ft); world = w; m.message = message; m.cipher = sealed?.text ?? '';
+  await document.fonts.load('700 40px "Geist Variable"'); await w.load(base, ft); world = w; m.message = message; m.cipher = sealed?.text ?? '';
   { const REEL = { planner: ['tell', 9.4, 11], people: ['feed', 0, 11.2], messages: ['letters', 0, 14.4], post: ['post', 4.2, 15] } as const; let reel: keyof typeof REEL = 'people';
     m.controls.onScene = (s) => { if (s === 'discover' || s === reel) return; reel = s; const [f, from] = REEL[s]; m.you.display.uniforms.uSwap.value = 1; setTimeout(() => { if (reel !== s) return; film.src = `${base}media/app/${f}.mp4`; film.currentTime = from; void film.play().catch(() => {}); }, 130); };
     film.addEventListener('playing', () => { m.you.display.uniforms.uSwap.value = 0; }); film.addEventListener('timeupdate', () => { const [, a, b] = REEL[reel]; if (film.currentTime > b || film.currentTime < a - 0.4) film.currentTime = a; m.you.display.uniforms.uClean.value = reel === 'planner' || reel === 'people' ? 1 : 0; }); }
@@ -183,7 +182,7 @@ async function startWorld(): Promise<void> {
   const cue = (dt: number): void => {
     const y = scrollY, asp = innerWidth / innerHeight, tall = asp < 1, was = chapter; chapter = chapterAt(y); turn(); const ch = chapter.id, key = keyOf(chapter, y), k = chapter.flows.length ? clamp((y - chapter.top) / vh - chapter.at) : through(chapter, y), act = S.ACTS[key]; if (key !== read) { read = key; since = 0; if (ch !== 'data') pick = -1; if (chapter !== was) kit.set.dark = kit.set.dark && ch === 'front'; } since += dt; follow();
     let shot: Cue['shot'] = S.HERO, st: Stage = S.stage({}), room = act?.room ?? DAY, night = 0, quick = 3.4, up = clamp(chapter.words * 0.46, 0.12, 0.34), side = 0, right = 0;
-    if (ch === 'top' || ch === 'tower') side = tall ? 0 : 0.8; if (tale.last && y < chapter.top - vh * 0.45) side = 0; if (ch === 'top') up = tall ? (tale.last && y < chapter.top - vh * 0.45 ? -0.1 : /* in the space under the words, once there is some */ 0.5 - (clamp(heroEnd - (y - chapter.top) / vh, 0.05, 1.2) + 0.92) / 2) : -0.24;
+    if (ch === 'top' || ch === 'tower') side = tall ? 0 : 0.8; if (ch === 'top') up = tall ? (/* in the space under the words */ 0.5 - (clamp(heroEnd - (y - chapter.top) / vh, 0.05, 1.2) + 0.92) / 2) : -0.24;
     if (ch === 'tower') { shot = tall ? S.MAP_TALL : S.MAP; st = S.stage({ show: showOf() }); room = '#93c1ec'; quick = 2.6; if (tall) { up = clamp(chapter.words * 0.5, 0.16, 0.3); side = 1; } }
     if (act) { const [a, b] = tall && act.tall ? act.tall : [act.a, act.b], e = chapter.flows.length ? clamp(k) : clamp((k - 0.12) / 0.76); shot = S.between(a, b, e * e * (3 - 2 * e)); st = S.stage(act.stage(k)); st.pick = pick; side = 1; if (key === 'v-rules') st.brain = kit.set.brain; if (key === 'front-look' && kit.set.dark) { night = 1; room = NIGHT; }
       if (key === 'v-talk' && since > 0.9) chat.hello(); if (key === 'v-first' && since > 1.1 && spoke !== key) { spoke = key; firstAgain(); } if (key === 'v-memory' && spoke !== key && since > 1.1) { spoke = key; $('[data-memory] .chips button').click(); } if (key === 'people-instant' && spoke !== key && since > 1) { spoke = key; raceAgain(); } if (key === 'front-island' && spoke !== key && since > 1.4) { spoke = key; m.controls.onScene('planner'); $('[data-isle] button').click(); } if (key.startsWith('front-') && key !== 'front-island' && spoke === 'front-island') spoke = '';
@@ -231,7 +230,7 @@ for (const a of $$<HTMLAnchorElement>('a[href^="#"]')) if (!a.classList.contains
 const carry = (): void => { const p = $('.carry'); p.hidden = message === DEFAULT; $('b', p).textContent = message; $<HTMLAnchorElement>('a', p).href = mailTo('From your portfolio', message); };
 $<HTMLFormElement>('.send').addEventListener('submit', (e) => { e.preventDefault(); void setMessage($<HTMLInputElement>('#msg').value.trim() || DEFAULT); $('#msg').blur(); carry(); isle.say('sending', 'On its way to Riya…'); if (world) { scrollTo({ top: chapters[0].top }); startRide(); } else goTo('tower'); });
 $('#msg').addEventListener('input', (e) => { if (world) world.tower.message = (e.target as HTMLInputElement).value || DEFAULT; });
-const header = (): void => { if (!html.classList.contains('still')) { if (scrollY < chapters[0].top) tale.step(scrollY); else tale.rest(); } top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); } }; addEventListener('scroll', header, { passive: true });
+const header = (): void => { if (!html.classList.contains('still')) { tale.step(scrollY); } top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); } }; addEventListener('scroll', header, { passive: true });
 /** Over a plain page there's no picture to bend, so the glass is drawn the quiet way. */
 glass.over = (e) => !e.closest('.took, .author, .tale, .spec') && !(e.closest('.top') && top_.classList.contains('solid'));
 let flatGlass = false; choice(glass, $('[data-set="glass"]'), (i) => { flatGlass = i === 0; }); choice(glass, $('[data-set="arrows"]'), (i) => html.classList.toggle('no-tips', i === 0));
@@ -242,11 +241,11 @@ let last = performance.now(); const idle = (t: number): void => { const dt = Mat
 void setMessage(DEFAULT);
 /** Is there 3D here at all, and is it a small chip inside the processor? Those get smaller textures. */
 const [gl, weak] = ((): [boolean, boolean] => { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); if (!g) return [false, true]; const d = g.getExtension('WEBGL_debug_renderer_info'), name = d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return [true, /U?HD Graphics|SwiftShader|Basic Render/.test(name)]; } catch { return [false, true]; } })();
-const plain = (): void => { html.classList.remove('waking'); html.classList.add('still'); for (const x of $$('.scene')) x.inert = false; measure(); const room = $('.room'); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id; if (n === shown) return; shown = n; const i = new Image(), src = `${base}media/still/${n}.webp`; i.onload = () => { if (shown === n) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); turn(); };
+const plain = (): void => { html.classList.remove('waking'); html.classList.add('still'); delete html.dataset.tale; for (const x of $$('.scene')) x.inert = false; measure(); const room = $('.room'); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id; if (n === shown) return; shown = n; const i = new Image(), src = `${base}media/still/${n}.webp`; i.onload = () => { if (shown === n) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); turn(); };
 /** Data saver or a 2G connection: the still pictures instead of the machine, which is several megabytes. */
 const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection, thin = !!net?.saveData || /2g/.test(net?.effectiveType ?? '');
 if (calm || !gl || thin || q.has('still')) plain(); else {
   // the big files start now, next to the code that will ask for them, not after it
   const sfx = weak || matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 ? '_s' : ''; for (const [f, as] of [['machine.glb', 'fetch'], ...['set_key', 'set_sky', 'set_lamp', 'land_sky'].map((n) => [`${n}${sfx}.webp`, 'image'])]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as, href: `${base}world/${f}`, crossOrigin: 'anonymous' }));
-  startWorld().then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); plain(); });
+  /* the code comes in right away, the heavy lifting waits until his name has typed itself */ void import('./world/world'); (location.hash ? Promise.resolve() : Promise.race([tale.typed, new Promise<void>((r) => setTimeout(r, 1600))])).then(startWorld).then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); plain(); });
 }
