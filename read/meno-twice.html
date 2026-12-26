@@ -17,9 +17,9 @@
 <link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/meno-twice">
 <meta name="theme-color" content="#fbf8ef">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="../assets/glass-DX8h-hbP.js"></script>
-  <script type="module" crossorigin src="../assets/read-DMESecJo.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/read-DLBSt-n7.css">
+  <script type="module" crossorigin src="../assets/glass-ChoFDfIm.js"></script>
+  <script type="module" crossorigin src="../assets/read-Ckz7NCqO.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-C8x2KDAt.css">
 </head>
 <body class="reading">
 <a class="skip" href="#story">Skip to the story</a>
@@ -30,13 +30,13 @@
     <h1>Why I built my own memory for AI agents.</h1>
     <figure class="still"><img src="../media/read/meno-twice.jpg" width="1200" height="630" alt="MENO’s building, with Claude, ChatGPT and Antigravity on the top floor."><figcaption><a href="../#meno-team">See it in the building</a></figcaption></figure>
 <section data-scene="m2">
-<p>I built Asweare to learn technologies, and I learned the ones I wanted to learn. I did it with coding agents: mostly Claude Code, with ChatGPT and Antigravity next to it.</p>
-<p>So I also had to learn how to work with them. I wrote my own skills for the things I kept repeating, like checking a database change or going through everything before a release. I wrote hooks that stop an agent from touching files it shouldn’t. That part worked.</p>
+<p>I built Asweare with coding agents helping me: mostly Claude Code, with ChatGPT and Antigravity next to it. The full development life cycle took about 4 months.</p>
+<p>So I had to learn how to work with them. I wrote my own skills for the things I kept repeating, like checking a database change or going through everything before a release. I wrote hooks that stop an agent from touching files it shouldn’t. That part worked.</p>
 <p>Memory didn’t.</p>
 </section>
 <section data-scene="meno-team">
 <h2>What it was like without it</h2>
-<p>You decide something in one chat, and the next chat has no idea. So I kept a big pile of notes for them, and I maintained it myself.</p>
+<p>You decide something in one chat, and the next chat has no idea. So there was an MD file for everything, and I maintained all of them myself.</p>
 <p>It got out of hand. At one point there were 542 records and about 260,000 words, and every agent was supposed to go through the parts that mattered before it did anything. That’s a lot of tokens before a single line of code gets written.</p>
 <p>And I kept changing my mind, because that’s how you build something. The old decision was still in there, in the same confident voice as the new one, and the agent couldn’t tell which one I still meant. I had to remember it all myself. In the end I deleted 531 of those records.</p>
 </section>
@@ -50,7 +50,7 @@
 <h2>The one I use now</h2>
 <p>I kept building on it and using it, and it ended up as something much smaller.</p>
 <p>A memory is a text file in your repo. It says what you decided and why, and it quotes the lines of code it’s about. When an agent asks, MENO opens the code and looks for those lines. If they’re still there, it gets the answer. If they’ve changed, it still gets the note, but it’s marked “check first”.</p>
-<div class="demo" data-stale><div class="row"><span>The code says</span><div class="switch" role="group" aria-label="What the code says"><button type="button" aria-pressed="true">1 server</button><button type="button" aria-pressed="false">4 servers</button></div></div><div class="heard" aria-live="polite"><p>You ask: <b>how many servers do we run?</b></p><p class="answer"></p></div></div>
+<div class="demo" data-stale><div class="row"><span>Codes last</span><div class="switch" role="group" aria-label="How long a login code lasts in the code"><button type="button" aria-pressed="true">10 minutes</button><button type="button" aria-pressed="false">5 minutes</button></div></div><div class="heard" aria-live="polite"><p>You ask: <b>how long does a login code last?</b></p><p class="answer"></p></div></div>
 <p>There’s no database and no account. It’s in Git with everything else, so you can review it in a pull request, and an old branch has the decisions that were true on that branch.</p>
 </section>
 <section data-scene="meno-notes">

@@ -181,7 +181,7 @@ var e={"v-tools":`<section data-scene="v">
 <p>I designed all of it too. Colours, text sizes, spacing and buttons live in one package that every screen uses, so if I change a button, it changes everywhere. There’s only one orange, and it’s for the dot, the plus button and any switch that’s on.</p>
 <p>It works in light and dark, with large text, with a screen reader, and with motion turned off. I went through that page by page, and that took a while.</p>
 </section>`,glass:`<section data-scene="phone">
-<p>I went a bit crazy on the liquid glass. It started with one tab bar. Then I wanted it everywhere, and getting it to work on Android was such a task to do.</p>
+<p>Apple’s liquid glass was the inspiration. I wanted the same reflections and the same colours stretching at the edges in my Flutter app, so I found a library that does it, liquid_glass_easy, and started building it in. It began with one tab bar. Then I wanted it everywhere, and getting it to work on Android was such a task to do.</p>
 <p>And after all that work, it just looked cheap.</p>
 </section>
 <section data-scene="glass">
@@ -203,7 +203,7 @@ var e={"v-tools":`<section data-scene="v">
 </section>
 <section data-scene="glass">
 <h3>What isn’t mine</h3>
-<p>The shader that bends the light is an open-source package called liquid_glass_easy, so I didn’t write that part. The springs, the controls and what happens on slower phones are mine.</p>
+<p>The shader that bends the light comes from liquid_glass_easy, which is open source, so I didn’t write that part. The springs, the controls and what happens on slower phones are mine.</p>
 <p>I also had to draw every control more than once. There’s the real glass, a painted version for phones that can’t keep up, and a plain one if you’ve turned motion off. They all have to be the same size and feel the same under your finger.</p>
 <p>I’ve run it on a few different Androids, and the oldest is a Redmi that’s about six years old. It’s smooth on all of them.</p>
 </section>`,settings:`<section data-scene="phone">
@@ -284,7 +284,7 @@ var e={"v-tools":`<section data-scene="v">
 <section data-scene="m-bell">
 <h3>The bell</h3>
 <p>Now the message is saved and Riya needs to know. The database rings a bell (<code>LISTEN/NOTIFY</code> in PostgreSQL), and every open app that cares hears it.</p>
-<p>The bell only says something changed. It never carries the message. If one phone is on bad signal and more than 64 KiB is waiting for it, I drop that one so it doesn’t slow down everybody else. It reconnects and catches up by itself.</p>
+<p>The bell only says something changed. It never carries the message. If one phone is on a slow connection and more than 64 KiB is waiting for it, I drop that one so it doesn’t slow down everybody else. It reconnects and catches up by itself.</p>
 </section>
 <section data-scene="m-push">
 <h3>The empty push</h3>
@@ -396,13 +396,13 @@ var e={"v-tools":`<section data-scene="v">
 <p>So I also keep a list of deletions, and after a restore my code runs all of them again. I tried it for real. I deleted an account, restored it from a backup, and deleted it again.</p>
 <p>I don’t regret building it big, because that’s how I learned what each piece is for. I’d just check the price first next time.</p>
 </section>`,"meno-twice":`<section data-scene="m2">
-<p>I built Asweare to learn technologies, and I learned the ones I wanted to learn. I did it with coding agents: mostly Claude Code, with ChatGPT and Antigravity next to it.</p>
-<p>So I also had to learn how to work with them. I wrote my own skills for the things I kept repeating, like checking a database change or going through everything before a release. I wrote hooks that stop an agent from touching files it shouldn’t. That part worked.</p>
+<p>I built Asweare with coding agents helping me: mostly Claude Code, with ChatGPT and Antigravity next to it. The full development life cycle took about 4 months.</p>
+<p>So I had to learn how to work with them. I wrote my own skills for the things I kept repeating, like checking a database change or going through everything before a release. I wrote hooks that stop an agent from touching files it shouldn’t. That part worked.</p>
 <p>Memory didn’t.</p>
 </section>
 <section data-scene="meno-team">
 <h3>What it was like without it</h3>
-<p>You decide something in one chat, and the next chat has no idea. So I kept a big pile of notes for them, and I maintained it myself.</p>
+<p>You decide something in one chat, and the next chat has no idea. So there was an MD file for everything, and I maintained all of them myself.</p>
 <p>It got out of hand. At one point there were 542 records and about 260,000 words, and every agent was supposed to go through the parts that mattered before it did anything. That’s a lot of tokens before a single line of code gets written.</p>
 <p>And I kept changing my mind, because that’s how you build something. The old decision was still in there, in the same confident voice as the new one, and the agent couldn’t tell which one I still meant. I had to remember it all myself. In the end I deleted 531 of those records.</p>
 </section>
@@ -416,7 +416,7 @@ var e={"v-tools":`<section data-scene="v">
 <h3>The one I use now</h3>
 <p>I kept building on it and using it, and it ended up as something much smaller.</p>
 <p>A memory is a text file in your repo. It says what you decided and why, and it quotes the lines of code it’s about. When an agent asks, MENO opens the code and looks for those lines. If they’re still there, it gets the answer. If they’ve changed, it still gets the note, but it’s marked “check first”.</p>
-<div class="demo" data-stale><div class="row"><span>The code says</span><div class="switch" role="group" aria-label="What the code says"><button type="button" aria-pressed="true">1 server</button><button type="button" aria-pressed="false">4 servers</button></div></div><div class="heard" aria-live="polite"><p>You ask: <b>how many servers do we run?</b></p><p class="answer"></p></div></div>
+<div class="demo" data-stale><div class="row"><span>Codes last</span><div class="switch" role="group" aria-label="How long a login code lasts in the code"><button type="button" aria-pressed="true">10 minutes</button><button type="button" aria-pressed="false">5 minutes</button></div></div><div class="heard" aria-live="polite"><p>You ask: <b>how long does a login code last?</b></p><p class="answer"></p></div></div>
 <p>There’s no database and no account. It’s in Git with everything else, so you can review it in a pull request, and an old branch has the decisions that were true on that branch.</p>
 </section>
 <section data-scene="meno-notes">
