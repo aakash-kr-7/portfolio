@@ -43,6 +43,8 @@ main { position: relative; z-index: 1; pointer-events: none; transition: opacity
 
 /* --- the opening film, and the words on it: page/opening.ts */
 .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .7s; } .film.gone { opacity: 0; }
+/* the wide film loses its sides on most screens. It ends on the first view of the live building, which stands right of the middle, so for its last second the crop slides over to where that one is */
+@media (min-aspect-ratio: 1/1) { .rolling.titled .film { object-position: 72% 50%; transition: object-position .8s cubic-bezier(.4, 0, .2, 1); } html:not(.rolling) .film { object-position: 72% 50%; } }
  .rolling, .rolling .room { background-color: var(--hot); } .rolling.inside, .rolling.inside .room { background-color: #a4cbe8; } .titled .film-skip { display: none; } .rolling { scrollbar-color: transparent transparent; }
 .top > * { transition: opacity .3s; } .rolling:not(.titled) .top > * { opacity: 0; pointer-events: none; }
 .cards { position: fixed; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; } html:not(.rolling) .cards { display: none; }
