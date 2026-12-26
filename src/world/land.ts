@@ -53,7 +53,7 @@ function stone(sky: THREE.Texture, scale: number, hours: Hour[]): THREE.ShaderMa
       float ring = floor(r / 6.2), n = 8.0 * (ring + 1.0), turn = a / 6.2831853 + ring * 0.137, slab_ = floor(turn * n), s = fract(turn * n), joint = max(line(min(s, 1.0 - s) * 6.2831853 * r / n, 0.03), line(r - 6.2 * floor(r / 6.2 + 0.5), 0.03)), shade = fract(sin(ring * 91.7 + slab_ * 47.3) * 4375.85);
       vec3 c = uPal[0] * mix(vec3(0.845, 0.84, 0.825), vec3(0.905, 0.90, 0.885), shade); c *= 1.0 - 0.22 * joint;
       // a line of brass for every hour, a short one for every half
-      float at = a / ${HOURS.step.toFixed(6)} + 5.0, h = floor(at + 0.5), off = (at - h) * ${HOURS.step.toFixed(6)} * r, on = step(-0.5, h) * step(h, 11.5), hot = on * exp(-pow((h + 7.0 - uHour) * 2.4, 2.0)), brass = on * line(off, 0.075) * step(17.0, r) * step(r, 44.4);
+      float at = a / ${HOURS.step.toFixed(6)} + 5.0, h = floor(at + 0.5), off = (at - h) * ${HOURS.step.toFixed(6)} * r, on = step(-0.5, h) * step(h, 11.5), hot = on * exp(-pow((h + 7.0 - uHour) * 2.4, 2.0)) * (1.0 - smoothstep(0.4, 0.9, uNight)), brass = on * line(off, 0.075) * step(17.0, r) * step(r, 44.4);
       float half_ = floor(at) + 0.5; brass = max(brass, step(0.0, half_) * step(half_, 11.0) * line((at - half_) * ${HOURS.step.toFixed(6)} * r, 0.05) * step(41.6, r) * step(r, 44.4)); brass = max(brass, max(line(r - 44.5, 0.09), line(r - 57.6, 0.09))); brass = max(brass, line(r - 17.0, 0.09)); c = mix(c, BRASS * 0.66, brass);
       float sun = sunlit(vP);
       if (r > 40.0) for (int i = 0; i < 12; i++) { vec4 o = uAt[i]; vec2 t = vec2(cos(o.z), -sin(o.z)), f = vec2(sin(o.z), cos(o.z)); float g = dot(uSun.xz, f), k = dot(o.xy - q, f) / g; if (k <= 0.0) continue; vec3 p = vP + uSun * k; float u = dot(p.xz - o.xy, t) / o.w, y = (p.y - FLOOR) / uTall; if (abs(u) > 1.06 || y > 1.06) continue; sun *= 1.0 - textureLod(tHour, vec2((float(i) + 0.109 + (u * 0.5 + 0.5) * 0.782) / 12.0, 0.109 + y * 0.782), 0.5 + k * 0.16).r; }
@@ -61,12 +61,12 @@ function stone(sky: THREE.Texture, scale: number, hours: Hour[]): THREE.ShaderMa
     }` });
 }
 
-/** The hours, and the edge of the floor. The hour the shadow is on lights up. */
+/** The hours, and the edge of the floor. The hour the shadow is on lights up, by day: at night a sundial doesn't know. */
 function hoursPaint(): THREE.ShaderMaterial {
   return paintable({ uniforms: { ...shared }, vertexShader: 'attribute vec4 color; varying vec3 vP, vN, vB; void main() { vB = color.rgb; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */ `${ENV}${COMMON} varying vec3 vP, vN, vB;
     void main() {
-      vec3 n = normalize(vN), v = normalize(cameraPosition - vP); float i = floor(vB.g * 32.0), up = 0.5 + 0.5 * n.y, now = i < 12.0 ? exp(-pow((i + 7.0 - uHour) * 2.4, 2.0)) : 0.0; vec3 a = uPal[0] * 0.93;
+      vec3 n = normalize(vN), v = normalize(cameraPosition - vP); float i = floor(vB.g * 32.0), up = 0.5 + 0.5 * n.y, now = i < 12.0 ? exp(-pow((i + 7.0 - uHour) * 2.4, 2.0)) * (1.0 - smoothstep(0.4, 0.9, uNight)) : 0.0; vec3 a = uPal[0] * 0.93;
       vec3 c = daylight(a, max(dot(n, uSun), 0.0) * 1.35 * sunlit(vP + n * 0.05), vB.b * (0.55 + 0.45 * up), vP) + a * (1.0 - up) * vB.b * uW.y * 0.36 + room(reflect(-v, n)) * coat(dot(n, v), 0.03) * 0.5;
       c = air(c * (1.0 - 0.55 * uNight), vP, 0.0024); c = mix(c, mix(air(uHot, vP, 0.0024), uHot, 0.72) * (0.86 + 0.34 * max(n.z, 0.0) + 0.5 * uNight), now); gl_FragColor = vec4(min(c, vec3(9.0)), 1.0);
     }` });

@@ -165,35 +165,34 @@ export function ink(): THREE.ShaderMaterial {
 }
 
 /** Steel, brass and painted parts that move, in one material: which one is written on each face. */
-export function solid(fixed = -1, opts: { gloss?: number; dissolve?: boolean } = {}): THREE.ShaderMaterial {
+export function solid(fixed = -1, opts: { gloss?: number } = {}): THREE.ShaderMaterial {
   return paintable({
-    defines: { ...(fixed < 0 ? { TONE: 1 } : {}), ID: fixed, ...(opts.dissolve ? { DISSOLVE: 1 } : {}) }, vertexShader: VERT, uniforms: { ...shared, uGloss: { value: opts.gloss ?? 0.1 }, uGone: { value: 0 } },
-    fragmentShader: /* glsl */ `${ENV}${HEAD} uniform float uGloss, uGone;
-${NOISE}    void main() {
+    defines: { ...(fixed < 0 ? { TONE: 1 } : {}), ID: fixed }, vertexShader: VERT, uniforms: { ...shared, uGloss: { value: opts.gloss ?? 0.1 } },
+    fragmentShader: /* glsl */ `${ENV}${HEAD} uniform float uGloss;
+    void main() {
       #ifdef TONE
       int id = int(vTone * 32.0);
       #else
       int id = ID;
       #endif
-      vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = dot(n, v); vec3 r = reflect(-v, n), glow = vec3(0.0);
-      #ifdef DISSOLVE
-      float g = n3(vO * 5.0) * 0.6 + n3(vO * 13.0) * 0.4; if (g < uGone * 1.1 - 0.05) discard; glow = uHot * 3.0 * smoothstep(uGone * 1.1 + 0.02, uGone * 1.1 - 0.05, g) * step(0.01, uGone);
-      #endif
+      vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = dot(n, v); vec3 r = reflect(-v, n);
       vec3 c; if (id == 11 || id == 12) { vec3 t = id == 11 ? STEEL : BRASS; c = seen(vP, r, id == 11 ? 0.03 : 0.1, f) * mix(t, vec3(1.0), fres(nv, 0.0)) * 1.05 + t * lit(vP, n, f) * 0.1; }
       else c = paint(id) * lit(vP, n, f) + seen(vP, r, uGloss, f) * coat(nv, id == 6 ? 0.022 : 0.045);
-      gl_FragColor = vec4(min(faded(c, f, vP) + glow, vec3(9.0)), 1.0);
+      gl_FragColor = vec4(min(faded(c, f, vP), vec3(9.0)), 1.0);
     }` });
 }
 
 /**
  * A brass rail that shows its use. Whatever rolls on it keeps the top of the rods bright; left alone, it tarnishes in
- * patches. uAge is how far that has gone, and everything behind uFront has just been run over. uv.x runs along the rail.
+ * patches. uAge is how far that has gone, and everything behind uFront has just been run over. uv.x runs along the rail,
+ * and uLen is how much of it is out.
  */
 export function worn(): THREE.ShaderMaterial {
-  return paintable({ vertexShader: VERT, uniforms: { ...shared, uAge: { value: 0.5 }, uFront: { value: 0 } },
-    fragmentShader: /* glsl */ `${ENV}${HEAD} uniform float uAge, uFront;
+  return paintable({ vertexShader: VERT, uniforms: { ...shared, uAge: { value: 0.5 }, uFront: { value: 0 }, uLen: { value: 1 } },
+    fragmentShader: /* glsl */ `${ENV}${HEAD} uniform float uAge, uFront, uLen;
 ${NOISE}
     void main() {
+      if (vUv.x > uLen) discard;
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP), r = reflect(-v, n); int f = floorAt(vP); float nv = dot(n, v);
       float grain = n3(vP * 3.2) * 0.7 + n3(vP * 13.0) * 0.3, age = uAge * smoothstep(uFront - 0.01, uFront + 0.05, vUv.x);
       float t = smoothstep(grain * 0.5, grain * 0.5 + 0.6, age * 1.15); t = max(t, 0.35 * (1.0 - smoothstep(-0.3, 0.6, n.y)) * step(0.001, uAge));

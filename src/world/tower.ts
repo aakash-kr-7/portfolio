@@ -34,7 +34,7 @@ export const REST: Stage = { mode: 'idle', want: 0, focus: null, share: 0.83, fl
 const PAINTS = { building: DAY_PAINT, app: ['#fafaf7', '#ff6a1f', '#e9e5fa', '#19191f', '#cfc7f2', '#28244a', '#15131c', '#ff6a1f', '#19191f', '#d9f3e6'] };
 interface Free { p: THREE.Vector3; v: THREE.Vector3; r: number; kind: number; life: number; spin: number }
 
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q0 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = new THREE.Vector3(), ZAX = new THREE.Vector3(0, 0, 1), YAX = new THREE.Vector3(0, 1, 0);
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q0 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = new THREE.Vector3(), SIGN = new THREE.Color('#ffd9b8'), ZAX = new THREE.Vector3(0, 0, 1), YAX = new THREE.Vector3(0, 1, 0);
 const N = 14, STEP = Math.PI * 2 / N, IDLE = 6, GAP = AT.end / IDLE, MAX = 420, i_ = (f: FloorName): number => FLOORS.indexOf(f);
 
 export class Tower {
@@ -72,7 +72,7 @@ export class Tower {
       if (/^sock/.test(id)) grp.rotation.y = path.spots.sockets[Number(id.slice(4))][3]; grp.updateMatrix(); m.matrix.copy(w).premultiply(m4.copy(grp.matrix).invert()); grp.add(m); this.root.add(grp);
     }
     const gather = (o: THREE.Group, at: THREE.Vector3, re: RegExp): void => { o.position.copy(at); this.root.add(o); for (const [k, c] of Object.entries(this.part)) if (re.test(k)) { c.position.sub(at); o.add(c); } };
-    gather(this.V, new THREE.Vector3(-1.95, Y.v + 0.36, 0.55), /^v_/); gather(this.drawer, new THREE.Vector3(), /^(drawer|handle|dl_)/); for (const [k, c] of Object.entries(this.part)) if (/^dl_(?!front)/.test(k)) this.loads.set(c, c.position.z); this.part.V = this.V;
+    gather(this.V, new THREE.Vector3(-1.95, Y.v + 0.36, 0.55), /^v_/); gather(this.drawer, new THREE.Vector3(), /^(drawer|handle|dl_)/); for (const [k, c] of Object.entries(this.part)) if (/^dl_(?!front)/.test(k)) { this.loads.set(c, c.position.z); /* the names lie flat and are seen from low down, so they're printed tall, like words on a road */ c.scale.z = 1.5; } this.part.V = this.V;
     const out = (n: string): THREE.Mesh => meshes.find((m) => (m.name || m.parent!.name) === n)!; this.land = new Land(out('LAND'), out('PROPS'), sky, path.scale.land_sky, path.spots.hours); this.root.add(this.land.root, this.fx.root);
     this.build(photo, video); for (const m of this.clear) m.layers.set(GLASS); this.apply(0.016);
   }
@@ -107,7 +107,7 @@ export class Tower {
   /** Every place on the way where something touches something else. */
   private score(): void {
     const J = this.journey, fx = this.fx, at = v1, mark = (t: number, go: (k: number) => void): void => { this.marks.push({ t, go }); }, drop = (t: number, look: 'steel' | 'hot' | 'glass', power: number, r = R): void => mark(t, (k) => { at.copy(J.at(t + 0.001, this.pose2).p).y -= r; fx.hit(at, look, power * k); });
-    mark(0.06, (k) => { this.you.point(0.5, -0.4, 0.14, at); fx.wave(at, 0.8, 'hot', 2); fx.flash(at, 'hot', k, 0.35); });
+    mark(0.06, (k) => { this.you.point(0.5, -0.4, 0.14, at); fx.wave(at, 0.8, 'hot', 2, this.you.facing()); fx.flash(at, 'hot', k, 0.35); });
     drop(AT.deck, 'steel', 0.3); drop(AT.door, 'steel', 0.45); drop(AT.api, 'steel', 0.4); drop(AT.tray, 'steel', 0.3); drop(AT.seal, 'steel', 0.4); drop(AT.cup, 'steel', 0.5); drop(AT.land, 'steel', 0.55, RS);
     AT.pins.forEach((t, i) => { mark(t, (k) => { at.copy(J.at(t, this.pose2).p).x -= R; fx.spark(at, 4, 1.6 * k + 0.6); fx.ring(at, 0.34, 'steel', v2.set(1, 0, 0).clone(), 0.35, 0.8 * k); }); mark(t + 0.2, (k) => { at.set([1.3, 0, -1.3][i], Y.door + 2.47, 1.44); fx.ring(at, 0.5, 'good', FRONT, 0.6, k); fx.flash(at, 'good', 0.55 * k, 0.4); }); });
     mark(AT.stamp + 0.22, (k) => { at.copy(J.at(AT.stamp + 0.22, this.pose2).p).y -= R; fx.hit(at, 'hot', 0.8 * k); this.wobble.v += 1.5 * k; });
@@ -117,7 +117,7 @@ export class Tower {
     mark(AT.stored, (k) => { at.copy(this.journey.pocket).z += 0.24; fx.hit(at, 'steel', 0.75 * k, FRONT); });
     mark(AT.turned, (k) => { fx.spark(at.set(1.2, Y.db + 1.78, 0.4), 6, 2 * k, 'steel', FRONT); fx.dust(at, 3, 0.3, 0.6); });
     mark(AT.launch + 0.1, (k) => { at.set(4.42, Y.live + 0.56, 0.55); fx.hit(at, 'glass', 1.1 * k); fx.wave(at, 0.9, 'hot', 2); });
-    mark(AT.arrive, (k) => { this.friend.point(0, 0.55, 0.2, at); fx.wave(at, 1.7, 'hot', 3); fx.flash(at, 'hot', 1.2 * k, 0.6); fx.spark(at, Math.round(12 * k), 2.6, 'hot', FRONT); });
+    mark(AT.arrive, (k) => { /* from the notification, flat on the glass, and gone before they reach the time above it */ this.friend.point(0, 0.2, 0.16, at); fx.wave(at, 0.74, 'hot', 3, this.friend.facing()); fx.flash(at, 'hot', 1.2 * k, 0.6); fx.spark(at, Math.round(12 * k), 2.6, 'hot', FRONT); });
   }
   private sign(s: string, w: number, h: number, bg: string, ink: string): THREE.Mesh {
     const c = document.createElement('canvas'); c.height = 128; c.width = Math.round(128 * w / h); const g = c.getContext('2d')!; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, 128); } g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${bg ? 82 : 92}px "Hubot Sans Variable", sans-serif`; const k = Math.min(1, (c.width - 24) / g.measureText(s).width); g.setTransform(k, 0, 0, k, c.width / 2, 66); g.fillText(s, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -210,8 +210,8 @@ export class Tower {
     this.swingV += (-this.swing * 95 - this.swingV * 1.4) * dt; this.swing += this.swingV * dt; P.bell.rotation.z = this.swing * 0.8; P.clapper.rotation.z = -this.swing * 1.4; P.clapper.position.x = this.path.pivots.clapper[0] + this.swing * 1.1; this.live.step(dt, F === 'live' || S.slow, (i) => this.path.spots.sockets[i][3]);
 
     // --- the host in its drawer, what it used to be, and the gate every release goes through
-    const C = F === 'cloud' ? (() => { const t = (this.clock * 0.09) % 1; return { up: pulse(t, 0.02, 0.06, 0.98, 1), load: pulse(t, 0.12, 0.4, 0.55, 0.62), gone: io(seg(t, 0.68, 0.8)) }; })() : S.cloud, out = A?.a === 'server' ? 1 : C.up > 0 ? io(seg(C.gone, 0.35, 0.9)) : 0; { // the drawer has weight: it runs a little past, and whatever is in it slides after it
-      const T = this.tray, before = T.v; T.to(out, dt); if (T.x < 0) { if (T.v < -0.6) { this.thud = 0.45; fx.hit(v1.set(-0.35, Y.cloud + 0.44, 2.2), 'steel', 1.1, FRONT); fx.dust(v1.set(-0.35, Y.cloud + 0.05, 2.3), 8, 1.6, 1.1); } T.x = 0; T.v *= -0.22; } if (before > 0.5 && T.x >= 1 && this.slid < 1) { fx.hit(v1.set(-0.35, Y.cloud + 0.42, 4.3), 'steel', 0.9, FRONT); fx.dust(v1.set(-0.35, Y.cloud - 0.2, 4.2), 7, 1.8, 1.1); this.thud = 0.3; } this.slid = T.x; this.drawer.position.z = -2.42 * (1 - T.x); const s = clamp(this.spill.to(clamp((before - T.v) / Math.max(dt, 0.004) * 0.012, -0.12, 0.12), dt), -0.14, 0.14); for (const c of this.drawer.children) if (this.loads.has(c)) c.position.z = this.loads.get(c)! + s; } this.cloud.step(dt, C.up, C.load, C.gone, now);
+    const C = F === 'cloud' ? (() => { const t = (this.clock * 0.09) % 1; return { up: pulse(t, 0.02, 0.06, 0.98, 1), load: pulse(t, 0.12, 0.4, 0.55, 0.62), gone: io(seg(t, 0.68, 0.8)) }; })() : S.cloud, out = A?.a === 'server' ? 1 : C.up > 0 ? io(seg(C.gone, 0, 0.4)) : 0; { // the drawer has weight: it runs a little past, and whatever is in it slides after it
+      const T = this.tray, before = T.v; T.to(out, dt); if (T.x < 0) { if (T.v < -0.6) { this.thud = 0.45; fx.hit(v1.set(-0.35, Y.cloud + 0.44, 2.2), 'steel', 1.1, FRONT); fx.dust(v1.set(-0.35, Y.cloud + 0.05, 2.3), 8, 1.6, 1.1); } T.x = 0; T.v *= -0.22; } if (before > 0.5 && T.x >= 1 && this.slid < 1) { fx.hit(v1.set(-0.35, Y.cloud + 0.42, 3.4), 'steel', 0.9, FRONT); fx.dust(v1.set(-0.35, Y.cloud - 0.2, 3.3), 7, 1.8, 1.1); this.thud = 0.3; } this.slid = T.x; this.drawer.position.z = -2.42 + /* far enough to see in, and not so far that it hides the floor's name */ 1.5 * T.x; const s = clamp(this.spill.to(clamp((before - T.v) / Math.max(dt, 0.004) * 0.012, -0.12, 0.12), dt), -0.14, 0.14); for (const c of this.drawer.children) if (this.loads.has(c)) c.position.z = this.loads.get(c)! + s; } this.cloud.step(dt, C.up, C.load, C.gone, now);
     this.ship.alarm = S.dark || S.flood === 1 || A?.a === 'server' ? 1 : 0; this.ship.step(dt * this.speed, now, S.dark ? 1.2 : S.flood === 1 ? 1.15 : C.load * 0.6); this.meno.step(dt, F && F[0] === 'm' ? Number(F[1]) : -1);
 
     // --- up the tube, to somebody else's phone
@@ -229,6 +229,7 @@ export class Tower {
     else if (A?.a !== 'server') on.forEach((x, i) => { on[i] = x + (FULL[i] * (S.glow?.[i] ?? 1) - x) * Math.min(1, dt * 7); });
     if (A) dead = this.breaking(A, dt); else this.speed = S.dark ? 0 : 1; if (S.dark) dead = 1; this.pour(S.flood, dt);
     sl.uOn.value = dead ? Number(now % 0.7 < 0.35) * 0.8 : 0.6; (sl.uC.value as THREE.Color).set(dead ? '#ff3b30' : '#6dffa8'); for (const k of ['ship', 'live', 'db', 'queue', 'evals', 'v', 'seal', 'api', 'door'] as const) this.lamps[`lamp_${k}`].uniforms.uOn.value = 0.1 + shared.uNight.value * 1.1 * on[i_(k)];
+    { /* ink by day, because the hour behind it is orange, and lit at night */ const g = shared.uNight.value; (this.lamps.lamp_sign.uniforms.uC.value as THREE.Color).set('#1c1d22').lerp(SIGN, io(seg(g, 0.4, 0.9))); }
     this.lamps.lamp_sign.uniforms.uOn.value = 0.34 + shared.uNight.value * 0.5 * (mode === 'break' ? 0.15 : clamp(on[11] * 2.4)) * (Math.sin(now * 47) > -0.98 ? 1 : 0.6);
     if (this.dim > 0) { this.dim = Math.max(0, this.dim - dt * 0.5); on[i_('v')] *= 1 - 0.85 * clamp(this.dim * 3); }
     this.loose(dt); fx.step(dt); this.balls.count = this.n; this.balls.instanceMatrix.needsUpdate = true; this.aKind.needsUpdate = true; const u = shared.uBalls.value; for (let i = 0; i < MAX_BALLS; i++) { if (i < this.nears) u[i].copy(this.near[i]); else u[i].set(0, -99, 0, 0); } this.was = tau;
@@ -241,7 +242,7 @@ export class Tower {
   }
   /** The words round the anvil: yours, and then what they turn into. */
   private print(sealed: boolean): void {
-    const text = sealed ? this.cipher || 'kQ3v9xT0pLm2' : this.message || 'Chai at 6?', key = `${sealed}${text}`; if (key === this.bandKey) return; this.bandKey = key; const c = this.bandTex.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = sealed ? '#17181d' : '#ece5d6'; g.fillRect(0, 0, 2048, 72); g.fillStyle = sealed ? '#ffb38f' : '#17181d'; g.font = sealed ? '500 44px "Martian Mono Variable", monospace' : '700 50px "Hubot Sans Variable", sans-serif'; g.textBaseline = 'middle'; const gap = sealed ? 30 : 70, w = g.measureText(text).width + gap, n = Math.max(1, Math.round(2048 / w)), pad = 2048 / n; for (let i = 0; i < n; i++) { g.save(); const k = Math.min(1, (pad - gap / 2) / (w - gap)); g.translate(i * pad, 38); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); } this.bandTex.needsUpdate = true;
+    const text = sealed ? this.cipher || 'kQ3v9xT0pLm2' : this.message || 'Chai at 6?', key = `${sealed}${text}`; if (key === this.bandKey) return; this.bandKey = key; const c = this.bandTex.image as HTMLCanvasElement, g = c.getContext('2d')!; g.fillStyle = sealed ? '#17181d' : '#ece5d6'; g.fillRect(0, 0, 2048, 72); g.fillStyle = sealed ? '#ffb38f' : '#17181d'; g.font = sealed ? '500 44px "Geist Mono Variable", monospace' : '700 50px "Hubot Sans Variable", sans-serif'; g.textBaseline = 'middle'; const gap = sealed ? 30 : 70, w = g.measureText(text).width + gap, n = Math.max(1, Math.round(2048 / w)), pad = 2048 / n; for (let i = 0; i < n; i++) { g.save(); const k = Math.min(1, (pad - gap / 2) / (w - gap)); g.translate(i * pad, 38); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); } this.bandTex.needsUpdate = true;
   }
   private photos(p: number, bad: number, gone: number, shake: number, now: number): void {
     const base = Y.queue, top = base + 0.58, S = 1.22, cx = -1.1, scan = seg(p, 0.32, 0.6), x = p < 0.3 ? -3.0 + (cx + 3.0) * io(p / 0.3) : p < 0.62 ? cx : cx + 1.75 * io(seg(p, 0.62, 0.78)), split = io(seg(p, 0.78, 0.97)), off = 1 - io(seg(p, 0.985, 1));
