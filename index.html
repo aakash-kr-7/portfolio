@@ -2,319 +2,478 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aakash Kumar, engineer. I learn by shipping the whole thing.</title>
-<meta name="description" content="Aakash Kumar built Asweare end to end and took it to production: Android app, servers, database, AWS, AI, push, real-time chat, analytics and an admin console. Open to roles in Delhi NCR.">
-<meta property="og:title" content="Aakash Kumar, engineer">
-<meta property="og:description" content="I wanted to know how real software works, all of it. So I built a whole product and shipped it.">
-<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/system.jpg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aakash Kumar | Full-stack engineer · Asweare and MENO</title>
+<meta name="description" content="Aakash Kumar, full-stack engineer. I designed and shipped Asweare on Android, I run it on AWS, and I built MENO so my coding agents stop forgetting what we decided.">
+<meta property="og:title" content="Aakash Kumar · I built Asweare, all the way from the front end to AWS">
+<meta property="og:description" content="Liquid glass and a Dynamic Island in Flutter, an AI planner that texts first, real-time chat, PostgreSQL, and an AWS setup I cut from $158 to about $40 a month.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/og.jpg">
 <meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/">
-<meta name="theme-color" content="#0e0e12">
+<meta name="theme-color" content="#a9c6bf">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="./assets/index-Bbn-DSYX.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-ZWzYrj5N.css">
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !location.hash && !/still|fast/.test(location.search)) document.documentElement.classList.add('waking')</script>
+  <script type="module" crossorigin src="./assets/index-Bg4jXMQs.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C-n81HKE.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-
-<div class="intro" aria-hidden="true">
-  <div class="intro-island"><span class="intro-dot"></span><span class="intro-name">Aakash Kumar</span></div>
-</div>
-
-<div class="cursor" aria-hidden="true"><span class="cursor-label"></span></div>
+<div class="room" aria-hidden="true"><canvas id="room"></canvas></div>
 
 <header class="top">
-  <a class="mark" href="#top" aria-label="Aakash Kumar, back to top"><span class="mark-dot"></span>Aakash Kumar</a>
-  <nav aria-label="Sections">
-    <a href="#follow">Follow it</a>
-    <a href="#learned">What I learned</a>
-    <a href="#meno">MENO</a>
-    <a href="#contact" class="nav-cta" data-cursor="Say hi">Contact</a>
+  <div class="isle"><a class="name" href="#top">Aakash Kumar<i class="stop"></i></a><p class="isle-say" role="status" aria-live="polite"><i></i><span></span><button type="button" hidden></button></p></div>
+  <nav class="bar" aria-label="Sections">
+    <a href="#top">Start</a><a href="#tower">Building</a><a href="#front">App</a><a href="#v">V</a><a href="#people">People</a><a href="#api">API</a><a href="#data">Data</a><a href="#security">Security</a><a href="#github">GitHub</a><a href="#aws">AWS</a><a href="#extras">Extras</a><a href="#meno">MENO</a><a href="#contact">Contact</a>
   </nav>
+  <div class="ends"><a class="pill" data-link="email">Email me</a></div>
 </header>
 
 <main id="main">
 
-<div class="sys">
-  <div class="sys-stage" aria-hidden="true">
-    <canvas class="sys-canvas"></canvas>
-    <div class="sys-labels"></div>
-    <img class="sys-still" src="media/system-still.jpg" alt="" loading="lazy">
+<section class="hero" id="top" data-ch="top">
+  <div class="hero-in">
+    <h1><span>Aakash</span> <span>Kumar<i class="stop"></i></span></h1>
+    <p class="what">I built Asweare, all the way from the front end to AWS.</p>
+    <p class="role">It’s a social app for the people you really know, with an AI planner called V inside it. I’m the <span data-role-title>full-stack engineer</span> behind all of it, and it’s live on Android.</p>
+    <form class="send" autocomplete="off">
+      <label for="msg">Send a message and ride along with it</label>
+      <div><input id="msg" name="msg" maxlength="80" placeholder="Chai at 6?" enterkeyhint="send"><button class="pill" type="submit">Send</button></div>
+      <p class="tip" data-arrow="up-right">Press this. You’ll follow it down the whole building.</p>
+    </form>
+    <p class="seek">Open to tech jobs, software development and everything around it.</p>
   </div>
+  <ul class="index" aria-label="What I built">
+    <li><a href="#front-glass"><b>Liquid glass</b><span>Flutter, every control</span></a></li>
+    <li><a href="#front-island"><b>Dynamic Island</b><span>grown from a dot</span></a></li>
+    <li><a href="#front-offline"><b>State</b><span>Riverpod + SQLite</span></a></li>
+    <li><a href="#v-talk"><b>V, an AI agent</b><span>tools, memory, tests</span></a></li>
+    <li><a href="#people-discover"><b>Feed and Discover</b><span>my own algorithm</span></a></li>
+    <li><a href="#api"><b>TypeScript API</b><span>300+ endpoints</span></a></li>
+    <li><a href="#data"><b>PostgreSQL</b><span>136 app tables</span></a></li>
+    <li><a href="#security"><b>Security</b><span>823 access rules</span></a></li>
+    <li><a href="#github"><b>GitHub</b><span>five checks, 3,137 tests</span></a></li>
+    <li><a href="#aws"><b>AWS</b><span>$158 down to ~$40</span></a></li>
+  </ul>
+</section>
 
-  <!-- The whole system, slowly turning. Every tile is a part of Asweare I built or wired up. -->
-  <section class="hero" id="top">
-    <div class="hero-inner">
-      <p class="hero-eyebrow">Aakash Kumar · backend and full-stack engineer · Delhi NCR</p>
-      <h1 class="hero-title">
-        <span class="line">I wanted to know how</span>
-        <span class="line">real software works.</span>
-        <span class="line line-hot">All of it.</span>
-      </h1>
-      <p class="hero-sub">So I built <a data-link="asweare">Asweare</a>, a social app with a private planner, and took it all the way to production myself. The Android app, the servers, the database, AWS, the AI, the admin tools. Every part on the map behind this text is something I built or wired in.</p>
-      <div class="hero-actions">
-        <a class="btn btn-hot" href="#follow" data-cursor="Watch">Follow a message through it</a>
-        <a class="btn btn-ghost" data-link="email" data-cursor="Email">Email me</a>
+<section class="map" id="tower" data-ch="tower" aria-labelledby="map-h">
+  <div class="map-in">
+    <div class="map-words">
+      <h2 id="map-h">The whole app is one building.</h2>
+      <p>Every floor is one part of it. The app you hold is on the roof, the server that pays for everything is at the bottom, and scrolling takes you down floor by floor.</p>
+      <p>It’s also a sundial. Asweare plans your day, so this page is one. Keep an eye on the shadow.</p>
+      <div class="lens" role="group" aria-label="Show the parts for a role"><span>Hiring for something specific?</span>
+        <div class="switch"><button type="button" data-role="all" aria-pressed="true">Everything</button><button type="button" data-role="mobile" aria-pressed="false">Mobile &amp; UI</button><button type="button" data-role="backend" aria-pressed="false">Backend</button><button type="button" data-role="ai" aria-pressed="false">AI</button><button type="button" data-role="cloud" aria-pressed="false">Cloud</button></div>
+        <p class="tip" data-arrow="up">Pick a role and see which floors I’d show you.</p>
       </div>
-      <p class="hero-hint"><span class="only-fine">Drag the map to turn it. Hover a part to see what it talks to, click it to read how I built it.</span><span class="only-touch">Tap a part on the map to see what it talks to.</span></p>
-      <p class="live" data-live><span class="live-dot"></span><span class="live-text">Live on AWS Mumbai since December 14, 2026</span></p>
+      <p class="stackline" role="status"></p>
     </div>
-  </section>
+    <ol class="labels" aria-label="The floors, from the top"></ol>
+    <p class="tip map-tip" data-arrow="right">Click any floor to open it</p>
+  </div>
+</section>
 
-  <!-- Follow one thing through every part it touches. The 3D scene behind this section plays each step. -->
-  <section class="follow" id="follow" aria-labelledby="follow-title">
-    <div class="follow-pin">
-      <div class="follow-head">
-        <p class="kicker kicker-hot">Follow it through</p>
-        <h2 id="follow-title">One tap touches half the system.</h2>
-        <ol class="jtabs" aria-label="Journeys"></ol>
-      </div>
-      <div class="follow-card" aria-live="polite">
-        <p class="follow-journey"></p>
-        <h3 class="follow-step"></h3>
-        <p class="follow-text"></p>
-        <div class="follow-bar"><span></span></div>
-      </div>
-      <figure class="follow-phone" aria-hidden="true">
-        <video muted playsinline loop preload="none"></video>
-      </figure>
+<section class="act flows" id="front" data-ch="front" aria-label="The app">
+  <div class="stick">
+    <div class="panel">
+      <p class="where"><b>Floor 11</b> The app</p>
+      <article class="flow" id="front-glass">
+        <h2>I went a bit crazy on the liquid glass.</h2>
+        <p class="lead">It started with one tab bar. Then I wanted it on every bar, switch and button, so I built the whole set.</p>
+        <ul class="stack" aria-label="Built with"><li>Flutter</li><li>Dart</li><li>GLSL</li><li>Spring physics</li></ul>
+        <p class="tip" data-arrow="right">Grab anything floating off the phone. It’s all real, and so are this page’s own buttons.</p>
+        <dl class="eng"><div><dt>Two springs on every thumb</dt><dd>The front edge gets a 0.27 second spring and the back a 0.43 one. That’s why it stretches and then catches up.</dd></div><div><dt>Flat when nothing moves</dt><dd>The lens only draws while something’s moving. A frame gets 16 milliseconds and a still button shouldn’t cost any of them.</dd></div><div><dt>Three levels of glass</dt><dd>A slower phone gets the same motion without the lens.</dd></div><div><dt>What isn’t mine</dt><dd>The lens shader is the open-source liquid_glass_easy. The springs, the controls and the fallbacks are mine.</dd></div></dl>
+        <div class="foot"><button class="more" type="button" data-open="phone">Why it used to look cheap</button></div>
+      </article>
+      <article class="flow" id="front-island">
+        <h2>The orange dot turned into a Dynamic Island.</h2>
+        <p class="lead">Every title in the app ends with an orange full stop. I kept looking at it and thought, what if that dot could talk? So now it opens, tells you what just happened and goes back to being a dot.</p>
+        <ul class="stack" aria-label="Built with"><li>Flutter</li><li>Priority queue</li><li>Spring physics</li><li>Screen readers</li></ul>
+        <div class="chips" data-isle><button type="button" data-say="news">Post something</button><button type="button" data-say="undo">Move a task</button><button type="button" data-say="sending">Send a photo</button><button type="button" data-say="error">Fail to send</button><button type="button" data-say="offline">Lose signal</button><button type="button" data-say="burst">All at once</button></div>
+        <p class="tip" data-arrow="up">Press one and watch the dot on the phone. My name at the top left does it too.</p>
+        <dl class="eng"><div><dt>One queue, six kinds of message</dt><dd>An error goes first, then Undo, offline, sending, news and live. Whatever can wait, waits.</dd></div><div><dt>News replaces news</dt><dd>If two things happen together you only hear the newer one, so it never nags.</dd></div><div><dt>No banners anywhere</dt><dd>One place for every message meant I could delete all the pop-ups.</dd></div><div><dt>It’s read out loud too</dt><dd>Screen readers get the same words at the same moment.</dd></div></dl>
+      </article>
+      <article class="flow" id="front-offline">
+        <h2>It has to work when the metro goes underground.</h2>
+        <p class="lead">State was the hard part of the front end. Send something with no signal and it still shows up straight away, with a hollow dot, because it hasn’t really happened yet.</p>
+        <ul class="stack" aria-label="Built with"><li>Riverpod</li><li>Drift</li><li>SQLite</li><li>Idempotent retries</li></ul>
+        <div class="demo" data-offline><div class="row"><div class="switch" role="group" aria-label="Signal"><button type="button" aria-pressed="true">Online</button><button type="button" aria-pressed="false">Offline</button></div><button type="button" class="pill" data-react>React to a post</button></div><ul class="queue" aria-live="polite"></ul></div>
+        <p class="tip" data-arrow="up">Go offline, react a few times, then come back.</p>
+        <dl class="eng"><div><dt>Three versions of the truth</dt><dd>What’s on screen, what’s waiting to send and what the server confirmed are kept apart. Riverpod shares them between screens.</dd></div><div><dt>Saved before it’s sent</dt><dd>Every action goes into SQLite with its own ID, and only then does the request leave.</dd></div></dl>
+      </article>
+      <article class="flow" id="front-look">
+        <h2>There’s one orange in the whole app.</h2>
+        <p class="lead">I designed the look too. If orange is on everything it means nothing, so it’s only on the dot, the plus and a switch that’s on. The rest is ink, paper and a little lavender.</p>
+        <ul class="stack" aria-label="Built with"><li>Design tokens</li><li>Light and dark</li><li>Responsive layout</li><li>Large text</li></ul>
+        <div class="demo"><div class="row"><div class="switch" data-paint role="group" aria-label="Paint the building"><button type="button" aria-pressed="true">This building</button><button type="button" aria-pressed="false">The app’s colours</button></div><div class="switch" data-dark role="group" aria-label="Light or dark"><button type="button" aria-pressed="true">Light</button><button type="button" aria-pressed="false">Dark</button></div></div><ul class="swatches" aria-label="The app’s palette"><li style="--c:#ff6a1f">Ember</li><li style="--c:#19191f">Ink</li><li style="--c:#fafaf7">Paper</li><li style="--c:#e9e5fa">Lavender</li><li style="--c:#d9f3e6">Done</li></ul></div>
+        <p class="tip" data-arrow="up">Repaint the building in my app’s colours.</p>
+        <dl class="eng"><div><dt>Its own Flutter package</dt><dd>Every colour, gap and corner is a token in one design system, and it has 128 tests of its own.</dd></div><div><dt>Responsive was a project</dt><dd>Small phone, tablet, light, dark, text size turned right up. All of it had to hold.</dd></div></dl>
+      </article>
+      <article class="flow" id="front-settings">
+        <h2>Every switch in Settings actually does something.</h2>
+        <p class="lead">Quiet hours, which reminders you get, whether V texts first, who can find you. I didn’t want a single toggle that just looks nice.</p>
+        <ul class="stack" aria-label="Built with"><li>Riverpod</li><li>Optimistic updates</li><li>TypeScript</li><li>PostgreSQL</li></ul>
+        <div class="demo toggles"><div><span id="t-arrows">Arrows on this page</span><div class="switch" data-set="arrows" role="group" aria-labelledby="t-arrows"><button type="button" aria-pressed="false">Off</button><button type="button" aria-pressed="true">On</button></div></div><div><span id="t-glass">Real glass</span><div class="switch" data-set="glass" role="group" aria-labelledby="t-glass"><button type="button" aria-pressed="false">Off</button><button type="button" aria-pressed="true">On</button></div></div><div><span id="t-sparks">Sparks and dust</span><div class="switch" data-set="sparks" role="group" aria-labelledby="t-sparks"><button type="button" aria-pressed="false">Off</button><button type="button" aria-pressed="true">On</button></div></div></div>
+        <p class="tip" data-arrow="up">These three are real too. They change this page.</p>
+        <dl class="eng"><div><dt>The switch moves first</dt><dd>It flips right away and the save follows it, in order, behind any earlier one.</dd></div><div><dt>Every save has a revision</dt><dd>If another phone changed it first, the server says no and nothing gets overwritten.</dd></div><div><dt>It can take it back</dt><dd>If the save fails, the switch goes back by itself and the island tells you.</dd></div></dl>
+      </article>
     </div>
-    <!-- Without motion or WebGL, the same journeys as plain lists. -->
-    <div class="follow-static"></div>
-  </section>
+    <nav class="lift" aria-label="What’s on this floor"><p>On this floor</p><div class="stops"><a href="#front-glass">Liquid glass</a><a href="#front-island">Dynamic Island</a><a href="#front-offline">Offline and state</a><a href="#front-look">Colours and layout</a><a href="#front-settings">Settings</a></div><p class="tip" data-arrow="up">Jump to any of these</p></nav>
+  </div>
+</section>
+
+<section class="act flows" id="v" data-ch="v" aria-label="V, the planner">
+  <div class="stick">
+    <div class="panel">
+      <p class="where v"><b>Floor 10</b> V, the planner</p>
+      <article class="flow" id="v-talk">
+        <h2>You text V like a friend. It changes your real day.</h2>
+        <p class="lead">V is the AI in the app. It adds, moves, finishes and reminds, and each of those is a real tool call into your planner.</p>
+        <ul class="stack" aria-label="Built with"><li>Gemini</li><li>Tool calling</li><li>JSON Schema</li><li>TypeScript</li></ul>
+        <div class="text-v">
+          <div class="when"><span id="when-l">You’re texting at</span><div class="switch" role="group" aria-labelledby="when-l"><button type="button" data-now="4:13 pm" aria-pressed="true">4:13 pm</button><button type="button" data-now="5:00 am" aria-pressed="false">5:00 am</button></div></div>
+          <div class="chat" role="log" aria-live="polite" aria-label="Your messages with V"></div>
+          <div class="picks"></div>
+          <form class="ask" autocomplete="off"><label class="sr" for="ask">Text V</label><input id="ask" maxlength="90" placeholder="Remind me to…" enterkeyhint="send"><button class="pill" type="submit">Text V</button></form>
+        </div>
+        <p class="tip" data-arrow="up">Text it something. V’s real clock rules, no model.</p>
+        <dl class="eng"><div><dt>It can only act through tools</dt><dd>The model fills in a schema and my API checks it before anything changes.</dd></div><div><dt>It isn’t allowed to guess</dt><dd>“At 6” can be morning or evening. My code spots that and makes V ask you.</dd></div></dl>
+        <div class="foot"><button class="more" type="button" data-open="v">The time V lied to me</button></div>
+      </article>
+      <article class="flow" id="v-first">
+        <h2>V texts first.</h2>
+        <p class="lead">A planner that waits for you to open it is just a list. I wanted V to check in like a friend would, and then know when to shut up.</p>
+        <ul class="stack" aria-label="Built with"><li>EventBridge</li><li>SQS</li><li>Node.js</li><li>PostgreSQL</li></ul>
+        <div class="demo" data-first><div class="switch times" role="group" aria-label="Time of day"></div><div class="note-card" aria-live="polite"></div><div class="row"><div class="switch" data-mood role="group" aria-label="What you’ve been doing"><button type="button" aria-pressed="true">Normal day</button><button type="button" aria-pressed="false">App’s already open</button><button type="button" aria-pressed="false">Away 3 days</button></div></div></div>
+        <p class="tip" data-arrow="up">Slide through the day. Then try being away.</p>
+        <dl class="eng"><div><dt>One thing, at most</dt><dd>A scheduled job picks the most useful line for that moment. Never two within 45 minutes.</dd></div><div><dt>It learns your morning</dt><dd>The first note drifts towards the time you usually look.</dd></div></dl>
+      </article>
+      <article class="flow" id="v-push">
+        <h2>A notification you never see is a broken promise.</h2>
+        <p class="lead">If V said 5:30, it has to buzz at 5:30, once, with the app closed. So delivery got its own system.</p>
+        <ul class="stack" aria-label="Built with"><li>EventBridge</li><li>SQS</li><li>Firebase</li><li>Kotlin</li></ul>
+        <div class="demo" data-push><ol class="hops"><li>It’s 5:30</li><li>Empty push</li><li>Phone asks</li><li>You see it</li></ol><div class="notice" hidden><b>Leave for chai</b><p>It’s time.</p><div class="row"><button type="button" data-do="done">Done</button><button type="button" data-do="snooze">In 10 minutes</button><button type="button" data-do="later">In an hour</button></div></div><button type="button" class="pill" data-buzz>Make it 5:30</button></div>
+        <p class="tip" data-arrow="up">Press it, then answer the notification.</p>
+        <dl class="eng"><div><dt>The push itself is empty</dt><dd>It wakes your phone. The phone checks you’re still signed in and asks my server what to show.</dd></div><div><dt>Buttons on the lock screen</dt><dd>Done and snooze are native Kotlin, so you never have to open the app.</dd></div></dl>
+      </article>
+      <article class="flow" id="v-plan">
+        <h2>Tell it you’re running late and it moves your day.</h2>
+        <p class="lead">Ask V to plan your day and it finds room for everything. The surprise is that the AI doesn’t do the maths. My code does.</p>
+        <ul class="stack" aria-label="Built with"><li>TypeScript</li><li>Deterministic scheduler</li><li>Gemini for the words</li></ul>
+        <div class="demo" data-plan><div class="daybar" aria-live="polite"></div><div class="row"><button type="button" class="pill" data-go="plan">Plan my day</button><button type="button" data-go="late">I’m 45 minutes late</button><button type="button" data-go="lazy">Lighten it</button></div></div>
+        <p class="tip" data-arrow="up">Plan it first, then be late.</p>
+        <dl class="eng"><div><dt>It’s plain arithmetic</dt><dd>10 minutes between things, 15 around an appointment, a break after 90, and nobody touches your lunch.</dd></div><div><dt>So it can’t double-book you</dt><dd>The model only explains the plan. It never picks a time.</dd></div></dl>
+      </article>
+      <article class="flow" id="v-memory">
+        <h2>It remembers you, but only what it needs.</h2>
+        <p class="lead">Tell V you’re vegetarian or that the gym takes you an hour, and it keeps that. You can see all of it and make it forget.</p>
+        <ul class="stack" aria-label="Built with"><li>PostgreSQL</li><li>Relevance scoring</li><li>AES-256-GCM</li><li>TypeScript</li></ul>
+        <div class="demo" data-memory><ul class="facts"></ul><div class="chips"></div></div>
+        <p class="tip" data-arrow="up">Ask something and see which memories V picks.</p>
+        <dl class="eng"><div><dt>Never more than 20</dt><dd>Code scores every memory against your message, and only the best ones go to the model. It’s cheaper, and it answers better.</dd></div><div><dt>Facts have types</dt><dd>Some expire by themselves, and anything sensitive needs your yes first.</dd></div></dl>
+      </article>
+      <article class="flow" id="v-rules">
+        <h2>Turn the AI off. It still works.</h2>
+        <p class="lead">I didn’t want the whole thing to die because a model was down, or slow, or because I’d hit my budget.</p>
+        <ul class="stack" aria-label="Built with"><li>Rules engine</li><li>Gemini</li><li>Model fallback</li><li>Spending limit</li></ul>
+        <div class="demo" data-rules><div class="row"><div class="switch" role="group" aria-label="The AI"><button type="button" aria-pressed="true">AI on</button><button type="button" aria-pressed="false">AI off</button></div></div><div class="chips"></div><p class="verdict" role="status"></p></div>
+        <p class="tip" data-arrow="up">Switch it off, then send these anyway.</p>
+        <dl class="eng"><div><dt>Code answers first</dt><dd>“Done with gym” never reaches a model, spelling mistakes included. It’s instant and it costs nothing.</dd></div><div><dt>$3 a day for everyone</dt><dd>When that’s gone, model calls stop for the day and the rest keeps working.</dd></div></dl>
+        <div class="foot"><button class="more" type="button" data-open="v">The time V lied to me</button></div>
+      </article>
+      <article class="flow" id="v-proof">
+        <h2>V told me it was done. It wasn’t.</h2>
+        <p class="lead">Early on it would say “I’ll remind you” and sound so sure. Then I read the reminders back through the API. Only 4 of 18 were really there.</p>
+        <ul class="stack" aria-label="Built with"><li>Live model evals</li><li>Claim checking</li><li>Node.js</li></ul>
+        <div class="play"><div class="switch" role="group" aria-label="Reminder test results before and after the fix"><button type="button" data-way="a" aria-pressed="false">Before</button><button type="button" data-way="b" aria-pressed="true">After the fix</button></div><p role="status"><b data-saved>15 of 18</b> <span>really saved</span></p></div>
+        <p class="tip" data-arrow="up">Send the same request both ways.</p>
+        <dl class="eng"><div><dt>No receipt, no claim</dt><dd>If V says it did something and the planner has no receipt, that sentence gets thrown out and it tries once more.</dd></div><div><dt>368 requests now</dt><dd>Each one runs on a live model with a fresh account, and I read the result back from the API.</dd></div></dl>
+        <p class="fine">Nov 24, 2026 · 18 short-term reminders. I reran the failures and kept the earlier passes.</p>
+        <div class="foot"><button class="more" type="button" data-open="evals">How I catch it out</button></div>
+      </article>
+    </div>
+    <nav class="lift" aria-label="What V does"><p>What V does</p><div class="stops"><a href="#v-talk">Talk to it</a><a href="#v-first">It texts first</a><a href="#v-push">Notifications</a><a href="#v-plan">Plans your day</a><a href="#v-memory">Remembers you</a><a href="#v-rules">Works without AI</a><a href="#v-proof">Can’t fake it</a></div><p class="tip" data-arrow="up">Jump to any feature</p></nav>
+  </div>
+</section>
+
+<section class="act flows" id="people" data-ch="people" aria-label="People">
+  <div class="stick">
+    <div class="panel">
+      <p class="where"><b>Floor 8</b> People, live</p>
+      <article class="flow" id="people-feed">
+        <h2>Newest first is a bad feed.</h2>
+        <p class="lead">One friend posts six times on a Sunday and everyone else disappears. So I wrote my own ranking, and it runs inside the database.</p>
+        <ul class="stack" aria-label="Built with"><li>PostgreSQL</li><li>PL/pgSQL</li><li>Cursor pagination</li></ul>
+        <div class="demo" data-feed><div class="switch" role="group" aria-label="How the feed is sorted"><button type="button" aria-pressed="true">Newest first</button><button type="button" aria-pressed="false">My ranking</button></div><ol class="posts"></ol></div>
+        <p class="tip" data-arrow="up">Switch it and see who comes back.</p>
+        <dl class="eng"><div><dt>The rule</dt><dd>New posts first, but nobody gets three in a row, or more than three on a page, while someone else is waiting.</dd></div><div><dt>What it never looks at</dt><dd>Likes, follower counts, or how long you stared at something.</dd></div></dl>
+      </article>
+      <article class="flow" id="people-discover">
+        <h2>I wrote the algorithm behind Discover.</h2>
+        <p class="lead">It finds people you might get along with, and you can always see why they’re there.</p>
+        <ul class="stack" aria-label="Built with"><li>PostgreSQL</li><li>PL/pgSQL</li><li>Ranking</li><li><b>Next: machine learning</b></li></ul>
+        <div class="demo" data-discover><div class="row"><span>I’m into</span><div class="chips"></div></div><ol class="posts found"></ol></div>
+        <p class="tip" data-arrow="up">Change what you’re into, or turn someone down.</p>
+        <dl class="eng"><div><dt>How it sorts</dt><dd>Shared interest first, then a shared community, then what’s new. People you already know go last.</dd></div><div><dt>What it can’t use</dt><dd>Your planner, your messages, or anything you told V.</dd></div><div><dt>“Not interested” is a signal</dt><dd>That topic drops down for 7 days.</dd></div><div><dt>Where it goes next</dt><dd>It’s rules today, so I can explain every result. Next, a model learns the order, and my rules still decide who’s allowed in.</dd></div></dl>
+      </article>
+      <article class="flow" id="people-instant">
+        <h2>You shouldn’t have to watch a spinner.</h2>
+        <p class="lead">It opens with posts that are already on your phone, then quietly catches up. It feels like there’s no server at all.</p>
+        <ul class="stack" aria-label="Built with"><li>Flutter</li><li>Encrypted cache</li><li>Optimistic UI</li><li>One database read</li></ul>
+        <div class="demo" data-race><div class="race"><div><p>Ask the server first</p><div class="lane" data-lane="slow"></div></div><div><p>How mine opens</p><div class="lane" data-lane="mine"></div></div></div><button type="button" class="pill" data-open-both>Open both</button></div>
+        <p class="tip" data-arrow="up">Same slow connection for both. Then react to a post.</p>
+        <dl class="eng"><div><dt>The last page is kept</dt><dd>It’s saved encrypted on the phone and drawn before the network has even answered.</dd></div><div><dt>Your tap shows first</dt><dd>Reactions, replies and follows appear at once and get confirmed after.</dd></div><div><dt>Discover is one request</dt><dd>Posts, people and communities come back from a single database read.</dd></div><div><dt>Nothing jumps</dt><dd>New posts wait behind a button, and the next page loads before you get to the end.</dd></div></dl>
+      </article>
+      <article class="flow" id="people-chat">
+        <h2>One slow phone shouldn’t hold up the rest.</h2>
+        <p class="lead">When something changes, the database rings the bell and every open app hears it. But a phone on bad signal can’t keep up, and its updates pile up on my server.</p>
+        <ul class="stack" aria-label="Built with"><li>WebSockets</li><li>LISTEN/NOTIFY</li><li>Backpressure</li><li>Node.js</li></ul>
+        <div class="play"><button type="button" class="pill" data-ring>Ring the bell</button><p><b>64 KiB</b> <span>waiting per phone, then I hang up</span></p></div>
+        <p class="tip" data-arrow="up">Press it and watch the one that can’t keep up.</p>
+        <dl class="eng"><div><dt>I hang up on one phone</dt><dd>It reconnects and catches up by itself, and nobody else waits for it.</dd></div><div><dt>The signal is tiny</dt><dd>It only says what changed. The phone then fetches the message, and that’s when I check you’re still allowed to read it.</dd></div><div><dt>An hour with 150 people</dt><dd>147,909 requests and 99.96% of them worked. That was a load test on my own machine.</dd></div></dl>
+        <div class="foot"><button class="more" type="button" data-open="live">The full story</button></div>
+      </article>
+      <article class="flow" id="people-private">
+        <h2>The alert never has the message in it.</h2>
+        <p class="lead">A push goes through Google and sits on a lock screen. So mine only says “something’s new”, and your phone comes to me for the words.</p>
+        <ul class="stack" aria-label="Built with"><li>Firebase Cloud Messaging</li><li>Kotlin</li><li>Access checks</li></ul>
+        <div class="demo" data-block><div class="row"><button type="button" class="pill" data-alert>Send the alert</button><div class="switch" role="group" aria-label="Does Riya block you first"><button type="button" aria-pressed="true">Still friends</button><button type="button" aria-pressed="false">She blocks you</button></div></div><ol class="hops"><li>Alert goes out</li><li>Phone asks for it</li><li>Server checks again</li><li>&nbsp;</li></ol></div>
+        <p class="tip" data-arrow="up">Send it. Then send it again after she blocks you.</p>
+        <dl class="eng"><div><dt>It costs one extra trip</dt><dd>And it’s worth it. The server checks again at the moment you read, not when the alert was sent.</dd></div><div><dt>Blocking works in between</dt><dd>If someone blocks you before you open it, you simply don’t get it.</dd></div></dl>
+      </article>
+    </div>
+    <nav class="lift" aria-label="What’s on this floor"><p>On this floor</p><div class="stops"><a href="#people-feed">The feed</a><a href="#people-discover">Discover</a><a href="#people-instant">No waiting</a><a href="#people-chat">Real time</a><a href="#people-private">Private alerts</a></div><p class="tip" data-arrow="up">Jump to any of these</p></nav>
+  </div>
+</section>
+
+<section class="act" id="api" data-ch="api" aria-labelledby="api-h">
+  <div class="panel">
+    <p class="where"><b>Floor 6</b> API</p>
+    <h2 id="api-h">Bad signal shouldn’t send your message twice.</h2>
+    <p class="lead">You text Riya “<span data-msg>Chai at 6?</span>”. The server saves it, but your connection drops before you hear back. Did it go through? Your phone has no idea, so it tries again.</p>
+    <ul class="stack" aria-label="Built with"><li>TypeScript</li><li>Node.js</li><li>Fastify</li><li>REST</li><li>JSON Schema</li></ul>
+    <div class="play"><button type="button" class="pill" data-again>Send it again</button><p role="status"><b data-sends>1 request</b> <span>1 message saved</span></p></div>
+    <p class="tip" data-arrow="up">Press it as many times as you want.</p>
+    <dl class="eng"><div><dt>Same ID, same message</dt><dd>Every send has an ID that’s made on the phone. If I’ve seen it, you get the first answer back. Tap Send twice yourself and that’s two IDs, so two messages.</dd></div><div><dt>300+ endpoints, one way in</dt><dd>Each one checks who you are and what you sent against a schema before it does anything.</dd></div><div><dt>30 requests, 10 answers</dt><dd>Ten people sent V the same thing three times each. All thirty reached the API and only ten reached the model.</dd></div></dl>
+    <div class="foot"><button class="more" type="button" data-open="api">The full story</button></div>
+  </div>
+</section>
+
+<section class="act long" id="data" data-ch="data" aria-labelledby="data-h">
+  <div class="panel">
+    <p class="where"><b>Floor 3</b> Database</p>
+    <h2 id="data-h">Signing in doesn’t mean you can read everything.</h2>
+    <p class="lead">It tells me who you are. It doesn’t tell me you belong in Riya’s conversation. So I wrote the access rules into PostgreSQL itself.</p>
+    <ul class="stack" aria-label="Built with"><li>PostgreSQL 17</li><li>PL/pgSQL</li><li>Row-level security</li></ul>
+    <ul class="groups" aria-label="Tables by group"></ul>
+    <p class="tip" data-arrow="up">Pick a group and its tables light up on the wheel.</p>
+    <dl class="nums"><div><dt>access rules</dt><dd>823</dd></div><div><dt>foreign keys</dt><dd>230</dd></div><div><dt>functions</dt><dd>762</dd></div><div><dt>migrations</dt><dd>213</dd></div></dl>
+    <dl class="eng"><div><dt>The database says no too</dt><dd>If I forget a filter in my API, row-level security still blocks the row.</dd></div><div><dt>Then I made it fast</dt><dd>14 functions now reuse their plan. With 100 simulated people, 95% of requests took 2.6 seconds instead of 3.2, and 0.22 on the next database size up.</dd></div></dl>
+    <div class="foot"><button class="more" type="button" data-open="db">Safe made it slow</button></div>
+  </div>
+</section>
+
+<section class="break" id="security" data-ch="security" aria-labelledby="break-h">
+  <div class="break-in">
+    <div class="break-head"><p class="where"><b>The whole building</b> Security</p><h2 id="break-h">Try to break it.</h2><p>I’m a Certified Ethical Hacker, so I went after my own API. 70 photos took it down. I fixed that. Pick one and see what happens.</p><ul class="stack" aria-label="Built with"><li>AES-256-GCM</li><li>Row-level security</li><li>Rate limits</li><li>Sandboxed workers</li><li>Amazon Cognito</li></ul></div>
+    <div class="attacks" role="group" aria-label="Simulated failures">
+      <button type="button" data-attack="flood">Flood it with uploads</button>
+      <button type="button" data-attack="steal">Copy the database</button>
+      <button type="button" data-attack="photo">Upload a bad photo</button>
+      <button type="button" data-attack="server">Restart the API</button>
+      <button type="button" data-attack="ai">Turn off the AI</button>
+      <button type="button" data-attack="leave">Delete an account</button>
+    </div>
+    <p class="tip" data-arrow="up">Press any of these to attack it.</p>
+    <p class="say" role="status" aria-live="polite"></p>
+    <div class="why">
+      <div data-why="flood"><h3>70 uploads took down my API</h3><p>And I didn’t even need an account. The API was loading the photos into memory before checking who sent them, so it hit its 896 MiB limit and stopped.</p><p>So now it checks who you are before it reads the file. In the next test I sent 200 anonymous uploads at once and the API sat at 97 MiB.</p></div>
+      <div data-why="steal"><h3>What if someone copies the database?</h3><p>The messages in it are encrypted. This page does the same to yours, right here in your browser, with AES-256-GCM tied to a row ID. In Asweare it happens on the server, and the server can read them, so I’m not going to call it end-to-end encryption. <span class="moving">Try changing the row.</span></p>
+        <p class="cipher" data-loot></p>
+        <div class="tries"><button type="button" data-try="bit">Change one bit</button><button type="button" data-try="row">Change the row ID</button><button type="button" data-try="ok">Open the original</button></div>
+        <p class="result" role="status"></p></div>
+      <div data-why="photo"><h3>I don’t open photos inside the API</h3><p>A separate worker does it, with a memory limit and 30 seconds. It builds a fresh image from the pixels, so the original location tags stay out. A bad file can tie up that worker, but it can’t tie up the API.</p></div>
+      <div data-why="server"><h3>A quick restart doesn’t have to be an error</h3><p>I run one app server. While the API restarts, the proxy in front can wait up to 30 seconds for it to come back. If it’s gone longer than that, the request can still fail.</p></div>
+      <div data-why="ai"><h3>Your 5:30 reminder doesn’t need the AI</h3><p>If the first model fails, V tries a second one. Lose both and you can still use the planner yourself. A reminder you’ve already set goes off without any model.</p></div>
+      <div data-why="leave"><h3>How do I know deletion actually ran?</h3><p>A job that never starts can’t send me an error. So I put it on a schedule and watch for its last check-in. If that goes missing, I go and look.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="act flows" id="github" data-ch="github" aria-label="GitHub">
+  <div class="stick">
+    <div class="panel">
+      <p class="where"><b>Floor 2</b> GitHub</p>
+      <article class="flow" id="github-pr">
+        <h2>Nothing gets in without a fight.</h2>
+        <p class="lead">I’m the only developer on this, so there was nobody to catch my mistakes. I set up five things that would.</p>
+        <ul class="stack" aria-label="Built with"><li>GitHub Actions</li><li>Gitleaks</li><li>Semgrep</li><li>CodeRabbit</li><li>Sourcery</li><li>Dependabot</li></ul>
+        <div class="demo" data-pr><div class="chips"><button type="button" data-try-pr="clean">A clean change</button><button type="button" data-try-pr="key">Leave a key in</button><button type="button" data-try-pr="risky">Write risky code</button><button type="button" data-try-pr="test">Break a test</button></div><ul class="checks" aria-live="polite"><li data-c="actions">GitHub Actions</li><li data-c="gitleaks">Gitleaks</li><li data-c="semgrep">Semgrep</li><li data-c="coderabbit">CodeRabbit</li><li data-c="sourcery">Sourcery</li></ul></div>
+        <p class="tip" data-arrow="up">Try to sneak something past them.</p>
+        <dl class="eng"><div><dt>Each one looks for something else</dt><dd>Actions runs the tests, Gitleaks looks for keys I left in, Semgrep for risky patterns.</dd></div><div><dt>Two annoying teammates</dt><dd>CodeRabbit and Sourcery review the code. I read all of it before I merge.</dd></div></dl>
+        <div class="foot"><button class="more" type="button" data-open="ship">The bug 3,137 tests missed</button></div>
+      </article>
+      <article class="flow" id="github-tests">
+        <h2>The tests passed. That wasn’t enough.</h2>
+        <p class="lead">3,137 tests, and account deletion still had a hole in it. It worked every time I ran it by hand. Then I checked what would actually start it in production. Nothing would.</p>
+        <ul class="stack" aria-label="Built with"><li>flutter test</li><li>node:test</li><li>Docker</li><li>CloudWatch</li></ul>
+        <dl class="nums"><div><dt>API and database</dt><dd>1,577</dd></div><div><dt>app</dt><dd>1,432</dd></div><div><dt>design system</dt><dd>128</dd></div><div><dt>AI requests</dt><dd>368</dd></div></dl>
+        <dl class="eng"><div><dt>Silence is an alarm now</dt><dd>It’s on a schedule, and if it ever goes quiet, CloudWatch tells me.</dd></div><div><dt>A failing test comes first</dt><dd>When taps landed on the wrong reaction, I wrote two tests that failed, then fixed it.</dd></div><div><dt>Releases get rehearsed</dt><dd>I run the migrations against a copy, interrupt them and run them again.</dd></div></dl>
+        <p class="fine">Release check, December 23, 2026. The AI requests run separately, against live models.</p>
+      </article>
+    </div>
+    <nav class="lift" aria-label="What’s on this floor"><p>On this floor</p><div class="stops"><a href="#github-pr">Pull requests</a><a href="#github-tests">Testing</a></div><p class="tip" data-arrow="up">Jump to either</p></nav>
+  </div>
+</section>
+
+<section class="act long" id="aws" data-ch="aws" aria-labelledby="aws-h">
+  <div class="panel">
+    <p class="where"><b>Floor 1</b> AWS</p>
+    <h2 id="aws-h">I learned AWS, saw the bill, and cut it from $158 to $40.</h2>
+    <p class="lead">I’d never deployed anything like this. So I learned it and built it big, designed for 10,000 users. Then I saw what it would cost every month, for a pilot planned for about 50 people.</p>
+    <ul class="stack" aria-label="Built with"><li>AWS CDK</li><li>EC2</li><li>ECS</li><li>RDS</li><li>SQS</li><li>CloudFront</li></ul>
+    <div class="switch" role="group" aria-label="Compare monthly AWS estimates"><button type="button" data-aws="0" aria-pressed="true">Built big</button><button type="button" data-aws="1" aria-pressed="false">Cut for the pilot</button></div>
+    <p class="tip" data-arrow="up">Switch it and watch what goes.</p>
+    <div class="receipt">
+      <table><caption class="sr">Estimated cost a month</caption><tbody>
+        <tr data-was="92" data-now="22"><th scope="row">Servers, logs, addresses</th><td>$92</td></tr>
+        <tr data-was="33" data-now="18"><th scope="row">Database</th><td>$33</td></tr>
+        <tr data-was="17" data-now="0"><th scope="row">Load balancer</th><td>$17</td></tr>
+        <tr data-was="16" data-now="0"><th scope="row">Network gateways</th><td>$16</td></tr>
+      </tbody><tfoot><tr data-was="158" data-now="40"><th scope="row">Est. per month</th><td>$158</td></tr></tfoot></table>
+    </div>
+    <p class="fine">Monthly estimates from Mumbai list prices, before credits and tax.</p>
+    <dl class="eng"><div><dt>All of it is code</dt><dd>Both versions are TypeScript in Git. If the app takes off, the big one is a deploy away, not a rebuild.</dd></div><div><dt>What I cut</dt><dd>The load balancer, the gateways and the extra copies. The app runs on one ARM server now.</dd></div></dl>
+    <div class="foot"><button class="more" type="button" data-open="cloud">The full story</button></div>
+  </div>
+</section>
+
+<div class="took" id="extras">
+<section aria-labelledby="extras-h">
+  <h2 id="extras-h">And some things nobody asked me for</h2>
+  <div class="bits">
+    <article class="bit v-play" data-bit="v">
+      <div class="v-room"><svg viewBox="-190 -182 380 226" preserveAspectRatio="xMidYMax slice" role="img" aria-label="V, the app’s planner. You can tap it, drag it and shake it."><defs><clipPath id="v-win"><path d="M-150 -62V-128a34 34 0 0 1 68 0V-62Z"/></clipPath></defs><g class="v-set" aria-hidden="true"><g clip-path="url(#v-win)"><path d="M-160-170H-70V-50H-160Z" fill="#bfe0f2"/><path d="M-165-88q22-24 44-8t52-10v60h-96Z" fill="#8fbf97"/><path d="M-165-74q30-14 56-2t46-6v40h-102Z" fill="#a9cc8f"/><path d="M-126-92v-22h10v22Z" fill="#f4f0e8"/><path d="M-129-113l8-17 8 17Z" fill="#641c30"/><path d="M-112-88v-14h8v14Z" fill="#f4f0e8"/><path d="M-114.500-101l6.500-13 6.500 13Z" fill="#1d5a49"/></g><path d="M-150 -62V-128a34 34 0 0 1 68 0V-62Z" fill="none" stroke="#fbf8ef" stroke-width="6"/><path d="M-116-162V-62M-150-104h68" stroke="#fbf8ef" stroke-width="3.500"/><path d="M-157-60h82" stroke="#fbf8ef" stroke-width="8" stroke-linecap="round"/><path d="M96-190V-118" stroke="#641c30" stroke-width="2.500"/><path d="M74-100a22 22 0 0 1 44 0Z" fill="#f3c04a"/><circle cx="96" cy="-99" r="6" fill="#fff6d8"/><path d="M-70 6a70 9 0 0 1 140 0Z" fill="#641c30"/><path d="M-58 2.500a58 7 0 0 1 116 0Z" fill="#f3c04a"/></g><g class="marks"></g><ellipse class="shade" cx="0" cy="4" rx="46" ry="6"/><g class="v-fig"><path class="body" d="M-33-98 10-102 23-86 43-100 41-45 52-27 50-17 42-14 36-20 33-12 25-10 25 0 9 0 9-10-10-10-10 0-26 0-26-10-35-13-38-20-45-15-52-19-52-29-40-46Z"/><path class="fold" d="M12-98.500 23-86.500 40.500-98 26-66Z"/><g class="eyes"><rect class="eye" x="-18" y="-68" width="10" height="24" rx="5"/><rect class="eye" x="3" y="-68" width="10" height="24" rx="5"/></g><g class="zz" aria-hidden="true"><text x="52" y="-98">z</text><text x="66" y="-116">z</text></g></g></svg><p class="v-says" role="status" aria-live="polite"></p></div>
+      <div class="v-side"><h3>V isn’t a picture. It’s code.</h3><p class="v-fact">Tap it. Tap it again. Pick it up and throw it.</p><ul class="stack" aria-label="Built with"><li>Flutter</li><li>CustomPainter</li><li>Spring physics</li></ul><p>There’s no image or video of V anywhere in the app. I draw it with code, again for every frame, so it can react to whatever you do. Shake your phone for real and it wobbles, sits down and gets back up.</p><div class="row"><button type="button" class="pill" data-shake>Shake it</button></div><p class="tip" data-arrow="left">Or grab V, throw it, or shake it yourself.</p></div>
+    </article>
+    <article class="bit" data-bit="sounds"><h3>Every sound is made of D and A</h3><p>I wrote them in Python. Two notes that always fit, so sounds can overlap and never clash. These are the app’s real files.</p><div class="chips"><button type="button" data-note="done">Task done</button><button type="button" data-note="reminder">Reminder</button><button type="button" data-note="undo">Undo</button><button type="button" data-note="v_pop">V says hi</button><button type="button" data-note="proud">Proud of you</button><button type="button" data-note="together">New friend</button></div><div class="notes" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="tip" data-arrow="up">Play them on top of each other.</p></article>
+    <article class="bit" data-bit="typos"><h3>You can type as badly as you like</h3><p>V fixes the spelling before it reads the time, without asking a model.</p><form class="ask" autocomplete="off"><label class="sr" for="typo">Type badly</label><input id="typo" maxlength="60" value="dentist tmrw, call mum in 20 mintues"></form><p class="says" role="status"></p><p class="tip" data-arrow="up">Type something awful, like “wensday” or “2nite”.</p></article>
+    <article class="bit wide" data-bit="ios"><div><h3>The iPhone app is almost 75% done</h3><p>Flutter carries most of it over from Android. The native parts I wrote in Kotlin don’t come along, so those get written again in Swift.</p><ul class="stack" aria-label="Built with"><li>Swift</li><li>UIKit</li><li>Flutter</li></ul></div><ol class="steps"><li><b>Carried over</b><span>the screens, the glass and the offline queue</span></li><li><b>Written in Swift</b><span>the parts only an iPhone has, like its share sheet</span></li><li><b>Next</b><span>finish it and get it on the App Store</span></li></ol></article>
+  </div>
+</section>
 </div>
 
-<!-- The core of the page: each part, as something I wanted, what got in the way, and how I got it working. -->
-<section class="learned" id="learned" aria-labelledby="learned-title">
-  <div class="learned-head">
-    <p class="kicker">What I learned building it</p>
-    <h2 id="learned-title">Thirteen things I'd never built before. All in one system.</h2>
-    <p class="lead">Each one started as "I want this", hit a wall, and ended up working. Open any of them for how.</p>
+<div class="took" id="app">
+<section class="live" aria-labelledby="app-h">
+  <div class="copy">
+    <h2 id="app-h">This is the app I wanted on my phone</h2>
+    <div><p class="lead">“Chai at 6?” goes to a friend. “Remind me to leave at 5:30” stays between me and V. That’s Asweare. It’s your day and the people in it, and you decide what to share.</p>
+    <p>The website is open, so anyone can download it. Ask for access, and once I approve you, you can start using it.</p>
+    <div class="links"><a class="pill" data-link="apk">Get the Android app</a><a data-link="asweare">asweare.app</a></div></div>
   </div>
+  <div class="phones">
+    <figure><video src="media/app/feed.mp4" poster="media/app/feed.webp" muted playsinline loop preload="none"></video><figcaption>Your people</figcaption></figure>
+    <figure><video src="media/app/tell.mp4" poster="media/app/tell.webp" muted playsinline loop preload="none"></video><figcaption>Planning with V</figcaption></figure>
+    <figure><video src="media/app/post.mp4" poster="media/app/post.webp" muted playsinline loop preload="none"></video><figcaption>Writing a post</figcaption></figure>
+    <figure><video src="media/app/letters.mp4" poster="media/app/letters.webp" muted playsinline loop preload="none"></video><figcaption>Messages</figcaption></figure>
+    <figure><video src="media/app/notified.mp4" poster="media/app/notified.webp" muted playsinline loop preload="none"></video><figcaption>Reminders and the widget</figcaption></figure>
+  </div>
+  <p class="fine">I recorded these on Android with sample accounts.</p>
+</section>
 
-  <div class="cards">
-
-    <article class="card card-wide" id="card-glass" data-tone="device">
-      <div class="card-media"><video data-src="media/app/people.mp4" poster="media/app/people.webp" muted playsinline loop preload="none"></video></div>
-      <div class="card-body">
-        <p class="card-tag">Android · Shaders</p>
-        <h3>Liquid glass on Android</h3>
-        <p class="card-want">I wanted the floating bars and sheets to feel like real glass: what's under them bends as it slides past.</p>
-        <details><summary>How I got it working</summary>
-          <p><b>In the way:</b> Android doesn't give you this. It's a GPU shader, and older or slower phones either can't run it or drop frames.</p>
-          <p><b>How:</b> I built three levels into my design system. Real bending glass on phones whose graphics engine can take it, a painted version that looks close with no shader, and a plain one for reduced motion and high contrast. The shaders compile once at startup, and until they're ready you get the painted level, so nothing pops. Then I tuned the tab bar's lens on a real phone, from screen recordings, until it stopped popping and smearing.</p>
-        </details>
-        <p class="card-links">Connects to: Design system · Android app · Motion</p>
-      </div>
-    </article>
-
-    <article class="card" id="card-chat" data-tone="cloud">
-      <p class="card-tag">Real time · WebSockets</p>
-      <h3>Chat that's actually live</h3>
-      <p class="card-want">Messages and typing dots that show up instantly, across several servers, without leaking anything.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> Two API servers sit behind a load balancer, so the sender and the reader are often on different machines. And one fast connection can't be allowed to flood a slow phone.</p>
-        <p><b>How:</b> Every server keeps one listening line open to PostgreSQL. When a message is saved, the database tells all of them "this chat changed", with no words in the signal. Each server nudges its phones over a WebSocket, and the phone fetches the message through the normal, permission-checked API. Slow sockets get closed instead of piling up, and typing dots are rate-limited across servers with a database lock.</p>
-      </details>
-      <p class="card-links">Connects to: API · PostgreSQL · Push</p>
-    </article>
-
-    <article class="card card-wide card-flip" id="card-push" data-tone="device">
-      <div class="card-media"><video data-src="media/app/notified.mp4" poster="media/app/notified.webp" muted playsinline loop preload="none"></video></div>
-      <div class="card-body">
-        <p class="card-tag">FCM · Kotlin</p>
-        <h3>Notifications that keep secrets</h3>
-        <p class="card-want">Reminders and message alerts that arrive on time, with buttons right in the notification.</p>
-        <details><summary>How I got it working</summary>
-          <p><b>In the way:</b> Push goes through Google's Firebase, and anything inside a push is something Google could read. People's messages and plans are private.</p>
-          <p><b>How:</b> My push worker signs its own short-lived token to talk to Firebase directly and sends only an opaque ID. The phone wakes up, asks my API for the words with a key tied to that install, and Kotlin code I wrote draws the notification. Done, Snooze 10 minutes and Reply all work from the notification. Sign out and nothing private stays behind.</p>
-        </details>
-        <p class="card-links">Connects to: Push worker · Firebase · Android app · API</p>
-      </div>
-    </article>
-
-    <article class="card card-wide" id="card-v" data-tone="cloud">
-      <div class="card-media"><video data-src="media/app/plan.mp4" poster="media/app/plan.webp" muted playsinline loop preload="none"></video></div>
-      <div class="card-body">
-        <p class="card-tag">AI · Offline-first</p>
-        <h3>A planner, and an AI that knows its limits</h3>
-        <p class="card-want">A private planner that works with no signal, and an AI helper, V, that's useful without being creepy or expensive.</p>
-        <details><summary>How I got it working</summary>
-          <p><b>In the way:</b> Every AI call costs money, providers go down, and a helper that can act on its own can do real damage.</p>
-          <p><b>How:</b> The Planner keeps its own database on the phone and syncs when it can. V goes through my API, which checks a per-person allowance, a global spend limit and each provider's quota before any call. Gemini answers first, a backup model steps in if it fails, and if both are out V still replies with a simple scripted answer. V can read your day and week and draft a plan, but saves nothing until you say yes. What V remembers about you, you can correct, and undo the correction.</p>
-        </details>
-        <p class="card-links">Connects to: Offline Planner · Gemini · PostgreSQL · Home-screen widget</p>
-      </div>
-    </article>
-
-    <article class="card card-full" id="card-console" data-tone="device">
-      <div class="card-shot"><img src="media/console.webp" alt="The founder overview in my admin console: people active per day, health checks and V's daily usage, shown with sample data that the console labels as dev data." loading="lazy" width="1600" height="1033"></div>
-      <div class="card-body">
-        <p class="card-tag">React · Cognito · Security</p>
-        <h3>My own admin console</h3>
-        <p class="card-want">One place to see how the app is doing, handle reports and fix problems, without ever opening the database by hand.</p>
-        <details><summary>How I got it working</summary>
-          <p><b>In the way:</b> An admin panel is the most dangerous page you can build. Whoever gets in gets everything.</p>
-          <p><b>How:</b> It sits behind Cognito with a password and an authenticator code, on short sessions. The database itself rechecks the admin session on every call, every view of a case or an image is logged, and one button revokes every admin session at once. Inside: daily numbers, a moderation queue, image review, bug reports, early-access requests, wishes, and links straight to AWS alarms and costs.</p>
-        </details>
-        <p class="card-links">Connects to: Sign-in · API · PostgreSQL · PostHog · Moderation</p>
-        <p class="card-note">My console, rendered with sample data. It labels anything that isn't production.</p>
-      </div>
-    </article>
-
-    <article class="card" id="card-photos" data-tone="cloud">
-      <p class="card-tag">Python · S3 · Moderation</p>
-      <h3>Photos that can't hurt anyone</h3>
-      <p class="card-want">People sharing photos without me ever serving something harmful, or a file that leaks where they live.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> Image files can hide data, broken files can crash decoders, and some content must never go live, not even for a second.</p>
-        <p><b>How:</b> Uploads land in a quarantine bucket the API can't read. A Python worker decodes each one in an isolated process with time and memory limits, rebuilds it in three WebP sizes and drops the metadata. The words and the photo go to OpenAI's moderation together, and the risky ones are held for a person to review in the console. Feeds only ever show posts that passed. Clean copies go out through CloudFront on links that expire.</p>
-      </details>
-      <p class="card-links">Connects to: Job queues · Photo storage · OpenAI · Admin console</p>
-    </article>
-
-    <article class="card" id="card-analytics" data-tone="outside">
-      <p class="card-tag">PostHog · Data</p>
-      <h3>Analytics without spying</h3>
-      <p class="card-want">Real numbers on what people do, so I stop guessing.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> Analytics tools love to collect everything, and an app full of private plans can't send that anywhere.</p>
-        <p><b>How:</b> Events go into my own database first, encrypted, and a worker sends them to PostHog in separate projects by purpose. Delete your account and your events are deleted from PostHog too. A daily job is built to pull back counts of people, never individuals, into the console. It's all wired into AWS, and collection stays off until I switch it on for launch.</p>
-      </details>
-      <p class="card-links">Connects to: PostgreSQL · Erasure sweep · Admin console</p>
-    </article>
-
-    <article class="card" id="card-aws" data-tone="data">
-      <p class="card-tag">AWS · CDK · TypeScript</p>
-      <h3>One AWS stack, written as code</h3>
-      <p class="card-want">To run the backend the way real companies do, not on a hobby host.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> AWS is huge, and a mistake costs money or takes the app down. On launch day my first-choice server type wasn't available in one Mumbai zone for hours.</p>
-        <p><b>How:</b> It's all one CDK stack in TypeScript, in Mumbai: two API containers on Fargate behind a load balancer, PostgreSQL on RDS across two zones, six queues, Cognito with Google sign-in, CloudFront, scheduled jobs, and alarms that email me. Instead of paying for managed NAT gateways I run small NAT servers that fall back through three types. Every live change goes through a reviewed change set.</p>
-      </details>
-      <p class="card-links">Connects to: everything</p>
-    </article>
-
-    <article class="card" id="card-privacy" data-tone="data">
-      <p class="card-tag">PostgreSQL · Encryption</p>
-      <h3>A database that protects people by default</h3>
-      <p class="card-want">Private things stay private, even if my own code has a bug.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> Most apps trust the API to remember every permission check. Miss one and data leaks.</p>
-        <p><b>How:</b> PostgreSQL 17, 210 migrations, and separate database logins: the API, each worker and each admin tool get only the access they need. Messages, tasks, captions and V's memory are encrypted record by record, each with its own derived key. Account erasure runs on a schedule, and it's the bug I'm proudest of catching: before launch, nothing was running it.</p>
-      </details>
-      <p class="card-links">Connects to: API · every worker · Erasure sweep</p>
-    </article>
-
-    <article class="card card-wide card-flip" id="card-identity" data-tone="device">
-      <div class="card-media card-media-art">
-        <img src="media/wordmark.svg" alt="The Asweare wordmark" class="art-mark" loading="lazy">
-        <img src="media/v_expressions.webp" alt="V, the Planner's companion, in ten expressions, light and dark" class="art-v" loading="lazy">
-      </div>
-      <div class="card-body">
-        <p class="card-tag">Flutter · Design system</p>
-        <h3>A visual identity and a design system</h3>
-        <p class="card-want">An app that feels like one thing, not a pile of screens.</p>
-        <details><summary>How I got it working</summary>
-          <p><b>In the way:</b> Good design is a hundred small decisions, and every screen has to agree with the others.</p>
-          <p><b>How:</b> I built Asweare's design system as its own Flutter package: colours, three typefaces with jobs (one for the brand, a serif for what people write, a clean one for the interface), motion rules, the glass, and a dynamic island that carries posting, offline and undo. Then V, the little companion with a full set of expressions, checked by image tests so the drawings never drift.</p>
-        </details>
-        <p class="card-links">Connects to: Android app · Liquid glass · Website</p>
-      </div>
-    </article>
-
-    <article class="card" id="card-native" data-tone="device">
-      <p class="card-tag">Kotlin · Android</p>
-      <h3>Native Android where Flutter stops</h3>
-      <p class="card-want">The things only the phone can do: a home-screen widget, notifications with buttons, the accelerometer, contacts.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> Flutter covers screens, not the operating system. These need Kotlin.</p>
-        <p><b>How:</b> I wrote Kotlin bridges for each one. A Planner widget for the home screen. The notification service. A shake listener, so you shake the phone to develop a photo like a Polaroid while you write a post. And finding friends from contacts, where numbers are compared through a secret-keyed hash.</p>
-      </details>
-      <p class="card-links">Connects to: Offline Planner · Push · Android app</p>
-    </article>
-
-    <article class="card" id="card-wishes" data-tone="outside">
-      <p class="card-tag">Website · Lambda → API</p>
-      <h3>A waitlist that respects inboxes</h3>
-      <p class="card-want">A website where people ask for a spot or wish for the app on iPhone or Google Play, with a live count.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> Forms attract bots, and a list of emails is a liability.</p>
-        <p><b>How:</b> Version one was a tiny AWS Lambda and one DynamoDB item behind a signed CloudFront origin. Then I moved it into the API: every email encrypted under its own key, a hidden field that catches bots, one wish per email per platform, deleted a year after the last wish. The console has a page to review the list and remove fake ones, which lowers the public count.</p>
-      </details>
-      <p class="card-links">Connects to: Website · API · Admin console</p>
-    </article>
-
-    <article class="card" id="card-testing" data-tone="data">
-      <p class="card-tag">Testing</p>
-      <h3>Tests that let me move fast alone</h3>
-      <p class="card-want">To change anything without breaking what already works, with nobody else to catch it.</p>
-      <details><summary>How I got it working</summary>
-        <p><b>In the way:</b> One person, a huge surface: a phone app, a design system, an API, a database, a website and cloud code.</p>
-        <p><b>How:</b> More than 3,100 automated tests across all six, including database tests that run against a real PostgreSQL 17, image tests for every drawing of V, and journey tests for the main flows. Every change gets written down: what changed, why, and what was checked.</p>
-      </details>
-      <p class="card-links">Connects to: everything</p>
-    </article>
-
+<section class="now-at" aria-labelledby="now-h">
+  <figure><img src="media/aakash.webp" width="880" height="1100" loading="lazy" alt="Aakash in a green sweatshirt, green headphones and round glasses."><figcaption>Me. I’m the one who approves you.</figcaption></figure>
+  <div>
+    <h2 id="now-h">About 10 people are using it right now.</h2>
+    <p class="lead">It’s a small pilot, and they’re testing the app for me. Next I want it on the Play Store, and then on the App Store.</p>
+    <dl><div><dt>Android</dt><dd>Live. You can get it from the website today.</dd></div><div><dt>Play Store</dt><dd>We start testing there soon.</dd></div><div><dt>iPhone</dt><dd>Almost 75% done. I’m working towards an App Store release.</dd></div></dl>
   </div>
 </section>
 
-<!-- Real recordings from the app, the same ones on asweare.app. -->
-<section class="reel" aria-labelledby="reel-title">
-  <div class="reel-head">
-    <p class="kicker">Inside the app</p>
-    <h2 id="reel-title">Here's what all that runs.</h2>
-    <p class="lead">Recorded on Android with test accounts. The full tour is at <a data-link="asweare">asweare.app</a>.</p>
-  </div>
-  <div class="reel-row">
-    <figure><video data-src="media/app/people.mp4" poster="media/app/people.webp" muted playsinline loop preload="none"></video><figcaption>Your people</figcaption></figure>
-    <figure><video data-src="media/app/share.mp4" poster="media/app/share.webp" muted playsinline loop preload="none"></video><figcaption>Today, and sharing a clear day</figcaption></figure>
-    <figure><video data-src="media/app/plan.mp4" poster="media/app/plan.webp" muted playsinline loop preload="none"></video><figcaption>Planning with V</figcaption></figure>
-    <figure><video data-src="media/app/borrow.mp4" poster="media/app/borrow.webp" muted playsinline loop preload="none"></video><figcaption>Borrowing a plan from a post</figcaption></figure>
-    <figure><video data-src="media/app/notified.mp4" poster="media/app/notified.webp" muted playsinline loop preload="none"></video><figcaption>Reminders and the widget</figcaption></figure>
-    <figure><video data-src="media/app/discover.mp4" poster="media/app/discover.webp" muted playsinline loop preload="none"></video><figcaption>Discover</figcaption></figure>
+<section class="console" aria-labelledby="console-h">
+  <img src="media/console.webp" width="1600" height="1033" loading="lazy" alt="The admin console: daily activity, health checks, moderation and AI spending, filled with sample data.">
+  <div><h2 id="console-h">And this is how I keep an eye on it</h2><p>I built an admin console in React for the person on call, which is also me. I can see if a service is failing, what V spent today and which reports need a look. Every moderation decision leaves a record.</p><p class="fine">Shown with sample data.</p></div>
+</section>
+</div>
+
+<section class="act flows" id="meno" data-ch="meno" aria-label="MENO">
+  <div class="stick">
+    <div class="panel">
+      <p class="where"><b>Next door</b> MENO</p>
+      <article class="flow" id="meno-team">
+        <h2>Every new chat starts from zero.</h2>
+        <p class="lead">Claude did most of the coding with me. ChatGPT measured things and gave me second opinions, and I used Antigravity too. But none of them knew what I’d told the others.</p>
+        <ul class="stack" aria-label="Built with"><li>Claude Code</li><li>ChatGPT</li><li>Codex</li><li>Antigravity</li></ul>
+        <div class="demo" data-talk><div class="switch" role="group" aria-label="With or without MENO"><button type="button" aria-pressed="true">Without MENO</button><button type="button" aria-pressed="false">With MENO</button></div><div class="days" aria-live="polite"></div></div>
+        <p class="tip" data-arrow="up">Switch it on and read Thursday again.</p>
+        <dl class="eng"><div><dt>The code was never the slow part</dt><dd>Context was. I kept explaining the same decision to a new chat, then to the next tool.</dd></div></dl>
+      </article>
+      <article class="flow" id="meno-one">
+        <h2>So I gave them all one memory.</h2>
+        <p class="lead">That’s MENO. You decide something once, with any of them, and the rest already know.</p>
+        <ul class="stack" aria-label="Built with"><li>Python</li><li>MCP</li><li>Markdown</li><li>Git</li></ul>
+        <ol class="steps"><li><b>You decide something</b><span>in whichever tool you’re using</span></li><li><b>MENO writes it down</b><span>as a small file in your repo</span></li><li><b>The next one reads it</b><span>before it answers you</span></li></ol>
+        <div class="file-card"><p>.meno/memory/one-server-until-we-need-more-k3f9ab.md</p><h3>One server until we need more</h3><p>The load balancer costs $17 a month and the pilot is planned for about 50 people.</p></div>
+        <p class="tip" data-arrow="right">Follow the orange note. One decides, the next one knows.</p>
+        <dl class="eng"><div><dt>No database, no account</dt><dd>It’s a text file next to your code. You can read it, edit it and review it in a pull request.</dd></div><div><dt>Works through MCP</dt><dd>That’s the standard way coding agents plug into tools, so one memory fits all of them.</dd></div></dl>
+      </article>
+      <article class="flow" id="meno-stale">
+        <h2>And if the code changes, it tells you.</h2>
+        <p class="lead">A note that’s out of date is worse than no note. So each one quotes the line of code it’s about, and MENO checks that the line is still there.</p>
+        <ul class="stack" aria-label="Built with"><li>Evidence checks</li><li>MCP tools</li><li>Claude Code hooks</li></ul>
+        <div class="demo" data-stale><div class="row"><span>The code says</span><div class="switch" role="group" aria-label="What the code says"><button type="button" aria-pressed="true">1 server</button><button type="button" aria-pressed="false">4 servers</button></div></div><div class="heard" aria-live="polite"><p>You ask: <b>how many servers do we run?</b></p><p class="answer"></p></div></div>
+        <p class="tip" data-arrow="up">Change the code and see what the next agent gets told.</p>
+        <dl class="eng"><div><dt>It’s the real check</dt><dd>This page runs MENO’s own code to look for the line.</dd></div><div><dt>Nothing is deleted</dt><dd>The old note stays, marked “check first”, until someone confirms it or replaces it.</dd></div></dl>
+      </article>
+      <article class="flow" id="meno-try">
+        <h2>Try it in your own repo.</h2>
+        <p class="lead">Run this, then run <code>meno setup</code> in your project. It’s free and open source.</p>
+        <ul class="stack" aria-label="Built with"><li>uv</li><li>Python 3.11+</li><li>Open source</li></ul>
+        <p class="shell"><code>uv tool install git+https://github.com/aakash-kr-7/meno</code><button type="button" class="copier" data-copy="uv tool install git+https://github.com/aakash-kr-7/meno"><span>Copy</span><span aria-hidden="true">Copied</span></button></p>
+        <div class="links"><a class="pill" data-link="meno">View MENO on GitHub</a><a data-link="playground">Try the playground</a></div>
+        <dl class="eng"><div><dt>I built it twice</dt><dd>The first one was a knowledge graph with vector search in Postgres. Plain files turned out to be easier to read, review and trust.</dd></div><div><dt>What I’ve tested</dt><dd>I use it in Claude Code on Windows. Codex, Cursor and VS Code I’ve only tested with sample inputs.</dd></div></dl>
+      </article>
+    </div>
+    <nav class="lift" aria-label="About MENO"><p>About MENO</p><div class="stops"><a href="#meno-team">The problem</a><a href="#meno-one">One memory</a><a href="#meno-stale">Old notes</a><a href="#meno-try">Try it</a></div><p class="tip" data-arrow="up">Jump to any of these</p></nav>
   </div>
 </section>
 
-<!-- MENO, short: the side project. -->
-<section class="meno" id="meno" aria-labelledby="meno-title">
-  <div class="meno-inner">
-    <p class="kicker kicker-teal">On the side</p>
-    <h2 id="meno-title">MENO: memory for AI tools that forget.</h2>
-    <p class="meno-text">AI coding tools forget everything between sessions, so you explain the same decisions again and again. MENO is a memory layer they plug into. It stores decisions, fixes and patterns, ranks what's still relevant, and serves it over MCP, so the tool asks before it guesses.</p>
-    <p class="meno-text"><b>What I learned:</b> vector search with pgvector, building an MCP server, and that the hard part of memory is deciding what to forget.</p>
-    <p class="meno-stack">FastAPI · PostgreSQL with pgvector · Redis · MCP · Python SDK and CLI</p>
-    <a class="link-big link-teal" data-link="meno" data-cursor="Code">See MENO on GitHub</a>
+<section class="end" id="contact" data-ch="contact" aria-labelledby="end-h">
+  <div class="end-in">
+    <p class="where"><b>6:00 pm</b> Chai.</p>
+    <h2 id="end-h">What are you building?</h2>
+    <p class="lead">I’m finishing my computer science degree at Bennett University, and I’m open to tech jobs, software development and everything around it. I like taking a feature all the way from the first sketch to the first bug report, and then sticking around to fix it.</p>
+    <div class="links">
+      <a class="pill" data-link="email">Email me</a><a class="pill" data-link="whatsapp">WhatsApp me</a>
+    </div>
+    <div class="links"><a data-link="whatsapp">+91 73200 48899</a><a data-link="email" data-email-text></a><button class="copier" type="button" data-copy="email"><span>Copy</span><span aria-hidden="true">Copied</span></button><span class="sr" role="status" data-copied></span>
+    </div>
+    <div class="links"><a data-link="linkedin">LinkedIn</a><a data-link="github">GitHub</a><a data-link="asweare">asweare.app</a><a data-link="resume" download>Resume</a></div>
+    <p class="carry" hidden>You sent “<b></b>” through the whole tower. <a>Email it to me</a></p>
+    <p class="credit">Chai photo by Amit Sharma, Pexels</p>
   </div>
-</section>
-
-<section class="how" id="how" aria-labelledby="how-title">
-  <p class="kicker">How I work</p>
-  <h2 id="how-title" class="sr">How I work</h2>
-  <ol class="how-list">
-    <li><b>I learn by building the real thing.</b> For the past 9 months I've been building projects again and again. Each one taught me what the last one couldn't.</li>
-    <li><b>I go all the way down.</b> If a screen needs a server change, a database change and a cloud change, I make all four.</li>
-    <li><b>I use AI hard, and I check it harder.</b> Agents write a lot of code with me. I own the design, and every change is tested and written down.</li>
-  </ol>
 </section>
 
 </main>
 
-<footer class="contact" id="contact">
-  <p class="kicker">Open to internships and full-time roles in Delhi NCR</p>
-  <a class="contact-big" data-link="email" data-cursor="Email"><span class="kinetic">Let's build something.</span></a>
-  <p class="contact-mail"><span data-email-text>aakashkumar94303@gmail.com</span></p>
-  <div class="contact-links">
-    <a data-link="linkedin" data-cursor="Profile">LinkedIn</a>
-    <a data-link="github" data-cursor="Code">GitHub</a>
-    <a data-link="asweare" data-cursor="Visit">asweare.app</a>
-    <a data-link="resume" download data-cursor="PDF">Resume</a>
-  </div>
-  <p class="small">Final-year B.Tech Computer Science, Bennett University, Greater Noida. Certified Ethical Hacker.</p>
-</footer>
+<div class="ride" aria-hidden="true"><p class="ride-name"></p><p class="ride-note"></p><button type="button" class="ride-skip" tabindex="-1">Skip</button></div>
 
+<aside class="spec" role="dialog" aria-modal="true" aria-labelledby="spec-h" hidden>
+  <div class="spec-in">
+    <div class="spec-bar"><button type="button" data-spec="up" aria-label="Part above">Up</button><button type="button" data-spec="down" aria-label="Part below">Down</button><button type="button" data-spec="close">Close</button></div>
+    <p class="where"><b></b> <span></span></p>
+    <h2 id="spec-h" tabindex="-1"></h2>
+    <ul class="shows" aria-label="What’s on this floor"></ul>
+    <div class="story">
+      <h3 id="story-h" tabindex="-1"></h3>
+      <dl></dl>
+      <p class="tools"></p>
+      <button class="see" type="button" aria-expanded="false"></button>
+      <div class="slip-box"></div>
+    </div>
+  </div>
+</aside>
 </body>
 </html>
