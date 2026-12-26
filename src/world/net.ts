@@ -3,7 +3,7 @@ import { ENV, paintable, printed, shared, solid } from './light';
 import { slab } from './phone';
 
 /** The three things every live floor is made of: cards with real words on them, wires with something running in them, and walls of small lights. */
-export const SANS = (weight: number, size: number): string => `${weight} ${size}px "Hubot Sans Variable", system-ui, sans-serif`;
+export const SANS = (weight: number, size: number): string => `${weight} ${size}px "Digits", "Hubot Sans Variable", system-ui, sans-serif`;
 export const MONO = (weight: number, size: number): string => `${weight} ${size}px "Geist Mono Variable", monospace`;
 export const INK = '#17181d', MILK = '#fbf8f1', HOT = '#ff5416', GOOD = '#5dffa0', BAD = '#ff3b30';
 type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;

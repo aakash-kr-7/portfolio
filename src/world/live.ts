@@ -26,7 +26,7 @@ class Mover {
 export class Trunk {
   private down: Wire; private up: Wire; private taps: Wire[] = []; private runs: Array<{ from: number; to: number; t: number; c: THREE.Color; back: boolean; far: number }> = []; private next = 0; private bottom = Y.cloud + 1.2; private top = Y.phone + 0.35;
   constructor(root: THREE.Group) {
-    const x = 3.42, z = 2.02, line_ = (dx: number): Wire => new Wire([V3(x + dx, this.bottom, z), V3(x + dx, (this.bottom + this.top) / 2, z), V3(x + dx, this.top, z)], 0.05, '#26323a', 2.6); this.down = line_(-0.085); this.up = line_(0.085); root.add(this.down.mesh, this.up.mesh);
+    const x = 3.42, z = 2.02, line_ = (dx: number): Wire => new Wire([V3(x + dx, this.bottom, z), V3(x + dx, (this.bottom + this.top) / 2, z), V3(x + dx, this.top, z)], 0.05, '#26323a', 1.7); this.down = line_(-0.085); this.up = line_(0.085); root.add(this.down.mesh, this.up.mesh);
     for (const y of [Y.v, Y.live, Y.door, Y.api, Y.seal, Y.db]) { const t = new Wire([V3(x, y + 0.5, z), V3(x - 0.25, y + 0.24, z - 0.1), V3(x - 0.7, y + 0.06, z - 0.5)], 0.026, '#26323a'); this.taps.push(t); root.add(t.mesh); const box = new THREE.Mesh(slab(0.32, 0.34, 0.06, 0.16, 0.03), solid(12)); box.position.set(x, y + 0.5, z); root.add(box); }
   }
   /** One request from the phone to a height, and the answer. */
@@ -34,7 +34,7 @@ export class Trunk {
   step(dt: number, busy: number): void {
     this.next -= dt * busy; if (this.next < 0) { this.next = 0.35 + Math.random() * 0.6; this.send([Y.db, Y.db, Y.api, Y.v, Y.live, Y.door][Math.floor(Math.random() * 6)] + 0.5, Math.random() < 0.5 ? ORANGE : WARM); }
     this.down.begin(); this.up.begin(); for (const t of this.taps) t.begin(); const at = (y: number): number => (y - this.bottom) / (this.top - this.bottom);
-    for (const r of this.runs) { r.t += dt * 13 / Math.max(6, r.far); const k = Math.min(1, r.t); if (!r.back) { /* the wire is drawn from the bottom, so the tail of something going down is above it */ this.down.pulse(at(lerp(r.from, r.to, k)), r.c, 1.5); if (r.t >= 1) { r.back = true; r.t = -0.35; } } else if (r.t > 0) this.up.pulse(at(lerp(r.to, r.from, k)), GREEN, 1.1); else { const i = [Y.v, Y.live, Y.door, Y.api, Y.seal, Y.db].findIndex((y) => Math.abs(y + 0.5 - r.to) < 0.1); if (i >= 0) this.taps[i].pulse(1 - Math.abs(r.t + 0.17) / 0.17, r.c); } }
+    for (const r of this.runs) { r.t += dt * 13 / Math.max(6, r.far); const k = Math.min(1, r.t); if (!r.back) { /* the wire is drawn from the bottom, so the tail of something going down is above it */ this.down.pulse(at(lerp(r.from, r.to, k)), r.c, 1.15); if (r.t >= 1) { r.back = true; r.t = -0.35; } } else if (r.t > 0) this.up.pulse(at(lerp(r.to, r.from, k)), GREEN, 0.7); else { const i = [Y.v, Y.live, Y.door, Y.api, Y.seal, Y.db].findIndex((y) => Math.abs(y + 0.5 - r.to) < 0.1); if (i >= 0) this.taps[i].pulse(1 - Math.abs(r.t + 0.17) / 0.17, r.c); } }
     this.runs = this.runs.filter((r) => !r.back || r.t < 1.05);
   }
 }
@@ -129,9 +129,9 @@ export class Slow {
 // ---------------------------------------------------------------- 6: the API
 /** One light for each of the 312 endpoints. A request lights the one it's for, and the card says what the server made of it. */
 export class Endpoints {
-  private keys = new Keys(26, 12, 0.224, 0.196, [0.18, 0.15]); private card: Card; private pop = new Spring1(0, 13, 0.45); private next = 0; private state = -1; private spin = 0; static readonly SEND = 4 * 26 + 6; /** a request has reached its light */ onHit: () => void = () => {};
+  private keys = new Keys(26, 12, 0.194, 0.196, [0.158, 0.158]); private card: Card; private pop = new Spring1(0, 13, 0.45); private next = 0; private state = -1; private spin = 0; static readonly SEND = 4 * 26 + 6; /** a request has reached its light */ onHit: () => void = () => {};
   constructor(private k: Kit) {
-    const backing = new THREE.Mesh(slab(6.1, 2.52, 0.08, 0.06, 0.02), solid(6, { gloss: 0.3 })); backing.position.set(-0.28, Y.api + 1.62, -1.44); k.root.add(backing); this.keys.mesh.position.set(-0.28, Y.api + 1.62, -1.38); k.root.add(this.keys.mesh);
+    /* it stands inside the alcove on that floor's back wall, clear of the strip of light round it */ const backing = new THREE.Mesh(slab(5.1, 2.42, 0.1, 0.08, 0.02), solid(6, { gloss: 0.3 })); backing.position.set(0, Y.api + 1.64, -1.66); k.root.add(backing); this.keys.mesh.position.set(0, Y.api + 1.64, -1.6); k.root.add(this.keys.mesh);
     this.card = new Card(2.5, 1.0, { r: 0.12, deep: 0.1, body: 6, dense: 230, glow: 0.65 }); this.card.root.position.set(-1.62, Y.api + 2.42, 1.55); this.card.root.rotation.y = 0.12; k.root.add(this.card.root); this.tell(0);
   }
   /** 0 new and saved, 1 seen before, so nothing's saved twice */
@@ -166,6 +166,19 @@ export class Outbox {
     const text = now.online ? 'Online' : 'No connection'; this.sign.paint(text, now.online ? '#1c5244' : '#7a1a14', (g, W, H) => { g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = SANS(720, H * 0.52); g.fillText(text, W / 2, H * 0.54); }); this.sign.root.position.set(1.55, Y.phone + 4.98, 0.9); this.sign.root.scale.setScalar(s);
     for (const h of now.outbox) { let q = this.items.find((x) => x.id === h.id); if (!q) { if (h.sent) continue; const card = new Card(2.3, 0.4, { r: 0.12, deep: 0.1, dense: 210 }), m = new Mover(8, 0.68); m.jump(-0.9, Y.phone + 2.2, 1.6); this.k.root.add(card.root); q = { id: h.id, card, m, go: -1 }; this.items.push(q); card.paint(h.text, MILK, (g, W, H) => { g.strokeStyle = HOT; g.lineWidth = 6; g.beginPath(); g.arc(H * 0.5, H * 0.5, H * 0.17, 0, 7); g.stroke(); g.fillStyle = INK; g.font = SANS(660, H * 0.44); line(g, h.text, H * 0.95, H * 0.53, W - H * 1.3); }); } if (h.sent && q.go < 0) q.go = 0; }
     const waiting = this.items.filter((q) => q.go < 0); this.items = this.items.filter((q) => { const o = q.card.root; if (q.go >= 0) { q.go += dt * 1.15; const k = q.go, e = clamp(k * k * 1.2); if (k < 0.25) { this.link.at(0, w); o.position.lerp(w, 1 - Math.exp(-dt * 12)); } else this.link.at((e - 0.07) / 0.93, o.position); o.scale.setScalar(Math.max(0.001, s * (1 - 0.72 * seg(k, 0.05, 0.4)) * (1 - seg(k, 0.88, 1)))); o.rotation.z = -k * 2.2; if (k >= 1) { this.link.at(1, v); this.k.fx.hit(v, 'good', 0.7, UP); q.card.free(); return false; } return true; } const i = waiting.indexOf(q); q.m.to(2.05 + i * 0.05, Y.phone + 1.15 + (waiting.length - 1 - i) * 0.48, 1.9 - i * 0.05, /* more than six would climb past the phone */ i < waiting.length - 6 ? 0 : s, dt, o); o.rotation.set(0, -0.06, Math.sin(this.flow * 1.4 + q.id) * 0.012); return true; });
+  }
+}
+
+// ---------------------------------------------------------------- 3: the database
+/** The same query, twice: once as the person whose messages they are, and once as somebody else. The database answers both, and the second gets nothing. */
+export class Query {
+  private card = new Card(2.0, 1.36, { r: 0.12, deep: 0.1, body: 6, dense: 230, glow: 0.65 }); private t = 0; private turn = new Spring1(0, 9, 0.6); private mine = true;
+  constructor(private k: Kit) { this.card.root.position.set(2.2, Y.db + 2.72, 1.5); this.card.root.rotation.y = -0.16; k.root.add(this.card.root); this.draw(); }
+  private draw(): void { const m = this.mine; this.card.paint(String(m), '#101418', (g, W, H) => { g.fillStyle = '#8fa39b'; g.font = MONO(600, H * 0.12); g.fillText('SELECT * FROM', W * 0.07, H * 0.15); g.fillStyle = '#fff'; g.fillText('dm_message;', W * 0.07, H * 0.31); g.fillStyle = m ? '#b9efd0' : '#ffb1a8'; g.font = SANS(700, H * 0.125); line(g, m ? 'Asked by Riya' : 'Asked by a stranger', W * 0.07, H * 0.52, W * 0.86); g.fillStyle = m ? '#1f7a55' : BAD; g.fillRect(0, H * 0.66, W, H * 0.34); g.fillStyle = '#fff'; g.font = SANS(780, H * 0.2); g.textAlign = 'center'; g.fillText(m ? '3 rows' : '0 rows', W / 2, H * 0.835); }); }
+  /** on: somebody's looking at this floor. there: in Security the report needs its place. */
+  step(dt: number, on: boolean, there: boolean): void {
+    this.card.root.visible = there; this.t += on ? dt : 0; if (this.t > 3.2) { this.t = 0; this.mine = !this.mine; this.turn.x = Math.PI * 2; this.draw(); if (this.mine) { v.set(-0.7, Y.db + 2.5, 0.75); this.k.fx.wave(v, 1.7, 'good', 2); } else { v.set(1.62, Y.db + 4.12, 0.75); this.k.fx.hit(v, 'bad', 1, FRONT); } }
+    const a = this.turn.to(0, dt); this.card.root.rotation.x = Math.abs(a) < 0.002 ? 0 : a; this.card.root.position.y = Y.db + 2.72 + Math.sin(performance.now() / 1200) * 0.015;
   }
 }
 

@@ -57,6 +57,8 @@ Everything that can be pressed has an arrow on it. An arrow fades once its thing
 | The app's controls floating off the phone, and the springs ported from Dart | `src/world/controls.ts`, `src/world/liquid.ts` |
 | V answering, and the sign with the tool it used | `src/world/talk.ts` |
 | The schema strung on the database wheel | `src/world/loom.ts`, `src/data/schema.json` |
+| What the floors act out live: the day board, the feed and chat, the slow phone, the 312 endpoints, the query, the letters, the outbox, the traffic, the trunk | `src/world/live.ts`, built from the cards, wires and lights in `src/world/net.ts`. What the reader has done is in `src/world/now.ts`: the page writes it, the floors read it |
+| The rooms: alcoves (`niche`), side walls, laid floors (`RUG`), plants, and each floor's strips and globes (`lamp_glow_*`) | `floor()` and `build()` in `tooling/machine/build.py`. The sun's place is `area` in `lights()` there and `KEY` in `src/world/light.ts`: change both |
 | MENO's building: three agents, the notes, the note beside its code | `Meno` in `src/world/floors.ts` |
 | The two boards on the floor of V's tests | `src/world/fork.ts` |
 | The camera, and the order things are drawn in | `src/world/world.ts` |

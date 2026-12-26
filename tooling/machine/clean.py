@@ -35,6 +35,7 @@ def fill(im):
             A = np.c_[tri[t][:, :2], np.ones(3)]
             if abs(np.linalg.det(A)) < 1e-9: continue
             M = np.linalg.solve(A, tuv[t]*S)      # world x, y to texels
+            if abs(np.linalg.det(np.c_[M, [0, 0, 1]])) < 1e-9: continue      # a sliver with no room of its own on the map
             u0, v0 = np.floor(tuv[t].min(0)*S).astype(int)-1; u1, v1 = np.ceil(tuv[t].max(0)*S).astype(int)+1; u, v = np.meshgrid(np.arange(max(u0, 0), min(u1, S)), np.arange(max(v0, 0), min(v1, S))); inv = np.linalg.inv(np.c_[M, [0, 0, 1]]); w = np.c_[u.ravel()+.5, v.ravel()+.5, np.ones(u.size)]@inv
             lam = w@np.linalg.inv(np.c_[tri[t][:, :2], np.ones(3)]); ok = (lam.min(1) > -.02) & (w[:, 0] > x0) & (w[:, 0] < x1) & (w[:, 1] > y0) & (w[:, 1] < y1)
             if not ok.any(): continue

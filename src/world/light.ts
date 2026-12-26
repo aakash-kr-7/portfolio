@@ -39,7 +39,7 @@ export const shared = {
 export const ENV = /* glsl */ `
 precision highp sampler2DArray;
 uniform float uShow[12]; uniform vec3 uPal[10], uRoom, uHot, uKeyCol, uSkyCol, uLampCol, uW; uniform float uNight, uFloorY[11], uFloorH[11], uOnF[12], uTime; uniform vec4 uHitP[3]; uniform vec3 uHitC[3]; uniform sampler2DArray tProbe;
-const vec3 KEY = vec3(-19.0, 34.0, 30.0); const vec2 KEYS = vec2(2.5, 13.0);
+const vec3 KEY = vec3(-21.0, 41.0, 28.0); const vec2 KEYS = vec2(2.5, 13.0);
 const vec3 STEEL = vec3(0.80, 0.82, 0.85), BRASS = vec3(0.93, 0.56, 0.20);
 float spread = 0.0;
 float sat(float x) { return clamp(x, 0.0, 1.0); }
@@ -79,7 +79,7 @@ vec3 seen(vec3 p, vec3 r, float b, int f) {
   return col;
 }
 /** A room gets darker towards its back wall and up under its ceiling. That's what gives a floor its depth, and lets what's lit in it glow. */
-float inside(vec3 p, int f) { if (roof(p, f) || f == 0) return 1.0; float back = smoothstep(2.2, -1.45, p.z), up = smoothstep(0.45, 1.0, (p.y - ground(p, f)) / tall(f)); return (1.0 - 0.57 * back) * (1.0 - 0.45 * up * (0.3 + 0.7 * back)); }
+float inside(vec3 p, int f) { if (roof(p, f) || f == 0) return 1.0; float back = smoothstep(2.2, -1.45, p.z), up = smoothstep(0.45, 1.0, (p.y - ground(p, f)) / tall(f)); return (1.0 - 0.24 * back) * (1.0 - 0.18 * up * (0.3 + 0.7 * back)); }
 /** Light for things that move, which can't be baked. */
 vec3 lit(vec3 p, vec3 n, int f) {
   vec3 l = normalize(KEY - p); float k = max(dot(n, l), 0.0) * under(p, l, f, 0.5);

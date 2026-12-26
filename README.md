@@ -16,6 +16,7 @@ Add `?role=ai`, `backend`, `mobile` or `cloud` to the address and the page point
 | Steel, brass and glass | Hand-written shaders in Three.js. Each floor has a picture of its own inside, and every reflection is bent to where the object really stands. The glass refracts what's behind it |
 | The motion | One function describes a message's whole trip, second by second. Scrolling only sets where it should get to; the ball travels there on its own clock, with weight. At rest, six of them run at once |
 | The liquid glass | Every bar, switch and button. A shader bends the finished 3D picture through each one, and the springs are the app's own, ported from Dart |
+| The floors | Each one shows the real thing running, and answers the buttons beside it: your words turn into blocks on a day, posts climb past each other, 312 lights for 312 endpoints, a 64 KB buffer filling up. The page writes what you did into one small object ([`now.ts`](src/world/now.ts)) and the floors act it out ([`live.ts`](src/world/live.ts)) |
 | The sundial | The app plans a day, so the page is one. The building is the hand, and its shadow reaches 6 pm at the end. There's no shadow map: the shadow is worked out for each pixel from a few boxes, sharp at its foot and soft at its tip |
 | Hits | When two things touch there's a ring, sparks or dust, and a flash that lights the room. Four fixed pools draw all of it |
 | The arrows | Everything you can press has one, on the page and in the building. They fade once you’ve used the thing |
