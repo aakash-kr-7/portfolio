@@ -22,6 +22,9 @@ export const LINKS: Record<string, string | null> = {
   asweare: 'https://www.asweare.app',
   // Live since December 2026. The page there always offers the newest version.
   apk: 'https://www.asweare.app/download',
+  // What he built before Asweare, in the last section only.
+  sol: 'https://github.com/aakash-kr-7/sol',
+  shouldbuild: 'https://github.com/aakash-kr-7/Ideation_SaaS_projects',
   // His Certified Ethical Hacker certificate, and the people who give it out.
   ceh: 'https://drive.google.com/file/d/15ffvOfs2W60Qo1PNJRBtJQX26FqV7iIh/view?usp=sharing',
   eccouncil: 'https://www.eccouncil.org/train-certify/certified-ethical-hacker-ceh/',

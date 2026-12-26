@@ -28,7 +28,7 @@ Add `?role=ai`, `backend`, `mobile` or `cloud` to the address and the page point
 | Four product decisions | Undo one and the app changes in front of you. The crowd is up to 1,100 balls and about forty lines of physics |
 | Your message | Really encrypted in your browser, with HKDF and AES-256-GCM, the way Asweare does it. The result is what's printed round the anvil |
 | V in the extras | One springy body you can poke, throw and shake. No recorded animation |
-| The opening | A seven second film shot inside this same building, frame by frame, by `tools/film.ts`. Its last frame is the first view of the live one, so the swap doesn't show. The words on it are real text |
+| The opening | A twelve second film in one unbroken camera move, shot inside this same building, frame by frame, by `tools/film.ts`. Its last frame is the first view of the live one, so the swap doesn't show. The words on it are real text |
 | The photo of chai in the building | By Amit Sharma, Pexels |
 | Type | Hubot Sans, with digits from Mona Sans and code in Geist Mono, all under the SIL Open Font License. Asweare's name is its own wordmark |
 | Everything else | Vite and TypeScript. No framework, no animation library |
