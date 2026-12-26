@@ -22,6 +22,9 @@ export const LINKS: Record<string, string | null> = {
   asweare: 'https://www.asweare.app',
   // Live since December 2026. The page there always offers the newest version.
   apk: 'https://www.asweare.app/download',
+  // His Certified Ethical Hacker certificate, and the people who give it out.
+  ceh: 'https://drive.google.com/file/d/15ffvOfs2W60Qo1PNJRBtJQX26FqV7iIh/view?usp=sharing',
+  eccouncil: 'https://www.eccouncil.org/train-certify/certified-ethical-hacker-ceh/',
   meno: 'https://github.com/aakash-kr-7/meno',
   playground: 'https://aakash-kr-7.github.io/meno/',
   // Set to 'resume.pdf' once public/resume.pdf exists (new resume: Asweare + MENO only).

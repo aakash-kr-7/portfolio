@@ -95,7 +95,7 @@ export class Fork {
     for (const [m, g] of still) add(mergeGeometries(g)!, m);
 
     // what V says
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 352; const g = c.getContext('2d')!; g.fillStyle = '#fbf8f1'; g.beginPath(); g.roundRect(4, 4, 1016, 250, 96); g.fill(); g.beginPath(); g.moveTo(150, 230); g.quadraticCurveTo(150, 310, 84, 348); g.quadraticCurveTo(230, 330, 270, 240); g.fill(); g.fillStyle = '#17181d'; g.font = '680 98px "Geist Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('I’ve set a reminder.', 512, 132);
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 352; const g = c.getContext('2d')!; g.fillStyle = '#fbf8f1'; g.beginPath(); g.roundRect(4, 4, 1016, 250, 96); g.fill(); g.beginPath(); g.moveTo(150, 230); g.quadraticCurveTo(150, 310, 84, 348); g.quadraticCurveTo(230, 330, 270, 240); g.fill(); g.fillStyle = '#17181d'; g.font = '680 98px "Hubot Sans Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('I’ve set a reminder.', 512, 132);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const bm = printed(tex); bm.uniforms.uGlow.value = 0.45; const bg = new THREE.PlaneGeometry(2.5, 0.86); bg.translate(0.95, 0.43, 0); this.bubble = add(bg, bm, [-2.0, V0 + 1.86, Z + 0.35]); this.bubble.visible = false; this.root.visible = false;
   }
 

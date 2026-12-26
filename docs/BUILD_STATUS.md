@@ -184,3 +184,14 @@ Not registered yet on December 26, 2026. Don't add the `CNAME` file before it is
 2. Add `public/CNAME` with just the domain in it, rebuild and deploy.
 3. In the repo's Settings > Pages, enter the domain, wait for the DNS check, then tick Enforce HTTPS.
 4. Change `og:image`, `og:url` and `canonical` in `index.html`.
+
+## Remaking the opening film
+
+`tools/film.ts` holds the takes: length, colour, where the message is, and the camera for each. With the dev server running, open `/?debug&quality=0` in Chrome, import `/tools/film.ts`, call `ready(world, 2560, 1280)` and then `shoot(world, i, false)` for each frame, saving the canvas every time (`ready(world, 1080, 2160)` and `shoot(world, i, true)` for phones). Then:
+
+```bash
+ffmpeg -framerate 60 -i wide/%04d.jpg -vf "scale=1600:800:flags=lanczos" -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an public/media/film/wide.mp4
+ffmpeg -framerate 60 -i tall/%04d.jpg -vf "scale=640:1280:flags=lanczos" -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart -an public/media/film/tall.mp4
+```
+
+The words are timed to the cuts by `data-from` and `data-to` in `index.html`. `?fast` opens the page without the film.
