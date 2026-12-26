@@ -2,7 +2,8 @@
 The floors are in the order the page tells them, so going down the page is going down the building. White marble and brass are the building,
 colour and steel are the machines, and orange is the message.
 
-It stands in the middle of a sundial: a round stone floor with the hours of a day standing along the back of it, and still water all round.
+It stands on a polished floor that curves up into a wall, where its shadow is a phone. The page draws both by itself: see src/world/land.ts.
+All that's made here is how much of the sky reaches the floor round its feet.
 
 Models every part, bakes three light maps in colour (key light, sky, night lamps), bakes the soft shade on the stone, renders
 what each floor looks like from the inside so steel and glass have something true to reflect, and writes the ball's path as data.
@@ -17,7 +18,7 @@ Python 3.11, `pip install bpy==4.5.4 pillow numpy fonttools brotli skia-pathops`
 
 Blender is z-up with the viewer at -y. One unit is about ten centimetres. The ball's radius is 0.2, or 0.26 once it's sealed.
 """
-import bpy, bmesh, math, json, os, sys, random, hashlib, pickle
+import bpy, bmesh, math, json, os, re, sys, random, hashlib, pickle
 from mathutils import Vector, Matrix, Euler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -260,9 +261,26 @@ def bracket(name, x, y, z, w, side, t=.13):
     pts = [(side*w, 0), (side*w, -.05)]+[(side*(w-(w-.05)*math.sin(math.pi/2*i/14)), -.05-(w-.05)*(1-math.cos(math.pi/2*i/14))) for i in range(1, 15)]+[(0, -w), (0, 0)]
     prism(name, pts if side < 0 else list(reversed(pts)), t, 'cream', SET, (x, y, z), .018, 2)
 
-def inlay(name, w, d, r, z, t=.028, cx=0.):
+def inlay(name, w, d, r, z, t=.042, cx=0.):
     """A line of brass let into the edge of a slab, all the way round."""
     pts = rrect(w, d, r, 10); P = [Vector((cx+x, y, z)) for x, y in pts]; tube(name, P+[P[0], P[1]], t, 'brass', STEEL, 6, False)
+
+def pendant(name, x, y, top, drop, shade='wine'):
+    """A small lamp on a brass rod. top is the ceiling it hangs from."""
+    cyl(name+'_rod', (x, y, top-drop), .016, drop, 'brass', STEEL, 0, seg=8); lathe(name+'_shade', (x, y, top-drop-.2), [(.235, 0), (.225, .012), (.09, .19), (.045, .215), (.0, .215)], shade, SET, 36); torus(name+'_lip', (x, y, top-drop-.2), .232, .018, 'brass', N=36, M=8); sphere('lamp_globe_'+name, (x, y, top-drop-.19), .088, 'led', OTHER, 20)
+
+def tree(name, x, y, z, s=1., pot='wine', seed=1):
+    """A clipped tree in a pot, for beside a front door."""
+    lathe(name+'_pot', (x, y, z), [(.0, 0), (.42*s, 0), (.46*s, .05*s), (.52*s, .72*s), (.58*s, .74*s), (.58*s, .86*s), (.48*s, .86*s), (.46*s, .74*s), (.0, .74*s)], pot, SET, 48); torus(name+'_ring', (x, y, z+.1*s), .475*s, .03*s, 'brass'); cyl(name+'_trunk', (x, y, z+.7*s), .055*s, 1.0*s, 'wine', bevel=0, seg=12); q = random.Random(seed)
+    for k, (h, rr) in enumerate(((1.72, .62), (2.62, .43), (3.24, .27))):      # three balls, each made of leaves
+        sphere(f'{name}_core{k}', (x, y, z+h*s), rr*.86*s, 'green', SET, 24); n = int(150*rr)
+        for i in range(n):
+            u = 1-2*(i+.5)/n; a = i*2.39996; d = Vector((math.sqrt(1-u*u)*math.cos(a), math.sqrt(1-u*u)*math.sin(a), u)); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=6, v_segments=4, radius=1); bmesh.ops.scale(bm, vec=(.085*s, .03*s, .13*s), verts=bm.verts)
+            o = add(bm, f'{name}_l{k}{i}', 'mint' if q.random() < .13 else 'green', SET, Vector((x, y, z+h*s))+d*rr*.92*s); o.rotation_euler = (d+Vector((q.random()-.5, q.random()-.5, q.random()-.5))*.9).to_track_quat('Y', 'Z').to_euler()
+
+def bollard(name, x, y, z):
+    """A brass post with a light on it, along the way in."""
+    lathe(name, (x, y, z), [(.0, 0), (.17, 0), (.17, .05), (.06, .11), (.045, .16), (.045, .86), (.11, .93), (.13, .97), (.0, .97)], 'brass', STEEL, 28); sphere('lamp_globe_'+name, (x, y, z+1.13), .17, 'led', OTHER, 24)
 
 def rail_side(key, s, z, w=W, d=1.72, back=1.02, cx=0.):
     """A low brass rail down the open side of a room."""
@@ -296,7 +314,8 @@ def floor(key, slab, trim, wall, h, holes=(), ribs=0, col=None):
     """One storey: a marble slab with a brass line round it, a ceiling in the colour of the room below, a back wall, four supports."""
     z = Z[key]; order = sorted(Z, key=Z.get); below = order[order.index(key)-1] if order.index(key) else None; wall = WALL.get(key) if h else None
     plate(key, (0, 0, z), (W, D, .3), .55, 'cream', .06, holes, seg=4); inlay(key+'_line', W+.012, D+.012, .55, z-.255)
-    if below: plate(key+'_trim', (0, 0, z-.3), (W-.36, D-.36, .15), .45, WALL.get(below, 'slate'), .03, holes, .4)
+    plate(key+'_mould', (0, 0, z-.3), (W-.17, D-.17, .075), .5, 'cream', .03, holes, .4, 3)      # the slab steps in once before the room starts
+    if below: plate(key+'_trim', (0, 0, z-.375), (W-.40, D-.40, .11), .45, WALL.get(below, 'slate'), .025, holes, .4)
     for x, y in holes: torus(f'collar{key}{x}', (x, y, z+.0), .4, .05, 'brass')
     if not h: return
     back = box(key+'_wall', (0, 1.79, z), (W-1.5, .58, h), wall, bevel=.03)
@@ -557,10 +576,17 @@ def build():
     for zz, t in ((.82, .034), (.2, .02)): tube(f'top{zz}', [Vector((-W/2+.4, 1.72, Z['phone']+zz)), Vector((W/2-.4, 1.72, Z['phone']+zz))], t, 'brass', STEEL, 10)
     for i, x in enumerate((-2.9, -.35, 2.95)): plant(f'pl_top{i}', x, 1.2, Z['phone'], 1.35-.2*(i == 1), ('pink', 'butter', 'sky')[i], 13, 30+i)
     for k in range(1, 20): cyl(f'topb{k}', (-W/2+.4+(W-.8)*k/20, 1.72, Z['phone']+.2), .017, .62, 'brass', STEEL, 0, seg=8)
+    # its name on the roof, in letters on a frame behind the phones, like the one next door
+    zr = Z['phone']; label('Asweare', (-.72, 1.32, zr+5.30), 1.28, depth=.11, bucket=OTHER).name = 'lamp_name'
+    for x in (-2.95, 1.5): cyl(f'nm_post{x}', (x, 1.5, zr), .05, 5.78, 'brass', STEEL, .01, seg=16); tube(f'nm_prop{x}', [Vector((x, 1.5, zr+4.4)), Vector((x, 2.02, zr+.05))], .03, 'brass', STEEL, 8)
+    for zz in (4.8, 5.74): tube(f'nm_bar{zz}', [Vector((-3.15, 1.5, zr+zz)), Vector((1.7, 1.5, zr+zz))], .034, 'brass', STEEL, 10)
+    # the way in: clipped trees, and lights along the front
+    for i, (x, y, s_, p) in enumerate(((-6.1, -2.5, 1.12, 'wine'), (6.35, -2.7, 1.0, 'butter'), (17.75, -2.0, .9, 'green'))): tree(f'tree{i}', x, y, GROUND, s_, p, 40+i)
+    for i, (x, y) in enumerate(((-4.4, -5.0), (4.4, -5.0), (9.9, -4.0), (16.1, -4.0))): bollard(f'way{i}', x, y, GROUND)
     meno()
     # every floor's strips and globes are one part, so they cost one draw and go out together
-    rooms = {'vs0': 'v', 'vs1': 'v'}; groups = {}
-    for o in [o for o in OTHER if o.name.startswith(('lamp_led_', 'lamp_globe_'))]: n = o.name.split('_')[2].rstrip('-1'); n = o.name[9:] if o.name[9:] in ('m0', 'm2') else rooms.get(o.name[9:], n.rstrip('2')); groups.setdefault(n, []).append(o)
+    groups = {}
+    for o in [o for o in OTHER if o.name.startswith(('lamp_led_', 'lamp_globe_'))]: n = o.name.split('_')[2]; n = 'way' if n.startswith('way') else 'v' if n.startswith('vs') else n[:2] if re.match('m[012]', n) else re.sub(r'-?[12]$', '', n); groups.setdefault(n, []).append(o)
     for n, obs in groups.items():
         for o in obs[1:]: OTHER.remove(o); join(obs[0], o)
         obs[0].name = f'lamp_glow_{n}'
@@ -582,6 +608,11 @@ def meno():
         for s in (-1, 1):
             x = MX+s*(MW/2-.36); fluted(f'm{i}c{s}', (MX+s*(MW/2-.42), 1.06, z), .25, h, 16); cyl(f'm{i}p{s}', (x, -1.4, z), .055, h, 'brass', STEEL, 0, seg=18); cyl(f'm{i}s{s}', (x, -1.4, z), .13, .09, 'cream', bevel=.02, seg=28); bracket(f'm{i}a{s}', x-s*.03, -1.4, z+h, .52, -s, .11); rail_side(f'm{i}', s, z, MW-.0+.08, 1.4, .72, MX)
         box(f'lamp_m{i}', (MX, -1.2, z+h-.06), (MW-1.8, .1, .05), 'lamp', OTHER, .02)
+        for s in (-1, 1):       # the same corners the big rooms have: sides that come forward, and a lamp at the end of each
+            box(f'm{i}wing{s}', (MX+s*1.93, .72, z), (.13, .92, h), walls[i], bevel=.018, seg=2); box(f'm{i}pil{s}', (MX+s*1.93, .27, z), (.22, .17, h), 'cream', bevel=.03, seg=2)
+            cyl(f'm{i}arm{s}', (MX+s*1.93, .12, z+h*.68), .02, .17, 'brass', STEEL, 0, 'y', 10); lathe(f'm{i}cup{s}', (MX+s*1.93, .03, z+h*.68-.13), [(.0, 0), (.05, .01), (.078, .05), (.045, .07)], 'brass', STEEL, 24); sphere(f'lamp_globe_m{i}{s}', (MX+s*1.93, .03, z+h*.68), .098, 'led', OTHER, 24)
+    for i, (x, y, dr, c) in enumerate(((-1.35, -.35, .5, 'green'), (0, -.75, .38, 'butter'), (1.35, -.35, .5, 'pink'))): pendant(f'm2p{i}', MX+x, y, zs[2]+MP-.41, dr, c)
+    plant('pl_m2', MX-1.42, .82, zs[2], .95, 'butter', seed=51); plant('pl_m2b', MX+1.5, .82, zs[2], 1.1, 'wine', seed=52)
     z = zs[2]; SPOT['agents'] = []; hub = Vector((MX, .35, z+.62)); cyl('mhub0', (MX, .35, z), .4, .16, 'wine', bevel=.04, seg=48); cyl('mhub1', (MX, .35, z+.16), .1, .36, 'brass', STEEL, .02, seg=24); sphere('mhub2', hub, .2, 'brass', STEEL, 28); SPOT['hub'] = tuple(hub)
     for i, (x, y, t) in enumerate(((-1.45, -.45, .22), (0, -.95, 0), (1.45, -.45, -.22))):     # three agents at three desks
         y0 = y; box(f'desk{i}', (MX+x, y0, z), (1.12, .62, .74), ('green', 'butter', 'pink')[i], bevel=.06).rotation_euler = (0, 0, t); box(f'dtop{i}', (MX+x, y0, z+.74), (1.22, .72, .08), 'cream', bevel=.03).rotation_euler = (0, 0, t)
@@ -594,6 +625,20 @@ def meno():
     for r in range(R_):
         for c in range(C): SPOT['slots'].append((MX-1.36+c*.68, .02, z+.42+r*.76))
     tube('cabl', [Vector((MX-1.7, .09, z+2.52)), Vector((MX+1.7, .09, z+2.52))], .02, 'brass', STEEL, 6); label('.meno/memory', (MX, .086, z+2.37), .15, ink=True)     # above the holes, not across them
+    # a strip of light under every shelf, a ladder that rolls along the front of it, and what didn't fit on top
+    for r in range(R_): tube(f'lamp_led_m1{r}', [Vector((MX-1.62, .5, z+.42+r*.76+.255)), Vector((MX+1.62, .5, z+.42+r*.76+.255))], .016, 'led', OTHER, 6, False)
+    for r in range(R_):
+        for c in range(C): box(f'tag{r}{c}', (MX-1.36+c*.68, .092, z+.42+r*.76-.36), (.24, .02, .07), 'brass', STEEL, .006, seg=1)
+    L0, L1 = Vector((0, -.86, z+.05)), Vector((0, .06, z+2.66)); off = lambda s: Vector((MX+s*.2, 0, 0)); ld = tube('ladder', [L0+off(-1), L1+off(-1)], .034, 'brass', OTHER, 10); join(ld, tube('q', [L0+off(1), L1+off(1)], .034, 'brass', [], 10))
+    for k in range(8): p = L0.lerp(L1, (k+.7)/8.4); join(ld, tube('q', [p+off(-1), p+off(1)], .022, 'brass', [], 8))
+    for s in (-1, 1): join(ld, torus('q', L0+off(s)+Vector((0, 0, .02)), .055, .028, 'brass', [], 'x', 20, 8)); join(ld, sphere('q', L1+off(s), .05, 'brass', [], 14))
+    q = random.Random(9); bx = MX-1.5
+    while bx < MX-.55: w = .07+q.random()*.06; box(f'mbk{bx:.2f}', (bx+w/2, .55, z+2.62), (w, .4, .26+q.random()*.13), q.choice(['wine', 'green', 'sky', 'orange', 'slate', 'butter']), bevel=.01, seg=1); bx += w+.008
+    for k in range(3): box(f'mpile{k}', (MX+.75, .5, z+2.62+k*.09), (.62-.06*k, .42, .085), ('green', 'pink', 'butter')[k], bevel=.012, seg=1).rotation_euler = (0, 0, .12*(k-1))
+    sphere('mglobe', (MX+1.4, .5, z+2.62+.17), .17, 'brass', STEEL, 24)
+    z = zs[0]
+    for i, (x, zz, c) in enumerate(((-.82, 2.02, 'cream'), (-.42, 2.42, 'pink'), (.12, 2.5, 'cream'), (.66, 2.4, 'mint'), (1.06, 2.0, 'cream'), (-.4, 1.86, 'butter'), (.68, 1.84, 'sky'))): box(f'old{i}', (MX+x, 1.455, z+zz-.17), (.34, .025, .34), c, bevel=.008, rot=(0, .09*((i*7) % 5-2)/2, 0), seg=1); sphere(f'oldp{i}', (MX+x, 1.43, z+zz+.11), .024, 'brass', STEEL, 10)      # last year's notes, pinned up behind the lens
+    plant('pl_m0', MX-1.52, .55, z, .85, 'sky', seed=53); plant('pl_m0b', MX+1.55, .5, z, 1.0, 'cream', seed=54); pendant('m0p0', MX-1.24, -.45, z+MP-.41, .34, 'wine'); pendant('m0p1', MX+1.24, -.45, z+MP-.41, .34, 'wine'); tube('chkl', [Vector((MX-1.9, -.862, z+.21)), Vector((MX+1.9, -.862, z+.21))], .02, 'brass', STEEL, 6)
     z = zs[0]; box('chk', (MX, -.35, z), (4.0, 1.0, .42), 'wine', bevel=.08); box('chkt', (MX, -.35, z+.42), (4.14, 1.12, .09), 'cream', bevel=.03)     # a note and its code, and a lens between them
     for i, x in enumerate((-1.24, 1.24)): box(f'easel{i}', (MX+x, -.2, z+.51), (1.3, .16, .1), 'brass', STEEL, .02)
     torus('mlens', (MX, -.62, z+1.42), .4, .05, 'brass', axis='y', N=60, M=12); cyl('glass_mlens', (MX, -.62, z+1.42), .37, .05, 'glass', OTHER, .015, 'y', 56); cyl('mlens_s', (MX, -.62, z+.51), .04, .5, 'brass', STEEL, 0, seg=16); cyl('mlens_f', (MX, -.62, z+.51), .2, .06, 'brass', STEEL, .02, seg=28)
@@ -603,36 +648,30 @@ def meno():
         for zz in (.2, .74): tube(f'br{y}{zz}', [Vector((x0, y, zb+zz)), Vector((x1, y, zb+zz))], .03 if zz > .5 else .018, 'brass', STEEL, 10)
         for k in range(14): cyl(f'bp{y}{k}', (x0+.14+(x1-x0-.28)*k/13, y, zb), .017, .74, 'brass', STEEL, 0, seg=8)
     bpts = [(x0+(x1-x0)*i/24, -.2-.95*(2*i/24-1)**2) for i in range(25)]; arch = [(a, b+zb) for a, b in bpts]; prism('barch', list(reversed([(x0, zb-.18)]+arch+[(x1, zb-.18)])), .34, 'cream', SET, (0, .6, 0), .02, 2)
-    label('MENO', (MX, -.2, zs[3]+.62), 1.5, depth=.12, bucket=OTHER).name = 'lamp_sign'; 
+    label('MENO', (MX, -.2, zs[3]+.80), 1.5, depth=.12, bucket=OTHER).name = 'lamp_sign'
+    for zz in (.24, 1.34): tube(f'sg_bar{zz}', [Vector((MX-2.1, -.02, zs[3]+zz)), Vector((MX+2.1, -.02, zs[3]+zz))], .034, 'brass', STEEL, 10)      # a frame for the name, and something green up there too
+    for x in (-1.75, 0, 1.75): cyl(f'sg_post{x}', (MX+x, -.02, zs[3]), .042, 1.42, 'brass', STEEL, .01, seg=14); tube(f'sg_prop{x}', [Vector((MX+x, -.02, zs[3]+1.1)), Vector((MX+x, .7, zs[3]+.03))], .026, 'brass', STEEL, 8)
+    plant('pl_mt', MX-1.75, 1.0, zs[3], 1.0, 'butter', 13, 55); plant('pl_mt2', MX+1.8, .95, zs[3], .85, 'pink', 13, 56)
+
     for x in (-MW/2+.36, MW/2-.36): lathe(f'mfin{x}', (MX+x, 1.36, zs[3]), [(.12, 0), (.12, .05), (.045, .1), (.045, .8), (.09, .86), (.0, .95)], 'brass', STEEL, 24)
     for zz, t in ((.76, .03), (.18, .018)): tube(f'mtop{zz}', [Vector((MX-MW/2+.36, 1.36, zs[3]+zz)), Vector((MX+MW/2-.36, 1.36, zs[3]+zz))], t, 'brass', STEEL, 10)
     for k in range(1, 14): cyl(f'mtopb{k}', (MX-MW/2+.36+(MW-.72)*k/14, 1.36, zs[3]+.18), .016, .58, 'brass', STEEL, 0, seg=8)
 
 
-# ------------------------------------------------------------------------------------------------ the sundial it stands on
+# ------------------------------------------------------------------------------------------------ the floor it stands on
 
-GROUND, DIAL, HOURS, STEP = -.86, 62., 50., math.radians(11.5)      # how high the stone is, how far it goes, how far out the hours stand, and the angle from one to the next
-REACH = 30.                                                         # how the floor is laid out on its picture: what's near the building gets most of it
-def land_uv(x, y): r = math.hypot(x, y); q = r/(r+REACH)*.5/(DIAL/(DIAL+REACH))*.99; return (.5+x/max(r, 1e-6)*q, .5+y/max(r, 1e-6)*q)
+GROUND, WIDE = -.86, 62.        # how high the floor is, and how much of it is worth baking
+REACH = 30.                     # how the floor is laid out on its picture: what's near the building gets most of it. land.ts undoes this
+def land_uv(x, y): r = math.hypot(x, y); q = r/(r+REACH)*.5/(WIDE/(WIDE+REACH))*.99; return (.5+x/max(r, 1e-6)*q, .5+y/max(r, 1e-6)*q)
 
-def sundial():
-    """The building is the hand. Twelve hours, from 7 in the morning on the left to 6 in the evening on the right, stand where its shadow points."""
+def ground():
     N, radii = 160, [0]
-    while radii[-1] < DIAL: radii.append(min(DIAL, radii[-1]+(1.2 if radii[-1] < 24 else 3.)))
+    while radii[-1] < WIDE: radii.append(min(WIDE, radii[-1]+(1.2 if radii[-1] < 24 else 3.)))
     verts = [(0, 0, GROUND)]+[(r*math.cos(math.tau*i/N), r*math.sin(math.tau*i/N), GROUND) for r in radii[1:] for i in range(N)]; ix = lambda j, i: 0 if j == 0 else 1+(j-1)*N+i % N
     me = bpy.data.meshes.new('LAND'); me.from_pydata(verts, [], [(0, ix(1, i), ix(1, i+1)) for i in range(N)]+[(ix(j, i), ix(j+1, i), ix(j+1, i+1), ix(j, i+1)) for j in range(1, len(radii)-1) for i in range(N)]); me.materials.append(mats['cream'])
     uv = me.uv_layers.new(name='UVMap'); U = [land_uv(*v[:2]) for v in verts]
     for l in me.loops: uv.data[l.index].uv = U[l.vertex_index]
-    land = bpy.data.objects.new('LAND', me); bpy.context.collection.objects.link(land)
-    G = GROUND; props = lathe('PROPS', (0, 0, 0), [(DIAL+1.1, G-3), (DIAL+1.1, G-.62), (DIAL+1.0, G-.5), (DIAL+.32, G-.46), (DIAL+.3, G-.05), (DIAL+.2, G+.02), (DIAL-.05, G+.02), (DIAL-.05, G-.1)], 'cream', [], 200); a = props.data.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER'); a.data.foreach_set('color', [.5/32, 31.5/32, 1., 1.]*len(a.data)); SPOT['hours'] = []
-    for i in range(12):
-        t = (i+7-12)*STEP; x, y, turn = HOURS*math.sin(t), HOURS*math.cos(t), -t*.62; o = label(str((i+6) % 12+1), (0, 0, 0), 1., bucket=[]); V = [v.co for v in o.data.vertices]
-        z0, z1, x0, x1 = min(v.y for v in V), max(v.y for v in V), min(v.x for v in V), max(v.x for v in V); bpy.data.objects.remove(o, do_unlink=True); k = 8.2/(z1-z0)      # measured once flat, then made for real with soft edges
-        c = bpy.data.curves.new('n', 'FONT'); c.body = str((i+6) % 12+1); c.font = FONT; c.size = k; c.extrude = .62; c.bevel_depth = .1; c.bevel_resolution = 2; c.resolution_u = 5; c.align_x = 'CENTER'; c.align_y = 'CENTER'; o = bpy.data.objects.new('hour', c); bpy.context.collection.objects.link(o); o.rotation_euler = (math.pi/2, 0, turn); o.location = (x, y, G-z0*k+.06)
-        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.convert(target='MESH'); o = bpy.context.object; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40)); o.data.materials.clear(); o.data.materials.append(mats['cream'])
-        a = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER'); q = [min(1., .55+(o.data.vertices[l.vertex_index].co.z-G)*.16) for l in o.data.loops]; a.data.foreach_set('color', [w for v in q for w in (.5/32, (i+.5)/32, v, 1.)])
-        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); props.select_set(True); bpy.context.view_layer.objects.active = props; bpy.ops.object.join(); SPOT['hours'].append((x, y, turn, (x1-x0)*k/2, 8.2))
-    props.data.color_attributes.active_color = props.data.color_attributes['Color']; print('sundial', len(props.data.polygons), 'faces'); return land, props
+    land = bpy.data.objects.new('LAND', me); bpy.context.collection.objects.link(land); return land
 
 # ------------------------------------------------------------------------------------------------ light
 
@@ -720,9 +759,9 @@ def main():
     if old and old['mark'] == mark:
         bpy.ops.wm.open_mainfile(filepath=keep); s = bpy.context.scene; device(s); O_ = bpy.data.objects; mats.clear(); mats.update({m.name: m for m in bpy.data.materials}); RAILS.update({k: [Vector(q) for q in v] if k[0] != '_' else v for k, v in old['rails'].items()}); SPOT.update(old['spot'])
         for b, n in ((SET, 'set'), (MOVERS, 'movers'), (STEEL, 'steel'), (LABELS, 'labels'), (OTHER, 'other'), (PROXY, 'proxy')): b[:] = [O_[x] for x in old[n if mode == 'look' else 'flat_'+n]]
-        land, props = O_['LAND'], O_['PROPS']
+        land = O_['LAND']
     else:
-        build(); land, props = sundial(); names = lambda b: [o.name for o in b]; data = {'mark': mark, 'rails': {k: [tuple(q) for q in v] if k[0] != '_' else v for k, v in RAILS.items()}, 'spot': {k: v for k, v in SPOT.items()}, **{n: names(b) for b, n in ((SET, 'set'), (MOVERS, 'movers'), (STEEL, 'steel'), (LABELS, 'labels'), (OTHER, 'other'), (PROXY, 'proxy'))}}
+        build(); land = ground(); names = lambda b: [o.name for o in b]; data = {'mark': mark, 'rails': {k: [tuple(q) for q in v] if k[0] != '_' else v for k, v in RAILS.items()}, 'spot': {k: v for k, v in SPOT.items()}, **{n: names(b) for b, n in ((SET, 'set'), (MOVERS, 'movers'), (STEEL, 'steel'), (LABELS, 'labels'), (OTHER, 'other'), (PROXY, 'proxy'))}}
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'model_look.blend')); unwrap(); SET[:], STEEL[:], LABELS[:] = [merge(SET, 'SET')], [merge(STEEL, 'STEEL')], [merge(LABELS, 'LABELS')]; data.update({'flat_'+n: names(b) for b, n in ((SET, 'set'), (MOVERS, 'movers'), (STEEL, 'steel'), (LABELS, 'labels'), (OTHER, 'other'), (PROXY, 'proxy'))})
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'model_flat.blend')); blob = pickle.dumps(data); open(extra, 'wb').write(blob); print('built')
         if mode not in ('build', 'export', 'bake', 'land'): sys.stdout.flush(); os.execv(sys.executable, [sys.executable, *sys.argv])
@@ -735,7 +774,7 @@ def main():
             camera(v, *((900, 1500) if v == 'full' else (1600, 1000))); s.render.filepath = os.path.join(OUT, f'look_{v}.png'); bpy.ops.render.render(write_still=True)
         print('tris', sum(len(p.vertices)-2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons)); return
     if mode == 'probe':
-        night = sys.argv[2] == 'night'; lights('lamp' if night else 'look'); s.cycles.samples = 128; s.render.film_transparent = True; land.is_holdout = props.is_holdout = True; s.view_settings.view_transform = 'Raw'
+        night = sys.argv[2] == 'night'; lights('lamp' if night else 'look'); s.cycles.samples = 128; s.render.film_transparent = True; land.is_holdout = True; s.view_settings.view_transform = 'Raw'
         s.render.resolution_x, s.render.resolution_y = 512, 256; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_mode = 'RGBA'
         d = bpy.data.cameras.new('p'); k = bpy.data.objects.new('p', d); bpy.context.collection.objects.link(k); s.camera = k; d.type = 'PANO'; d.panorama_type = 'EQUIRECTANGULAR'; k.rotation_euler = (math.pi/2, 0, 0)
         for g in OTHER:
@@ -756,14 +795,13 @@ def main():
             data[n] = {'p': [round(v, 3) for p in P for v in flip(p)]}
         data['holes'] = [[round(x, 3), round(z, 3)] for x, z in RAILS['_holes']]; data['wheel'] = [round(v, 3) for v in flip(RAILS['_wheel'])]; data['z'] = Z
         fix = lambda v: [round(v[0], 3), round(v[2], 3), round(-v[1], 3), *[round(q, 3) for q in v[3:]]]
-        data['spots'] = {**{k: fix(v) for k, v in SPOT.items() if k in ('table', 'ret', 'stampface', 'lens', 'dead')}, 'belt': SPOT['belt'], 'hours': [[round(q, 3) for q in v] for v in SPOT['hours']], **{k: [fix(v) for v in SPOT[k]] for k in ('queues', 'sockets', 'agents', 'slots', 'check')}, 'hub': fix(SPOT['hub'])}
+        data['spots'] = {**{k: fix(v) for k, v in SPOT.items() if k in ('table', 'ret', 'stampface', 'lens', 'dead')}, 'belt': SPOT['belt'], **{k: [fix(v) for v in SPOT[k]] for k in ('queues', 'sockets', 'agents', 'slots', 'check')}, 'hub': fix(SPOT['hub'])}
         data['pivots'] = {o.name: [round(v, 3) for v in flip(o.location)] for o in MOVERS+OTHER}
         json.dump(data, open(os.path.join(OUT, 'path.json'), 'w'), separators=(',', ':'))
         for o in (steel, lab):
             while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
         for o in PROXY: bpy.data.objects.remove(o, do_unlink=True)
-        while props.data.uv_layers: props.data.uv_layers.remove(props.data.uv_layers[0])
-        land.data.materials[0] = mats['cream']
+        bpy.data.objects.remove(land, do_unlink=True)
         bpy.ops.object.select_all(action='SELECT')
         bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'raw.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_materials='EXPORT', export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False, export_cameras=False, export_lights=False)
         print('exported', sum(len(p.vertices)-2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons), 'tris'); return
