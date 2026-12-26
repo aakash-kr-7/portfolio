@@ -8,7 +8,7 @@ import { slab } from './phone';
 
 /** Texting V, in the tower. Your words roll in as a marble, the one tool it may change things with lights up, and V answers. */
 export interface Said { text: string; tool: string; result: string; ok: boolean | null; /** nobody texted: V goes first, and this is what the sign says instead of a tool */ sign?: [string, string] }
-const F = (w: number, s: number): string => `${w} ${s}px "Geist Variable", system-ui, sans-serif`;
+const F = (w: number, s: number): string => `${w} ${s}px "Hubot Sans Variable", system-ui, sans-serif`;
 export class Talk {
   readonly root = new THREE.Group(); private c = document.createElement('canvas'); private tex: THREE.CanvasTexture; private bubble: THREE.Mesh; private pc = document.createElement('canvas'); private ptex: THREE.CanvasTexture; private plate = new THREE.Group(); private light: THREE.ShaderMaterial; private pop = new Spring1(0, 17, 0.5); private drop = new Spring1(0, 11, 0.55); private kick = new Spring1(0, 26, 0.25); private t = 99; private said: Said | null = null; private p = new THREE.Vector3(); private hit = false; private spoke = true; onCatch: () => void = () => {};
   constructor(private k: Kit) {

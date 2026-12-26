@@ -9,8 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^6.0.0",
     "@fontsource-variable/geist-mono": "^6.0.0",
+    "@fontsource-variable/hubot-sans": "^6.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/hubot-sans/wdth.css';
 import '@fontsource-variable/geist-mono/wght.css';
 import './styles/main.css';
 import { Chat } from './page/chat';
@@ -7,7 +7,7 @@ import { EMAIL_TEXT, LINKS, mailTo } from './config';
 import { FLOORS_DOWN, RIDE, ROLES, type Role } from './page/floors';
 import { Glass } from './page/glass';
 import { Island } from './page/island';
-import { Tale } from './page/tale';
+import { Opening } from './page/opening';
 import { Tips } from './page/tips';
 import { open, seal, tamper, type Sealed } from './page/seal';
 import { CodeSlip, SLIPS, type Facts } from './page/slips';
@@ -28,7 +28,7 @@ const FLOOR_ROOM: Record<string, string> = { phone: '#9dc0d8', door: '#eebfb6', 
 
 // ---------------------------------------------------------------- links and facts from the config
 for (const a of $$<HTMLAnchorElement>('a[data-link]')) { const h = LINKS[a.dataset.link!]; if (!h) { a.hidden = true; continue; } a.href = h; if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; } }
-$('[data-email-text]').textContent = EMAIL_TEXT; const tale = new Tale($('.tale'), calm);
+$('[data-email-text]').textContent = EMAIL_TEXT;
 for (const b of $$('[data-copy]')) { let done = 0; b.addEventListener('click', async () => { const mail = b.dataset.copy === 'email', text = mail ? EMAIL_TEXT : b.dataset.copy!; try { await navigator.clipboard.writeText(text); } catch { getSelection()?.selectAllChildren(mail ? $('[data-email-text]') : b.previousElementSibling!); return; } b.classList.add('done'); $('[data-copied]').textContent = mail ? 'Email address copied' : 'Command copied'; isle.say('news', mail ? 'Email address copied.' : 'Command copied.'); clearTimeout(done); done = window.setTimeout(() => { b.classList.remove('done'); $('[data-copied]').textContent = ''; }, 1600); }); }
 
 // ---------------------------------------------------------------- the visitor's message, really sealed
@@ -96,7 +96,7 @@ for (const c of chapters) if (c.flows.length) { c.el.style.setProperty('--n', St
 /** Brings up the right feature and marks it on the lift. */
 function turn(): void { if (html.classList.contains('still')) return; const y = scrollY, now = chapterAt(y); for (const c of chapters) { if (!c.flows.length) continue; const i = flowAt(c, y); if (i === c.at) continue; c.at = i; c.flows.forEach((f, j) => { f.classList.toggle('on', j === i); f.inert = j !== i; }); c.lift!.go(i); $$('.stops a', c.el).forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); if (c === now) wordsOf(c); } }
 /** Is one of the solid pages covering the middle of the screen? */
-const covering = (at: number): HTMLElement | null => [...solids, ...(tale.last ? [] : [tale.el])].find((s) => { const r = s.getBoundingClientRect(); return r.top < at && r.bottom > at; }) ?? null;
+const covering = (at: number): HTMLElement | null => solids.find((s) => { const r = s.getBoundingClientRect(); return r.top < at && r.bottom > at; }) ?? null;
 
 // ---------------------------------------------------------------- the bar at the top: the app's own tab bar, with this page's sections in it
 const links = $$<HTMLAnchorElement>('.bar a'), bar = glass.track($('.bar'), links); let bound = '', boundT = 0;
@@ -140,7 +140,7 @@ async function startWorld(): Promise<void> {
   const low = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700, w = new World($<HTMLCanvasElement>('#room'), low, q.has('quality') ? Number(q.get('quality')) : null, low || weak), m = w.tower;
   // the phone in the tower runs real recordings of the app, one for each tab
   const film = document.createElement('video'); Object.assign(film, { src: `${base}media/app/feed.mp4`, muted: true, loop: true, playsInline: true, preload: 'none', crossOrigin: 'anonymous' }); const ft = new THREE.VideoTexture(film); ft.flipY = false; ft.colorSpace = THREE.SRGBColorSpace;
-  await document.fonts.load('700 40px "Geist Variable"'); await w.load(base, ft); world = w; m.message = message; m.cipher = sealed?.text ?? '';
+  await document.fonts.load('700 40px "Hubot Sans Variable"'); await w.load(base, ft); world = w; m.message = message; m.cipher = sealed?.text ?? '';
   { const REEL = { planner: ['tell', 9.4, 11], people: ['feed', 0, 11.2], messages: ['letters', 0, 14.4], post: ['post', 4.2, 15] } as const; let reel: keyof typeof REEL = 'people';
     m.controls.onScene = (s) => { if (s === 'discover' || s === reel) return; reel = s; const [f, from] = REEL[s]; m.you.display.uniforms.uSwap.value = 1; setTimeout(() => { if (reel !== s) return; film.src = `${base}media/app/${f}.mp4`; film.currentTime = from; void film.play().catch(() => {}); }, 130); };
     film.addEventListener('playing', () => { m.you.display.uniforms.uSwap.value = 0; }); film.addEventListener('timeupdate', () => { const [, a, b] = REEL[reel]; if (film.currentTime > b || film.currentTime < a - 0.4) film.currentTime = a; m.you.display.uniforms.uClean.value = reel === 'planner' || reel === 'people' ? 1 : 0; }); }
@@ -182,7 +182,7 @@ async function startWorld(): Promise<void> {
   const cue = (dt: number): void => {
     const y = scrollY, asp = innerWidth / innerHeight, tall = asp < 1, was = chapter; chapter = chapterAt(y); turn(); const ch = chapter.id, key = keyOf(chapter, y), k = chapter.flows.length ? clamp((y - chapter.top) / vh - chapter.at) : through(chapter, y), act = S.ACTS[key]; if (key !== read) { read = key; since = 0; if (ch !== 'data') pick = -1; if (chapter !== was) kit.set.dark = kit.set.dark && ch === 'front'; } since += dt; follow();
     let shot: Cue['shot'] = S.HERO, st: Stage = S.stage({}), room = act?.room ?? DAY, night = 0, quick = 3.4, up = clamp(chapter.words * 0.46, 0.12, 0.34), side = 0, right = 0;
-    if (ch === 'top' || ch === 'tower') side = tall ? 0 : 0.8; if (ch === 'top') up = tall ? (/* in the space under the words */ 0.5 - (clamp(heroEnd - (y - chapter.top) / vh, 0.05, 1.2) + 0.92) / 2) : -0.24;
+    if (ch === 'top' || ch === 'tower') side = tall ? 0 : 0.8; if (ch === 'top') up = tall ? (/* in the space under the words */ 0.5 - (clamp(heroEnd - (y - chapter.top) / vh, 0.05, 1.2) + 1.0) / 2) : -0.24;
     if (ch === 'tower') { shot = tall ? S.MAP_TALL : S.MAP; st = S.stage({ show: showOf() }); room = '#93c1ec'; quick = 2.6; if (tall) { up = clamp(chapter.words * 0.5, 0.16, 0.3); side = 1; } }
     if (act) { const [a, b] = tall && act.tall ? act.tall : [act.a, act.b], e = chapter.flows.length ? clamp(k) : clamp((k - 0.12) / 0.76); shot = S.between(a, b, e * e * (3 - 2 * e)); st = S.stage(act.stage(k)); st.pick = pick; side = 1; if (key === 'v-rules') st.brain = kit.set.brain; if (key === 'front-look' && kit.set.dark) { night = 1; room = NIGHT; }
       if (key === 'v-talk' && since > 0.9) chat.hello(); if (key === 'v-first' && since > 1.1 && spoke !== key) { spoke = key; firstAgain(); } if (key === 'v-memory' && spoke !== key && since > 1.1) { spoke = key; $('[data-memory] .chips button').click(); } if (key === 'people-instant' && spoke !== key && since > 1) { spoke = key; raceAgain(); } if (key === 'front-island' && spoke !== key && since > 1.4) { spoke = key; m.controls.onScene('planner'); $('[data-isle] button').click(); } if (key.startsWith('front-') && key !== 'front-island' && spoke === 'front-island') spoke = '';
@@ -200,7 +200,7 @@ async function startWorld(): Promise<void> {
     const [h0, h1] = S.DAY[ch] ?? [9, 9]; w.cue = { stage: st, shot: S.fit(shot, asp, up), room, night, quick, hour: h0 + (h1 - h0) * through(chapter, y) }; w.post.side = side; w.post.right = right; w.post.tall = tall; w.post.edge = tall ? (openId ? 0.64 : clamp(chapter.words + 0.045)) : ch === 'security' ? 0.27 : openId ? 0.4 : ch === 'tower' ? 0.465 : ch === 'end' ? 0.43 : 0.36;
     if (ch !== 'security') { broke = false; if (attack) stopAttack(); } else if (!broke && since > 0.7) { broke = true; startAttack('flood'); }
     html.classList.toggle('night', night > 0.5 && !riding && !openId); html.classList.toggle('broken', ch === 'security' && !openId && !riding); html.classList.toggle('mapped', ch === 'tower' && !openId && !riding); if (ch === 'tower' && !openId) placeLabels(); pins.step(openId || riding || since < 0.7 ? '' : key);
-    glass.dark = html.classList.contains('night') || html.classList.contains('waking'); glass.real = w.quality < 2 && !flatGlass; html.classList.toggle('lite', w.quality > 1); melt(); w.post.panes = glass.step(dt);
+    glass.dark = html.classList.contains('night'); glass.real = w.quality < 2 && !flatGlass; html.classList.toggle('lite', w.quality > 1); melt(); w.post.panes = glass.step(dt);
     const filming = openId === 'phone' || (ch === 'front' && key !== 'front-look' && !openId); if (filming === film.paused) { if (filming) void film.play().catch(() => {}); else film.pause(); }
   }; let fold = 0, read = '', spoke = '';
 
@@ -210,15 +210,14 @@ async function startWorld(): Promise<void> {
   for (const b of buttons) b.addEventListener('click', () => { broke = true; startAttack(b.dataset.attack as Attack); if (innerWidth < 861) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
 
   w.onLost = () => { world = null; stopRide(); closeSpec(); for (const s of $$('.unread')) s.classList.remove('unread'); html.classList.remove('lit', 'night', 'broken', 'mapped'); plain(); }; measure(); w.onFrame = cue; cue(1); let tint = ''; const meta = $<HTMLMetaElement>('meta[name="theme-color"]');
-  setInterval(() => { const s = covering(vh / 2), act = S.ACTS[keyOf(chapter, scrollY)], c = s ? (s === tale.el ? tale.color : s.id === 'contact' ? '#26301c' : s.id === 'extras' ? '#e9e5fa' : '#f3f1ea') : openId || riding ? w.cue.room : html.classList.contains('night') ? '#141b33' : act?.edge ?? '#8db4d2'; if (c !== tint) { tint = c; meta.content = c; html.style.backgroundColor = c; html.style.setProperty('--room', act?.room ?? DAY); } }, 250);
+  setInterval(() => { const s = covering(vh / 2), act = S.ACTS[keyOf(chapter, scrollY)], c = s ? (s.id === 'contact' ? '#26301c' : s.id === 'stack' ? '#ff5a1f' : s.id === 'extras' ? '#e9e5fa' : '#f3f1ea') : openId || riding ? w.cue.room : html.classList.contains('night') ? '#141b33' : act?.edge ?? '#8db4d2'; if (c !== tint) { tint = c; meta.content = c; html.style.backgroundColor = c; html.style.setProperty('--room', act?.room ?? DAY); } }, 250);
   // the machine rests while something solid is in front of it
-  const rest = (): void => { const hid = [...solids, ...(tale.last ? [] : [tale.el])].some((s) => { const r = s.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }); tale.el.classList.toggle('clear', tale.last); if (!openId && (hid || document.hidden)) w.stop(); else { if (!w.running) w.jump = true; w.start(); } };
+  const rest = (): void => { const hid = solids.some((s) => { const r = s.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }); if (!openId && (hid || document.hidden)) w.stop(); else { if (!w.running) w.jump = true; w.start(); } };
   addEventListener('scroll', rest, { passive: true }); document.addEventListener('visibilitychange', rest);
-  // the lights come on from the ground up the first time the building is seen, and the camera rises with them
-  w.tune(); if (scrollY < chapters[0].top + vh * 0.5 && html.classList.contains('waking')) { let t = 0; const c = w.onFrame; w.onFrame = (dt) => { if (!t) m.powerOn(); t += dt; c(dt); /* the words turn dark as the room turns light */ if (t > 1.88) html.classList.remove('waking'); if (t > 2.5 || chapter !== chapters[0]) { w.onFrame = c; html.classList.remove('waking'); return; } const go = t >= 1.0; w.cue = { ...w.cue, night: t < 1.75 ? 1 : 0, room: t < 1.75 ? NIGHT : DAY, hour: t < 1.75 ? 15 : w.cue.hour, quick: 2.5, shot: go ? w.cue.shot : S.fit(S.INTRO, innerWidth / innerHeight, -0.2) }; }; } else html.classList.remove('waking');
+  w.tune();
   // the words of a section wait until it's really on screen, then settle in one after another. Anything reached by keyboard shows at once
   { const boxes = '.panel, .break-head, .end-in', seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.remove('unread'); seen.unobserve(e.target); } }, { rootMargin: '0px 0px -38% 0px' }); for (const s of $$('.act, .break, .end')) { for (const box of $$(boxes, s)) [...box.children].forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 8)))); if (s.getBoundingClientRect().top > innerHeight * 0.62) { s.classList.add('unread'); s.addEventListener('focusin', () => s.classList.remove('unread'), { once: true }); seen.observe(s); } } }
-  rest(); requestAnimationFrame(() => requestAnimationFrame(() => { html.classList.add('lit'); performance.mark('lit'); })); addEventListener('resize', () => w.size());
+  rest(); requestAnimationFrame(() => requestAnimationFrame(() => { html.classList.add('lit'); performance.mark('lit'); void opening.done.then(() => opening.clear()); })); addEventListener('resize', () => w.size());
   if (import.meta.env.DEV || q.has('debug')) Object.assign(window, { world: w, acts: S.ACTS, startAttack, openSpec, closeSpec, startRide: () => startRide(), chapters });
 }
 
@@ -230,9 +229,9 @@ for (const a of $$<HTMLAnchorElement>('a[href^="#"]')) if (!a.classList.contains
 const carry = (): void => { const p = $('.carry'); p.hidden = message === DEFAULT; $('b', p).textContent = message; $<HTMLAnchorElement>('a', p).href = mailTo('From your portfolio', message); };
 $<HTMLFormElement>('.send').addEventListener('submit', (e) => { e.preventDefault(); void setMessage($<HTMLInputElement>('#msg').value.trim() || DEFAULT); $('#msg').blur(); carry(); isle.say('sending', 'On its way to Riya…'); if (world) { scrollTo({ top: chapters[0].top }); startRide(); } else goTo('tower'); });
 $('#msg').addEventListener('input', (e) => { if (world) world.tower.message = (e.target as HTMLInputElement).value || DEFAULT; });
-const header = (): void => { if (!html.classList.contains('still')) { tale.step(scrollY); } top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); } }; addEventListener('scroll', header, { passive: true });
+const header = (): void => { top_.classList.toggle('solid', !!covering(innerWidth > 860 ? 40 : vh - 40)); if (!world?.running) { follow(); turn(); melt(); } }; addEventListener('scroll', header, { passive: true });
 /** Over a plain page there's no picture to bend, so the glass is drawn the quiet way. */
-glass.over = (e) => !e.closest('.took, .author, .tale, .spec') && !(e.closest('.top') && top_.classList.contains('solid'));
+glass.over = (e) => !e.closest('.took, .author, .spec, .report') && !(e.closest('.top') && top_.classList.contains('solid'));
 let flatGlass = false; choice(glass, $('[data-set="glass"]'), (i) => { flatGlass = i === 0; }); choice(glass, $('[data-set="arrows"]'), (i) => html.classList.toggle('no-tips', i === 0));
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(measure, 120); }); new ResizeObserver(() => measure()).observe(document.body); measure(); header();
 // while the machine rests, the controls keep their own time
@@ -241,11 +240,11 @@ let last = performance.now(); const idle = (t: number): void => { const dt = Mat
 void setMessage(DEFAULT);
 /** Is there 3D here at all, and is it a small chip inside the processor? Those get smaller textures. */
 const [gl, weak] = ((): [boolean, boolean] => { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); if (!g) return [false, true]; const d = g.getExtension('WEBGL_debug_renderer_info'), name = d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return [true, /U?HD Graphics|SwiftShader|Basic Render/.test(name)]; } catch { return [false, true]; } })();
-const plain = (): void => { html.classList.remove('waking'); html.classList.add('still'); delete html.dataset.tale; for (const x of $$('.scene')) x.inert = false; measure(); const room = $('.room'); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id; if (n === shown) return; shown = n; const i = new Image(), src = `${base}media/still/${n}.webp`; i.onload = () => { if (shown === n) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); turn(); };
+const plain = (): void => { html.classList.add('still'); measure(); const room = $('.room'); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id; if (n === shown) return; shown = n; const i = new Image(), src = `${base}media/still/${n}.webp`; i.onload = () => { if (shown === n) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); turn(); };
 /** Data saver or a 2G connection: the still pictures instead of the machine, which is several megabytes. */
 const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection, thin = !!net?.saveData || /2g/.test(net?.effectiveType ?? '');
-if (calm || !gl || thin || q.has('still')) plain(); else {
+const flat = calm || !gl || thin || q.has('still'), opening = new Opening(!flat && html.classList.contains('rolling'), base); if (flat) plain(); else {
   // the big files start now, next to the code that will ask for them, not after it
   const sfx = weak || matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 ? '_s' : ''; for (const [f, as] of [['machine.glb', 'fetch'], ...['set_key', 'set_sky', 'set_lamp', 'land_sky'].map((n) => [`${n}${sfx}.webp`, 'image'])]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as, href: `${base}world/${f}`, crossOrigin: 'anonymous' }));
-  /* the code comes in right away, the heavy lifting waits until his name has typed itself */ void import('./world/world'); (location.hash ? Promise.resolve() : Promise.race([tale.typed, new Promise<void>((r) => setTimeout(r, 1600))])).then(startWorld).then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); plain(); });
+  /* the code comes in right away, the heavy lifting waits until the film is past its cuts */ void opening.moving.then(() => import('./world/world')); opening.calm.then(startWorld).then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); plain(); });
 }

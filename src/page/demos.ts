@@ -43,7 +43,7 @@ const DAY: Array<[string, string, string, string[], string]> = [
   ['3:30', 'Lab record', 'Any luck with Lab record?', ['Done', 'Later'], 'You added it this morning, gave it no time, and it’s still open.'],
   ['6', 'Reply to Dev', 'Two-minute one: done?', ['Done', 'Not yet'], 'Something small enough to finish right now.'],
   ['8', 'Gym', 'Still on today’s list. Did it happen?', ['Done', 'Not yet'], 'The evening look at what’s left.'],
-  ['9:15', 'Today, in short', '2 done today: Class and Lab record. Still open: Gym. Move it to tomorrow?', ['Tomorrow'], 'The last word of the day. No streaks and no guilt.'],
+  ['9:15', 'Today, in short', '2 done today: Class and Lab record. Still open: Gym. Move it to tomorrow?', ['Tomorrow'], 'Last one for the day. No streaks, no guilt trip.'],
 ];
 function first({ glass, world, grown }: Kit): void {
   const root = $('[data-first]'), times = $('.times', root), card = $('.note-card', root); let at = 0, mood = 0; DAY.forEach(([t], i) => { const b = button(`${t}${i < 2 ? ' am' : ' pm'}`, () => {}); b.setAttribute('aria-pressed', String(i === 0)); times.append(b); });
@@ -51,7 +51,7 @@ function first({ glass, world, grown }: Kit): void {
     const [, title, text, acts, why] = DAY[at], quiet = mood === 1, away = mood === 2; card.replaceChildren(); card.classList.toggle('quiet', quiet || (away && at > 0)); let line = text;
     if (quiet) { line = '…'; card.append(el('b', '', 'Nothing'), el('p', 'because', 'You just had the app open, so you’ve already seen your day. V stays quiet.')); }
     else if (away && at) { line = '…'; card.append(el('b', '', 'Nothing'), el('p', 'because', 'You’ve been away. V invites you back once, then once more, softer. After that it leaves you alone.')); }
-    else { if (away) line = 'Here whenever you want. One small thing for today?'; card.append(el('b', '', away ? 'V' : title), el('p', '', line)); if (acts.length && !away) { const row = el('div', 'row'); row.append(...acts.map((a) => { const b = button(a, () => { row.replaceChildren(el('small', '', /not now/i.test(a) ? 'No problem.' : /later|yet/i.test(a) ? 'Okay. It’s there when you are.' : 'Done, without opening the app.')); }); glass.add(b); return b; })); card.append(row); } card.append(el('p', 'because', away ? 'The second and last invitation. Then nothing.' : why)); }
+    else { if (away) line = 'Here whenever you want. One small thing for today?'; card.append(el('b', '', away ? 'V' : title), el('p', '', line)); if (acts.length && !away) { const row = el('div', 'row'); row.append(...acts.map((a) => { const b = button(a, () => { row.replaceChildren(el('small', '', /not now/i.test(a) ? 'No problem.' : /later|yet/i.test(a) ? 'Okay. It’s there when you are.' : 'Done, without opening the app.')); }); glass.add(b); return b; })); card.append(row); } card.append(el('p', 'because', away ? 'Second and last invite. No more after this.' : why)); }
     card.classList.remove('new'); void card.offsetWidth; card.classList.add('new'); if (tell) world()?.tower.talk.send({ text: line, tool: '', result: '', ok: line === '…' ? null : true, sign: [line === '…' ? 'Stays quiet' : 'V goes first', `${DAY[at][0]}${at < 2 ? ' am' : ' pm'}`] }); grown();
   };
   choice(glass, times, (i) => { at = i; draw(); }); choice(glass, $('[data-mood]', root), (i) => { mood = i; draw(); }); draw(false); firstAgain = () => draw();
@@ -95,7 +95,7 @@ function memory({ glass, world }: Kit): void {
 function rules({ glass, set, isle, grown }: Kit): void {
   const root = $('[data-rules]'), chips = $('.chips', root), out = $('.verdict', root); let ai = true, last = -1;
   const SAID: Array<[string, string | null]> = [['done with gym', 'Gym is ticked off.'], ['snooze 10', 'Asking again in 10 minutes.'], ['whats left 2day', 'Lab record and Call Nani.'], ['move dentist to fri', 'Dentist is on Friday now.'], ['im so behind, help', null]];
-  const say = (i: number): void => { last = i; const r = SAID[i][1]; out.replaceChildren(el('b', '', r ? 'Code did it, no model. ' : ai ? 'This one goes to the model. ' : 'The AI is off, so V says so. '), document.createTextNode(r ?? (ai ? 'There’s no rule for how you feel.' : 'Your planner still works.'))); set.brain = r ? 2 : ai ? 0 : 2; $$('button', chips).forEach((b, j) => b.setAttribute('aria-pressed', String(i === j))); if (r) isle.say('undo', r, 'Undo', () => isle.say('news', 'Undone.')); grown(); };
+  const say = (i: number): void => { last = i; const r = SAID[i][1]; out.replaceChildren(el('b', '', r ? 'Code did it, no model. ' : ai ? 'This one goes to the model. ' : 'The AI is off, so V says so. '), document.createTextNode(r ?? (ai ? 'I don’t have a rule for that.' : 'Your planner still works.'))); set.brain = r ? 2 : ai ? 0 : 2; $$('button', chips).forEach((b, j) => b.setAttribute('aria-pressed', String(i === j))); if (r) isle.say('undo', r, 'Undo', () => isle.say('news', 'Undone.')); grown(); };
   SAID.forEach(([t], i) => { const b = button(t, () => say(i)); b.setAttribute('aria-pressed', 'false'); chips.append(b); glass.add(b); }); choice(glass, $('.switch', root), (i) => { ai = i === 0; set.brain = ai ? 0 : 2; if (last >= 0) say(last); });
 }
 
@@ -163,7 +163,7 @@ function days({ glass, world, grown }: Kit): void {
 /** One note, the line it quotes, and MENO's own check that the line is still there. */
 function stale({ glass, world, grown }: Kit): void {
   const root = $('[data-stale]'), out = $('.answer', root), CODE = (n: number): string => `new AutoScaling({\n  minCapacity: 1,\n  maxCapacity: ${n},\n})`, QUOTE = '  maxCapacity: 1,'; let find: ((text: string, quote: string) => unknown) | null = null, at = 0;
-  const draw = (): void => { const holds = find ? find(CODE(at ? 4 : 1), QUOTE) !== null : !at; out.replaceChildren(el('b', holds ? 'ok' : 'old', holds ? 'Still true' : 'Check first'), document.createTextNode(holds ? ' “One server until we need more.” The code it quotes is still there.' : ' “One server until we need more” was the decision, but the code has changed since. Look before you trust it.')); const w = world(); if (w) w.tower.meno.stale = !holds; grown(); };
+  const draw = (): void => { const holds = find ? find(CODE(at ? 4 : 1), QUOTE) !== null : !at; out.replaceChildren(el('b', holds ? 'ok' : 'old', holds ? 'Still true' : 'Check first'), document.createTextNode(holds ? ' “One server until we need more.” The code it quotes is still there.' : ' “One server until we need more” was the decision, but the code has changed since. Check it before using it.')); const w = world(); if (w) w.tower.meno.stale = !holds; grown(); };
   choice(glass, $('.switch', root), (i) => { at = i; draw(); }); draw(); void import('./meno/engine.js').then(({ menoRank, MENO_SETTINGS }) => { const m = menoRank(MENO_SETTINGS); find = (t, q) => m.findLines(t, q); draw(); }).catch(() => {});
 }
 
