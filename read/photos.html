@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>70 photos took down my server | Aakash Kumar</title>
+<meta name="description" content="I attacked my own API with 70 uploads and no account, and it fell over. What it was doing wrong, and why 200 at once didn’t matter after the fix.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="70 photos took down my server">
+<meta property="og:description" content="I attacked my own API with 70 uploads and no account, and it fell over. What it was doing wrong, and why 200 at once didn’t matter after the fix.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/photos.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/photos">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/photos">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DshOauFe.js"></script>
+  <script type="module" crossorigin src="../assets/read-BaJosYks.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-CZ-4BHm2.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 4, Photos. A 3 minute read.</p>
+    <h1>70 photos took down my server.</h1>
+    <figure class="still"><img src="../media/read/photos.jpg" width="1200" height="630" alt="The building at night, with uploads from nobody hitting the sign-in floor."><figcaption><a href="../#security">See it in the building</a></figcaption></figure>
+<section data-scene="queue">
+<p>I’m a Certified Ethical Hacker, so I pointed it at my own app. This one was only about uploading photos.</p>
+<p>I didn’t sign in. I didn’t even have an account. I just sent photos at the server, a lot of them at the same time.</p>
+<p>At 70 it stopped answering. Not only for photos. For everyone, for everything.</p>
+</section>
+<section data-scene="fall">
+<h2>It was being polite to strangers</h2>
+<p>The API runs in a box with a memory limit of 896 MiB. When a photo arrived, it loaded the whole file into that memory first. Then it asked who sent it.</p>
+<p>So a stranger could make my server hold a big file just by offering one. Do that 70 times at once and the box is full, and a full box gets stopped.</p>
+<p>Nothing about that code looks wrong when you read it. Each step was fine. They were just in the wrong order.</p>
+</section>
+<section data-scene="held">
+<h2>Who are you, then what’s in the file</h2>
+<p>The main fix is one sentence long: check who’s asking before reading what they sent.</p>
+<p>If you’re not signed in, you get turned away while the photo is still on your side. My server never has to hold it.</p>
+<p>Then I ran it again, and this time I sent 200 at once. The API sat at 97 MiB and carried on.</p>
+<div class="demo flood" data-flood><p>Memory the API is using, out of 896 MiB</p><div class="tank" data-to="100" data-n="70" data-end="Stopped"><b>70 photos, before</b><i style="width:100%"></i><span>Full. It stops.</span></div><div class="tank ok" data-to="10.8" data-n="200" data-end="97 MiB"><b>200 photos, after</b><i style="width:10.8%"></i><span>97 MiB</span></div><button type="button" class="pill">Send them again</button></div>
+</section>
+<section data-scene="queue">
+<h2>I don’t open photos in there at all now</h2>
+<p>Keeping strangers out isn’t enough, because someone with an account can send a bad file too. A photo can be small to send and huge to open.</p>
+<p>So the API doesn’t open photos any more. It puts them in a queue, and a separate worker picks them up. The worker has its own memory limit and 30 seconds to finish. If a file gets it stuck, the worker gets thrown away and the API never notices.</p>
+<p>The worker also doesn’t keep your original. It builds a fresh image from the pixels, in three sizes, so the location your phone wrote into the photo stays out.</p>
+</section>
+<section data-scene="photo">
+<h2>What it cost me</h2>
+<p>Your photo takes a moment to show up, because it’s waiting in a line now. That’s a real downside in a social app, where you post something and want to see it.</p>
+<p>I also needed a place for the photos that keep failing, so I hear about them. Before this there was one thing that could break. Now there are three small ones: the queue, the worker and the pile of failures. Each of them can break without taking the rest down, and that’s the trade I wanted.</p>
+</section>
+<section data-scene="dark">
+<h2>What isn’t solved</h2>
+<p>It’s still one server. If the whole machine goes, the app goes with it until a new one is up. This fix keeps one kind of attack out. It doesn’t make me hard to knock over in every way there is.</p>
+<p>What I’d take from it is this. Testing that uploading works, and testing what happens when somebody does it wrong on purpose, are two different tests. Only one of them found this.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="took-out">Things I took out of my own app</a>, 3 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p></footer>
+  </article>
+</main>
+</body>
+</html>

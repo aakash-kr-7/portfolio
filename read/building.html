@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How I made this building | Aakash Kumar</title>
+<meta name="description" content="A dot field, a plain room, a city, clouds and a castle kingdom that I threw away, and why the version that stayed is a sundial.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="How I made this building">
+<meta property="og:description" content="A dot field, a plain room, a city, clouds and a castle kingdom that I threw away, and why the version that stayed is a sundial.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/building.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/building">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/building">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DshOauFe.js"></script>
+  <script type="module" crossorigin src="../assets/read-BaJosYks.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-CZ-4BHm2.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">The whole building. A 3 minute read.</p>
+    <h1>How I made this building.</h1>
+    <figure class="still"><img src="../media/read/building.jpg" width="1200" height="630" alt="The whole building at the end of the day, its shadow on the 6 of the sundial it stands on."><figcaption><a href="../#end">See it in the building</a></figcaption></figure>
+<section data-scene="wide">
+<p>I wanted you to be able to see a system. Most of what I built for Asweare is invisible: a message gets checked, locked, stored and passed on, and all you ever see is “sent”.</p>
+<p>So I made it a building. The app is on the roof, the server’s at the bottom, and a message is a ball that rolls down through every floor.</p>
+<p>Getting there took a lot of versions, and I threw most of them away.</p>
+</section>
+<section data-scene="wide">
+<h2>The ones that didn’t make it</h2>
+<p>The first page had a field of dots behind it. It looked nice and it said nothing. Then there was a 3D map, and after that the tower, standing alone in a plain room.</p>
+<p>A tower in an empty room looks unfinished, so I kept trying to give it somewhere to be. First a small city. Then I put it in the clouds. Then I built a whole kingdom around it, with castles and a windmill.</p>
+<div class="demo versions"><figure><img src="../media/read/was-room.webp" width="720" height="700" loading="lazy" alt="The tower in a plain room"><figcaption>In a plain room</figcaption></figure><figure><img src="../media/read/was-city.webp" width="720" height="700" loading="lazy" alt="The tower in a city"><figcaption>In a city</figcaption></figure><figure><img src="../media/read/was-clouds.webp" width="720" height="700" loading="lazy" alt="The tower in the clouds"><figcaption>In the clouds</figcaption></figure><figure><img src="../media/read/was-kingdom.webp" width="720" height="700" loading="lazy" alt="The tower in a kingdom"><figcaption>In a kingdom</figcaption></figure></div>
+<p>The clouds were pretty and cost me half my frame time. With the whole building in view a frame took 10.8 milliseconds. Without them it takes 5.2.</p>
+<p>The kingdom was the closest. Everything else on the page was finally right. But the castles had no reason to be there. They were scenery, and you could tell.</p>
+</section>
+<section data-scene="sundial">
+<h2>Why it’s a sundial</h2>
+<p>I stopped asking what would look good behind it, and asked what the app does. It plans your day.</p>
+<p>So now the page is a day. The building stands on a sundial and it’s the hand. As you scroll, the shadow moves round the hours, and at the end it’s on 6 in the evening.</p>
+<p>There’s no usual shadow trick behind it. The building is close enough to a stack of boxes that I can work the shadow out for every pixel, sharp at its foot and soft at its tip.</p>
+</section>
+<section data-scene="wheel">
+<h2>The numbers are real</h2>
+<p>I had one rule for the machines inside: if it’s in the building, it’s true.</p>
+<p>The database is a wheel with 137 pins, because there are 137 tables. The 230 threads between them are the real links between those tables. If the app changes, the wheel has to change too.</p>
+<p>The message you send at the top really gets encrypted, in your browser, the way Asweare does it. The letters printed round the metal on the encryption floor are yours.</p>
+</section>
+<section data-scene="climb">
+<h2>How it’s made</h2>
+<p>The building is modelled in Blender, from a Python script, so I can change a floor and run it again. The way light bounces around in there is slow to work out, so it’s done once and saved as pictures.</p>
+<p>Your browser does the rest live, with Three.js and shaders I wrote. No framework.</p>
+<p>The film at the start is shot inside this same building, frame by frame. Its last frame is the first view of the live one, so you don’t see the swap.</p>
+</section>
+<section data-scene="end">
+<h2>What it cost me</h2>
+<p>It’s heavy. Several megabytes, and a real graphics chip helps. The page times a few hidden frames while it loads and picks a quality your machine can keep up with. If there’s no 3D at all, you get the same words over still pictures.</p>
+<p>I’ve looked at it in a lot of window sizes on my own laptop. I haven’t tested it properly on every phone, or with a screen reader, and I’d like to.</p>
+<p>What I’d keep from all this is the question. “What would look cool here?” got me castles. “What does the app do?” got me a sundial.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="aws-bill">I built it big, then took it apart</a>, 2 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p></footer>
+  </article>
+</main>
+</body>
+</html>

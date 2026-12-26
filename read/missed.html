@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The bug 3,137 tests missed | Aakash Kumar</title>
+<meta name="description" content="Deleting an account worked every time I tried it. In production, nothing would ever have started it. Every test passed.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="The bug 3,137 tests missed">
+<meta property="og:description" content="Deleting an account worked every time I tried it. In production, nothing would ever have started it. Every test passed.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/missed.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/missed">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/missed">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DshOauFe.js"></script>
+  <script type="module" crossorigin src="../assets/read-BaJosYks.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-CZ-4BHm2.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 2, GitHub. A 2 minute read.</p>
+    <h1>The bug 3,137 tests missed.</h1>
+    <figure class="still"><img src="../media/read/missed.jpg" width="1200" height="630" alt="The GitHub floor, with changes on a belt waiting to get past the gate."><figcaption><a href="../#github">See it in the building</a></figcaption></figure>
+<section data-scene="ship">
+<p>I have 3,137 tests. They all passed. And one feature in the app would never have run.</p>
+<p>It was account deletion. That’s a bad one to get wrong. If you ask me to delete your things, I have to actually delete them.</p>
+</section>
+<section data-scene="ship">
+<h2>It worked every time</h2>
+<p>You ask to leave, your account gets marked, and a job goes through the database and clears what’s yours. I ran that job by hand and it did exactly what it should. The tests ran it too, and it passed.</p>
+<p>Then I asked a different question. In production, what starts this job?</p>
+<p>Nothing. There was no schedule and no trigger. The code was finished, and it was sitting there waiting for somebody to call it.</p>
+</section>
+<section data-scene="tests">
+<h2>Why the tests couldn’t see it</h2>
+<p>A test calls the thing it’s testing. That’s what a test is. So every test I wrote for deletion did the one step that was missing in real life, and then told me everything was fine.</p>
+<p>I could’ve written a thousand more like that and they’d all have passed.</p>
+<dl class="demo nums tests"><div><dt>API and database</dt><dd>1,577</dd></div><div><dt>app</dt><dd>1,432</dd></div><div><dt>design system</dt><dd>128</dd></div><div><dt>in all, and all passing</dt><dd>3,137</dd></div></dl>
+<p>It also doesn’t make any noise. When something crashes, you get an error. When something never starts, you get a quiet day, and a quiet day looks good.</p>
+</section>
+<section data-scene="ship">
+<h2>Now silence is the alarm</h2>
+<p>The first half of the fix was easy. The job runs on a schedule.</p>
+<p>The second half is the one I care about. Every time it runs it checks in, and an alarm watches for that. If the check-in doesn’t come, I get told. I’m not waiting for an error any more, because there might never be one.</p>
+</section>
+<section data-scene="tests">
+<h2>I rehearse starting things now</h2>
+<p>After that I stopped trusting “it works” on its own. I also want to know that it starts, and that it survives being interrupted.</p>
+<p>So before a release I run all the database changes against a copy, stop them halfway on purpose, and run them again. On December 23 I did that with 212 of them.</p>
+</section>
+<section data-scene="ship">
+<h2>What it cost me</h2>
+<p>Every background job needs two things now: a way to start, and something that notices when it doesn’t. It’s more to set up, and an alarm that watches for silence can be wrong too. If the alarm itself breaks, I’m back to a quiet day that looks good.</p>
+<p>I haven’t fully solved that one. At some point a person has to go and look, and here that’s me.</p>
+<p>What I ask about every feature now is short. Not only “does it work?” but “who starts it, and how would I know if they didn’t?”</p>
+</section>
+    <footer class="onward"><p>Next: <a href="v-lied">My own AI was lying to me</a>, 3 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p></footer>
+  </article>
+</main>
+</body>
+</html>

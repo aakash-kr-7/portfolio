@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My own AI was lying to me | Aakash Kumar</title>
+<meta name="description" content="V said “I’ll remind you” and saved nothing, 14 times out of 18. How I caught it, and why it now needs a receipt before it can say “done”.">
+<meta name="author" content="Aakash Kumar">
+<meta property="og:title" content="My own AI was lying to me">
+<meta property="og:description" content="V said “I’ll remind you” and saved nothing, 14 times out of 18. How I caught it, and why it now needs a receipt before it can say “done”.">
+<meta property="og:image" content="https://aakash-kr-7.github.io/portfolio/media/read/v-lied.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aakash-kr-7.github.io/portfolio/read/v-lied">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://aakash-kr-7.github.io/portfolio/read/v-lied">
+<meta name="theme-color" content="#fbf8ef">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="../assets/glass-DshOauFe.js"></script>
+  <script type="module" crossorigin src="../assets/read-BaJosYks.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/read-CZ-4BHm2.css">
+</head>
+<body class="reading">
+<a class="skip" href="#story">Skip to the story</a>
+<header class="read-top"><a class="by" href="../">Aakash Kumar<i class="stop"></i></a><a class="pill glass" data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a></header>
+<main id="story">
+  <article class="sheet">
+    <p class="where">Floor 10, V, the planner. A 3 minute read.</p>
+    <h1>My own AI was lying to me.</h1>
+    <figure class="still"><img src="../media/read/v-lied.jpg" width="1200" height="630" alt="V, the planner in Asweare, on its floor of the building next to the three ways it can answer."><figcaption><a href="../#v-proof">See it in the building</a></figcaption></figure>
+<section data-scene="v">
+<p>V is the planner in Asweare. You text it “remind me to leave at 5:30” and it says “I’ll remind you”. It always sounded so sure.</p>
+<p>Then I went and looked, and there was no reminder at all.</p>
+</section>
+<section data-scene="boards-a">
+<h2>4 out of 18</h2>
+<p>So I stopped reading V’s replies and started checking its work. On November 24 I asked it for 18 short-term reminders through the real API and read the reminders back to see what was actually saved.</p>
+<p>Four. The other fourteen weren’t there.</p>
+<p>That’s the thing with a language model. Saying “done” and doing it are two separate things, and it’s a lot better at saying. If I’d marked V on its replies, I’d have passed it every time.</p>
+<div class="demo boards" data-boards><div><p><b>4 of 18</b> before</p><ol class="dots" aria-hidden="true"><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol></div><div><p><b>15 of 18</b> after the fix</p><ol class="dots" aria-hidden="true"><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li class="ok"></li><li></li><li></li><li></li></ol></div><button type="button" class="pill">Send all 18 again</button></div>
+</section>
+<section data-scene="receipt">
+<h2>No receipt, no “done”</h2>
+<p>The problem was that V could just answer you nicely without doing anything, and nothing checked.</p>
+<p>Now V can’t change anything without using a real tool. The model fills in a form, my API checks the form, and only then does anything get saved. When it does, my code gets a receipt.</p>
+<p>Then it reads V’s reply before you do. If V says it did something and there’s no receipt for it, that sentence gets thrown out and V gets one more try.</p>
+</section>
+<section data-scene="ask">
+<h2>It isn’t allowed to guess</h2>
+<p>“Remind me at 6.” Morning or evening? A model will happily pick one for you. Mine isn’t allowed to. My code works out what you said about time, and if both are still ahead of you today, V has to ask.</p>
+<p>You can try that in the building. Text it at 5 am.</p>
+</section>
+<section data-scene="boards-b">
+<h2>15 out of 18</h2>
+<p>After the fix, 15 of them were really there. I only reran the ones that had failed and kept the earlier passes, so it isn’t a clean second run.</p>
+<p>And three still didn’t make it. “In 90 seconds” wasn’t something it could do. “2 minutes from now” got refused for no good reason. And when I asked for two reminders in one message, it saved one and told me it had saved both. That last one is the same lie again, just smaller.</p>
+</section>
+<section data-scene="v">
+<h2>What it cost me</h2>
+<p>The second try takes time and money. I also had to line up each person’s messages, because “move it to six” could run before the reminder it’s about even exists. I tested that queue with 200 requests at once, on my own machine with a simulated model, and it didn’t lose one.</p>
+</section>
+<section data-scene="rules">
+<h2>The best fix was asking the AI less</h2>
+<p>“Done with gym” never goes to a model now, even if you spell it wrong. My code handles it. It’s instant and it’s free.</p>
+<p>The model calls that are left share $3 a day, for everyone. When that’s gone they stop until tomorrow, and the planner carries on without them.</p>
+<div class="demo" data-rules><div class="row"><div class="switch" role="group" aria-label="The AI"><button type="button" aria-pressed="true">AI on</button><button type="button" aria-pressed="false">AI off</button></div></div><div class="chips"></div><p class="verdict" role="status"></p></div>
+</section>
+<section data-scene="evals">
+<h2>How I check it now</h2>
+<p>Those 18 were one part of a bigger test. It started at 200 requests and it’s 368 now. Each one gets a fresh account and a live model, and I read the planner afterwards, not the reply. Making up a change costs V far more points than an awkward sentence. I can live with awkward.</p>
+<p>If you take one thing from this: don’t ask an AI if it did the job. Go and look.</p>
+</section>
+    <footer class="onward"><p>Next: <a href="photos">70 photos took down my server</a>, 3 min.</p><p>Or tell me what you’re building: <a data-link="email" href="mailto:aakashkumar94303@gmail.com?subject=Your%20portfolio">Email me</a>.</p></footer>
+  </article>
+</main>
+</body>
+</html>
