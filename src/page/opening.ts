@@ -18,7 +18,7 @@ export class Opening {
     await Promise.race([document.fonts.load('900 100px "Hubot Sans Variable"'), late(1500)]); this.fit(); addEventListener('resize', () => this.fit());
     // on a connection this slow a film would only be in the way
     if (!await Promise.race([can, late(3500)]) || this.over) { this.end(); return; } try { await f.play(); this.roll(); } catch { this.end(); return; }
-    const tick = (): void => { if (this.over) return; const t = f.currentTime; for (const c of this.cards) { const on = t >= c.from && t < c.to; if (on !== c.on) { c.on = on; c.el.classList.toggle('on', on); } } if (t >= TITLE) { html.classList.add('titled'); this.settle(); } if (f.ended) { this.end(); return; } this.raf = requestAnimationFrame(tick); }; this.raf = requestAnimationFrame(tick);
+    const tick = (): void => { if (this.over) return; /* a word takes a frame or two to reach the screen, so it leaves that much early */ const t = f.currentTime + 0.04; for (const c of this.cards) { const on = t >= c.from && t < c.to; if (on !== c.on) { c.on = on; c.el.classList.toggle('on', on); } } if (t >= TITLE) { html.classList.add('titled'); this.settle(); } if (f.ended) { this.end(); return; } this.raf = requestAnimationFrame(tick); }; this.raf = requestAnimationFrame(tick);
   }
   /** Every word fills the screen, whatever the screen is. */
   private fit(): void { for (const w of this.box.querySelectorAll<HTMLElement>('[data-fit]')) { w.style.fontSize = '100px'; const k = Math.min(innerWidth * (w.closest('.me') && innerWidth > innerHeight ? 0.45 : 0.95) / w.offsetWidth, innerHeight * 0.96 / (w.offsetHeight || 70)); w.style.fontSize = `${Math.floor(100 * k)}px`; } }
