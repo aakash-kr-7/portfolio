@@ -9,9 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/instrument-sans": "^6.0.0",
-    "@fontsource-variable/kalnia": "^6.0.0",
-    "@fontsource-variable/martian-mono": "^5.3.1",
+    "@fontsource-variable/geist": "^6.0.0",
+    "@fontsource-variable/geist-mono": "^6.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

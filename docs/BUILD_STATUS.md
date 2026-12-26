@@ -176,7 +176,7 @@ git add -A && git commit -m "Built site"
 git push -f https://github.com/aakash-kr-7/portfolio.git gh-pages
 ```
 
-## Custom domain: aakashkr7.me
+## Custom domain: aakashkr7.dev
 
 Not registered yet on December 26, 2026. Don't add the `CNAME` file before it is: GitHub would send every visitor to an address that doesn't exist.
 
