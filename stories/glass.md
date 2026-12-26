@@ -1,47 +1,43 @@
 ---
-no: 5
+no: 8
 title: Why my first glass looked cheap
 where: Floor 11, The app
 floor: phone
 back: front-glass
-next: quiet
-about: I put liquid glass on every control in the app, all the time, and it looked cheap. It got better when I made it flat until you touch it.
+next: settings
+about: I got liquid glass working on Android, put it on everything, and it looked cheap. It got better when I made it flat until you touch it.
 alt: The phone on the roof of the building, with its glass tab bar and buttons floating off the screen.
 ---
-I went a bit crazy on the liquid glass. It started with one tab bar. Then I wanted it on every bar, switch and button in the app, so I built the whole set.
+I went a bit crazy on the liquid glass. It started with one tab bar. Then I wanted it everywhere, and getting it to work on Android was such a task to do.
 
-I put it on everything, all the time. And after all that work, it just looked cheap.
+And after all that work, it just looked cheap.
 
-## Everything was shiny {glass}
+## I’d put it on everything {glass}
 
-When one thing on a screen is glass, you look at it. When everything is, you don’t know where to look, and it starts to feel like a sticker.
+If one thing on the screen is glass, you look at it. If everything’s glass, you don’t know where to look.
 
 It was also expensive. A phone running at 60 frames a second gets about 16 milliseconds to draw each one, and I was spending that on bending light through buttons that weren’t even moving.
 
-## Flat until you touch it {phone}
+It’s very easy to make this look cheap and quite difficult to make it look premium.
 
-So now everything lies flat. A switch that’s on is just a flat mark.
+## Now it’s flat until you touch it {phone}
 
-Put your finger on it and it lifts up into glass. Drag it and it stretches. Let go and it lands, and it’s flat again. You only see the glass when you’re the one doing something.
+A switch that’s on is just a flat mark. It only turns into glass when you put your finger on it. It stretches when you drag it and goes flat again when you let go.
 
 [[springs]]
 
-## The stretch is two springs {island}
+## How the stretch works {island}
 
-The part I like most is how it moves. Every thumb has two edges, and each edge is on its own spring.
+This is the part I like most. Everything you drag has two edges, and each edge is on its own spring. The front one takes 0.27 seconds for a swing and the back one takes 0.43.
 
-The one in front takes 0.27 seconds for a swing. The one behind takes 0.43. So the front runs ahead, the back is late, and in between it’s long. Then the back catches up. Nobody drew that stretch. It’s just what happens when two springs disagree.
+So the front runs ahead, the back is late, and in between it’s long. I didn’t animate the stretch at all. It just comes out of the two springs moving at different speeds.
 
-It’s the same thing on this page. I moved the springs over from the app, number for number.
+It’s the same on this page. I moved the springs over from the app with the same numbers.
 
 ## What isn’t mine {glass}
 
-The shader that bends the light is an open-source package called liquid_glass_easy. I didn’t write that, and I’m not going to pretend I did. The springs, the controls and what happens on slower phones are mine.
+The shader that bends the light is an open-source package called liquid_glass_easy, so I didn’t write that part. The springs, the controls and what happens on slower phones are mine.
 
-## What it cost me {phone}
+I also had to draw every control more than once. There’s the real glass, a painted version for phones that can’t keep up, and a plain one if you’ve turned motion off. They all have to be the same size and feel the same under your finger.
 
-I had to draw every control more than once. There’s real glass, a painted version for phones that can’t keep up, and a plain one if you’ve turned motion off. They all have to be the same size and feel the same under a finger.
-
-And there’s something I still owe you: a frame-rate recording from a real phone. I built it to run at 60, but until I’ve recorded that, it’s a target and not a result.
-
-In the end I didn’t make the glass better by adding anything. I made it better by hiding it most of the time.
+I’ve run it on a few different Androids, and the oldest is a Redmi that’s about six years old. It’s smooth on all of them.

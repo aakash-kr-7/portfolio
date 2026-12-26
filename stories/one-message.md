@@ -1,11 +1,11 @@
 ---
-no: 7
+no: 11
 title: What happens to one message
 where: Floor 6, API
 floor: api
 back: api
-next: missed
-about: You text Riya “Chai at 6?”. Everything that happens between your phone and hers, one floor at a time.
+next: database
+about: You text Riya “Chai at 6?”. This is everything that happens between your phone and hers, one floor at a time.
 alt: The API floor, where a stamp comes down on every request.
 ---
 You text Riya “Chai at 6?” and it shows up on her phone. Here’s what happened in between.
@@ -20,7 +20,7 @@ So if you’re in the metro with no signal, nothing’s lost. The message is on 
 
 At the server, the first question is who you are. Your phone shows a token, a kind of pass. I check that it’s real and hasn’t expired.
 
-Then I ask one more thing: is this sign-in still alive? A pass stays valid until it runs out, even if you signed out because you lost your phone. So I look it up every time.
+Then I check if that sign-in is still alive. A pass stays valid until it runs out, even if you’ve signed out since, so I look it up every time.
 
 ## Have I seen this one? {m-api}
 
@@ -30,9 +30,9 @@ If I compared the words, I’d delete things you meant to say twice. If I compar
 
 ## Locked with its own key {m-seal}
 
-Before it’s stored, the text gets encrypted. Every message has its own key, tied to the exact row it lives in. If somebody walks off with a copy of the database, they’ve got gibberish.
+Before it’s stored, the text gets encrypted with AES-256-GCM. Every message has its own key, tied to the exact row it lives in. If somebody walks off with a copy of the database, they’ve got gibberish.
 
-My server can still open it, so this isn’t end-to-end encryption. I’d rather say that than let you assume it.
+My server can still open it, so this isn’t end-to-end encryption.
 
 ## The database checks too {m-db}
 
@@ -40,22 +40,22 @@ Being signed in doesn’t mean you’re in Riya’s conversation. My API checks 
 
 ## The bell {m-bell}
 
-Now the message is saved and Riya needs to know. The database rings a bell, and every open app that cares hears it.
+Now the message is saved and Riya needs to know. The database rings a bell (`LISTEN/NOTIFY` in PostgreSQL), and every open app that cares hears it.
 
-The bell only says “something changed”. It never carries the message. And if one phone is on bad signal and can’t keep up, I hang up on that one, so it doesn’t slow down everybody else. It reconnects and catches up by itself.
+The bell only says something changed. It never carries the message. If one phone is on bad signal and more than 64 KiB is waiting for it, I drop that one so it doesn’t slow down everybody else. It reconnects and catches up by itself.
 
 ## The empty push {m-push}
 
-If Riya’s app is closed, a notification has to wake her phone. Those go through Google and sit on a lock screen, so mine has nothing in it. It just says there’s something new.
+If Riya’s app is closed, a notification has to wake her phone. Those go through Google and sit on a lock screen, so mine only says there’s something new.
 
 Her phone wakes up, asks my server for the rest, and I check again if she’s allowed to see it. If she blocked you a second ago, she gets nothing.
 
 [[push]]
 
-## What it costs {m-done}
+## Is it fast enough? {m-done}
 
-A lot of small trips. An extra lookup at the door, an extra trip to fetch the words, a receipt to store for every send. I could save all of that by trusting things a bit more.
+That’s a lot of small trips. There’s an extra lookup at the door, an extra trip to fetch the words, and a record to store for every send. I could skip all of that by trusting things a bit more.
 
-I tested the live part with 150 people at once for an hour, on my own machine. 147,909 requests, and 99.96% of them worked. So the extra trips are fine at that size. I don’t know yet what they’re like at a hundred times that, because I haven’t been there.
+I tested it with 150 people at once for an hour, on my own machine. 147,909 requests, and 99.96% of them worked. 95% of messages arrived within 2.1 seconds. That’s fine for where the app is now.
 
 And after all that, it says “Chai at 6?”.

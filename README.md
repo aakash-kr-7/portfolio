@@ -1,6 +1,6 @@
 # Aakash Kumar, portfolio
 
-I build the whole app, from the screen to the servers. [Asweare](https://www.asweare.app) is the proof: a live social app I designed, built, secured and run on AWS. This page is that system as one marble building, a floor for each part, in the order the page tells it. Send a message through it, jump to any feature, then try to break it. The page keeps it short. Ten longer stories, about what went wrong and what I did, open as a sheet of paper on the floor they happened on, and each has its own address, like `/read/v-lied`.
+I build the whole app, from the screen to the servers. [Asweare](https://www.asweare.app) is the proof: a live social app I designed, built, secured and run on AWS. This page is that system as one marble building, a floor for each part, in the order the page tells it. Send a message through it, jump to any feature, then try to break it. The page keeps it short. Sixteen longer stories open as a sheet of paper on the floor they happened on, and each has its own address, like `/read/v-tools`.
 
 Live at https://aakash-kr-7.github.io/portfolio/.
 
@@ -24,13 +24,12 @@ Add `?role=ai`, `backend`, `mobile` or `cloud` to the address and the page point
 | The marbles | Real glass: the ray bends going in and walks through twisted ribbons of colour. The idea is from Matt Rossman's [Magical Marbles](https://tympanus.net/codrops/2021/08/02/magical-marbles-in-three-js/) |
 | Texting V | The app's real rules about unclear times, in the browser, with no model behind them |
 | The threads on the database wheel | The real schema: 137 pins for tables, 230 threads for foreign keys, drawn in one call |
-| V's two boards | 18 reminder tests, before and after a fix. The ball rolls by gravity, polishes the rail it uses, and the other one tarnishes |
 | The stories | One Markdown file each. A small Vite plugin turns it into the sheet over the building and a plain page that works without JavaScript. While you read, the building acts the story out |
 | The notebooks | Every floor with a story has one lying on it. Click it |
 | Your message | Really encrypted in your browser, with HKDF and AES-256-GCM, the way Asweare does it. The result is what's printed round the anvil |
 | V in the extras | One springy body you can poke, throw and shake. No recorded animation |
-| The opening | My name fills the screen, its letters turn into windows, and the page falls through the full stop into a film: one unbroken camera move, shot inside this same building, frame by frame, by `tools/film.ts`. Its last frame is the first view of the live one, so the swap doesn't show. The words on it are real text |
-| Welcome to my world | It starts in the dark with only the title. Then the lights come on floor by floor, the camera climbs past them and the day breaks. It plays once |
+| The opening | My name fills the screen, its letters turn into windows, and the page falls through the full stop onto the first view. That’s a still picture until the live building is ready to take its place |
+| The stack | Every floor has what it’s built with written next to it. The rows are real text, and they follow the building as the camera moves |
 | The photo of chai in the building | By Amit Sharma, Pexels |
 | Type | Hubot Sans, with digits from Mona Sans and code in Geist Mono, all under the SIL Open Font License. Asweare's name is its own wordmark |
 | Everything else | Vite and TypeScript. No framework, no animation library |

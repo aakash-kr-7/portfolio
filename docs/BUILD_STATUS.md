@@ -6,17 +6,17 @@ Version 13, December 26, 2026, on `main` and live at https://aakash-kr-7.github.
 
 The whole app is one building and scrolling takes you down it: the app on the roof, then V, V's tests, people, sign-in, API, encryption, photos, database, GitHub, and AWS holding it all up. MENO is next door, joined to the GitHub floor, because its notes live in the repo.
 
-Four sections have several features: the app (4), V (4), people (3) and MENO (2). With API, database, security, GitHub and AWS that makes 18 screens, down from 27 on December 26, 2026. Each feature gets a screen of scrolling, its own camera and usually its own demo. A glass menu on the right jumps to any of them, and every one has its own address, like `#v-plan`.
+The first screen is the whole building with what each floor is built with next to it. Four sections have several features: the app (5), V (3), people (3) and MENO (3). With API, database, security, GitHub and AWS that makes 19 screens. Read in order, the headings alone tell the whole story. Each feature gets a screen of scrolling, its own camera and usually its own demo. A glass menu on the right jumps to any of them, and every one has its own address, like `#v-plan`.
 
-A feature is always told the same way, in about 65 words: the heading, one or two short sentences, what it's built with (`.stack`), something to press, two to four words that say so (`.tip`), the one hard part (`.hard`), and a link to a story if there is one. Anything longer goes in the story.
+A feature is always told the same way, in about 65 words: the heading, one or two short sentences, what it's built with (`.stack`), something to press, two to four words that say so (`.tip`), and a link to a story if there is one. Anything longer goes in the story.
 
 Everything that can be pressed has an arrow on it. An arrow fades once its thing has been used.
 
 ## Rules that keep it good
 
 - **The heading says what it does,** in words anyone who knows tech would say out loud. No "Topic: claim" headings.
-- **What it does, what it's built with and the one hard part stay on the page. How and why open.** Nobody should have to click to find out what the tech is.
-- **A link to a story says the story and the time.** "My own AI was lying to me, 3 min", never "Read more". One to a screen, under the demo.
+- **What it does and what it's built with stay on the page. How and why open.** Nobody should have to click to find out what the tech is.
+- **A link to a story always reads the same:** "Read the full story: ", the title and the minutes. It's made in `link` in `tooling/stories.ts` and in `storyLink` in `src/main.ts`. It goes under the demo.
 - **If two things touch, it shows.** A ring, sparks or dust, and a flash that lights the room. See `src/world/fx.ts`. Small hits stay small.
 - **Nothing outside that doesn't mean something.** The hours, the shadow, still water and sky. No scenery.
 - **No sound.** The only sounds are the app's own, in their box in the extras.
@@ -33,7 +33,7 @@ Everything that can be pressed has an arrow on it. An arrow fades once its thing
 | Part | File |
 | --- | --- |
 | The words of every section | `index.html` |
-| The ten stories, and the page each one gets | `stories/*.md`, `stories/page.html` |
+| The sixteen stories, and the page each one gets | `stories/*.md`, `stories/page.html` |
 | Demos inside a story, and the two the page shares with one | `stories/parts/*.html`, `src/page/parts.ts` |
 | Turning a story into a sheet and a page | `tooling/stories.ts` |
 | The sheet, its address and the Back button | `src/page/reader.ts`, and "what opens over the building" in `src/main.ts` |
@@ -50,14 +50,14 @@ Everything that can be pressed has an arrow on it. An arrow fades once its thing
 | Rings, sparks, dust, light trails, and the light from a hit | `src/world/fx.ts`. What a message sets off on its way is `score()` in `src/world/tower.ts` |
 | The bad photo coming apart | `src/world/shards.ts` |
 | V in the extras, to poke, throw and shake | `src/page/play.ts` |
-| The opening: his name, drawn from the letters' outlines, then the film and its words | `src/page/name.ts`, `src/page/opening.ts` |
-| Welcome to my world: when the lights come on and the day breaks | `reveal` in `src/main.ts`, `FOOT` and `CLIMB` in `src/page/shots.ts` |
+| The opening: the name, drawn from the letters' outlines, and the line under it. It opens onto `media/still/top.webp` | `src/page/name.ts`, `src/page/opening.ts` |
+| What each floor is built with, on the first screen | `.tech` in `index.html`, placed by `placeRows` in `src/main.ts` |
 | Links, email (opens Gmail) and WhatsApp | `src/config.ts` |
 | The app's controls floating off the phone, and the springs ported from Dart | `src/world/controls.ts`, `src/world/liquid.ts` |
 | V answering, and the sign with the tool it used | `src/world/talk.ts` |
 | The schema strung on the database wheel | `src/world/loom.ts`, `src/data/schema.json` |
 | MENO's building: three agents, the notes, the note beside its code | `Meno` in `src/world/floors.ts` |
-| V and the two boards of 18 tests | `src/world/fork.ts` |
+| The two boards on the floor of V's tests | `src/world/fork.ts` |
 | The camera, and the order things are drawn in | `src/world/world.ts` |
 | Focus, camera blur, contact shade, the wall behind the words, colour, and the glass lens for the page's controls | `src/world/post.ts` |
 | Everything else in the tower | `src/world/tower.ts`, `src/world/floors.ts`, `src/world/light.ts` |
@@ -78,16 +78,17 @@ It shoots every part twice, wide and upright (`public/media/still/tall`), and th
 One file in `stories/` makes both versions. Change it and both change, along with the link on the page and its "3 min".
 
 - `## Heading {scene}` starts a part. The scene is what the building does while that part is read: a name from `SCENES`, or a floor.
-- `[[boards]]` puts in `stories/parts/boards.html`. Its starting state has to make sense with no JavaScript.
+- `[[rules]]` puts in `stories/parts/rules.html`. Its starting state has to make sense with no JavaScript.
 - `<!-- Aakash: … -->` is a note for him and never gets published. **These are the lines only he can write.** Find them with `grep -rn "Aakash:" stories`.
 - `next` is the story after this one, `back` is where "See it in the building" goes, `about` is the search description.
 - To add one: write the file, give another story's `next` its name, put `<!--read name-->` in `index.html`, add a place for its notebook in `src/world/books.ts` and a line in `READ` in `tooling/stills.mjs`.
+- To take one away: delete the file and give its old address a new one in `MOVED` in `tooling/stories.ts`.
 
 On a laptop it's paper on the left with the building moving on the right. On a phone it fills the screen and the building rests. With no 3D or no JavaScript, the link is an ordinary link. Opening one adds a step to the browser's history, so Back closes it and the page is where it was.
 
 The page sets a `<base>` before anything loads. Without it, changing the address to `/read/…` would break every file that loads later. Don't remove it.
 
-Where the facts come from, beyond the table below: the three reminders that still failed are in `tooling/acceptance/REPORT.md`. The levels are `202611010014_private_progression.sql` and were dropped by `202611280001_retire_xp.sql`. V's hours and limits are in `checkin-rules.ts`. MENO's results are in its `docs/DESIGN.md`. The big AWS setup ran from December 14 to 23.
+Where the facts come from, beyond the table below: The levels are `202611010014_private_progression.sql` and were dropped by `202611280001_retire_xp.sql`. V's hours and limits are in `checkin-rules.ts`. MENO's results are in its `docs/DESIGN.md`. The big AWS setup ran from December 14 to 23.
 
 ## How a frame is made
 
@@ -164,8 +165,7 @@ Everything is in the private Asweare repo unless it says otherwise.
 | Claude, ChatGPT and Antigravity | His own words, December 26, 2026 |
 | Glass on the bar, switches, week strip, create button and island | `packages/design_system/lib/src/components/glass` |
 | The admin console is React and TypeScript | `apps/web/package.json` |
-| Next.js, in the list under "Open to tech jobs" | ShouldBuild, his earlier project |
-| 70 uploads took the server down, then 200 didn't | The Photos floor in `src/page/floors.ts`: 896 MiB, then 97 MiB |
+| 200 uploads at once from nobody get refused before the file is read | The upload test after the fix: the API sat at 97 of 896 MiB. The first version stopped at 70 |
 | MENO | `README.md` and `docs/DESIGN.md` in the public [meno repo](https://github.com/aakash-kr-7/meno) |
 
 ### The AWS numbers
@@ -217,15 +217,8 @@ Not registered yet on December 26, 2026. Don't add the `CNAME` file before it is
 3. In the repo's Settings > Pages, enter the domain, wait for the DNS check, then tick Enforce HTTPS.
 4. Change `og:image`, `og:url` and `canonical` in `index.html`, and `SITE` in `src/config.ts` for the stories.
 
-## Remaking the opening film
+## The opening
 
-`tools/film.ts` holds the stops: when the camera reaches each floor and leaves it, where the message is, and the view. With the dev server running, open `/?debug&quality=0` in Chrome, import `/tools/film.ts`, `await ready(world, 2560, 1280)` and then `shoot(world, i, false)` for each frame, saving the canvas every time (`ready(world, 1080, 2160)` and `shoot(world, i, true)` for phones). Then:
+The name lands, waits long enough for the line to be read, and the page falls through the full stop onto `public/media/still/top.webp` (`tall/top.webp` on a phone). The live building fades in over that picture, so remake it with `node tooling/stills.mjs top` after moving `HERO` in `src/page/shots.ts`. The longer film that used to play here is in the history, at 789e905.
 
-```bash
-ffmpeg -framerate 60 -i wide/%04d.jpg -vf "scale=1600:800:flags=lanczos:out_color_matrix=bt709:out_range=tv,noise=alls=3:allf=t" -c:v libx264 -preset slow -crf 24 -aq-mode 3 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart -an public/media/film/wide.mp4
-ffmpeg -framerate 60 -i tall/%04d.jpg -vf "scale=640:1280:flags=lanczos:out_color_matrix=bt709:out_range=tv,noise=alls=3:allf=t" -c:v libx264 -preset slow -crf 25 -aq-mode 3 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart -an public/media/film/tall.mp4
-```
-
-The bit of noise keeps the plain sky from breaking into blocks. The colour tags matter: without them the browser shows the film brighter than the live building, and the sky flashes when they swap. On a computer the film's crop slides to the right in its last second (`.film` in `main.css`), so the building is where the live one stands when they swap.
-
-The words are timed to the stops by `data-from` and `data-to` in `index.html`, and `TITLE` in `src/page/opening.ts` is when the page's own title comes in. The link preview, `public/media/og.jpg`, is the opening at 1200 x 630 while the letters are windows. `node tooling/stills.mjs og` would replace it with the first view of the page. `?fast` opens the page without the film.
+The link preview, `public/media/og.jpg`, is the opening at 1200 x 630 while the letters are windows. `?fast` opens the page without it.

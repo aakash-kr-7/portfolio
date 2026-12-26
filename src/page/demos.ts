@@ -5,11 +5,16 @@ import { play } from './play';
 
 // ---------------------------------------------------------------- the app
 function offline({ glass, isle, grown, calm }: Kit): void {
-  const root = $('[data-offline]'), list = $('.queue', root), run = runner(calm); let on = true, n = 0; const who = ['Riya’s lab photo', 'Kabir’s badminton score', 'Ira’s new poster', 'Dev’s chai rating'];
+  const root = $('[data-offline]'), list = $('.queue', root), run = runner(calm), turn = (all: string[]): (() => string) => { let n = 0; return () => all[n++ % all.length]; }; let on = true;
+  const task = turn(['Tick off Lab record', 'Tick off Gym', 'Tick off Call Nani']), post = turn(['You felt Riya’s lab photo', 'You felt Kabir’s badminton score', 'You felt Ira’s new poster', 'You felt Dev’s chai rating']);
   const settle = (li: HTMLElement): void => { li.classList.remove('waiting'); $('small', li).textContent = 'Sent'; };
   choice(glass, $('.switch', root), (i) => { const was = on; on = i === 0; if (on === was) return; if (!on) { isle.say('offline', 'You’re offline. It’ll send when you’re back.'); return; } const wait = $$('.waiting', root); run(wait.map((li, k) => [k ? 340 : 700, () => settle(li)] as [number, () => void]).concat([[200, () => isle.say('news', wait.length ? `Back online. ${wait.length} sent.` : 'Back online.')]])); });
-  const add = (): void => { const li = el('li', 'waiting'); li.append(el('i'), el('span', '', `You felt ${who[n++ % who.length]}`), el('small', '', on ? 'Sending' : 'Waiting for signal')); list.prepend(li); while (list.children.length > 4) list.lastElementChild!.remove(); if (on) setTimeout(() => settle(li), calm ? 0 : 520); grown(); };
-  $('[data-react]', root).addEventListener('click', add); add();
+  const add = (text: string): void => { const li = el('li', 'waiting'); li.append(el('i'), el('span', '', text), el('small', '', on ? 'Sending' : 'Waiting for signal')); list.prepend(li); while (list.children.length > 4) list.lastElementChild!.remove(); if (on) setTimeout(() => settle(li), calm ? 0 : 520); grown(); };
+  $('[data-tick]', root).addEventListener('click', () => add(task())); $('[data-react]', root).addEventListener('click', () => add(post())); add('Your new post');
+}
+/** One privacy switch, and what somebody else's phone gets because of it. */
+function suggest({ glass, grown }: Kit): void {
+  const root = $('[data-suggest]'), seen = $('.seen p', root); choice(glass, $('.switch', root), (i) => { seen.textContent = i ? 'Nothing. The server never sent it.' : 'You might know Aakash'; $('.seen', root).classList.toggle('none', i === 1); grown(); });
 }
 
 /** The island on the phone and the one by my name say the same thing. */
@@ -49,15 +54,16 @@ function feed({ glass, calm, grown }: Kit): void {
   const draw = (mine: boolean): void => { const was = new Map([...rows.values()].map((e) => [e, e.isConnected ? e.getBoundingClientRect().top : null])); list.replaceChildren(...(mine ? rank(posts, 6) : posts.slice(0, 6)).map((p) => rows.get(p)!)); if (!calm) for (const e of list.children as Iterable<HTMLElement>) { const a = was.get(e), b = e.getBoundingClientRect().top; e.animate(a === null ? [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: 'none' }] : [{ translate: `0 ${a! - b}px` }, { translate: 'none' }], { duration: 460, easing: 'cubic-bezier(.23, 1, .32, 1)' }); } grown(); };
   choice(glass, $('.switch', root), (i) => draw(i === 1)); draw(false);
 }
-function block({ glass, world, calm }: Kit): void {
-  const root = $('[data-block]'), hops = $$('.hops li', root), run = runner(calm); let blocked = false; choice(glass, $('.switch', root), (i) => { blocked = i === 1; hops.forEach((h) => h.classList.remove('on', 'was', 'no')); hops[3].textContent = ' '; });
-  $('[data-alert]', root).addEventListener('click', () => { hops[3].textContent = ' '; const light = (n: number): void => hops.forEach((h, i) => { h.classList.toggle('on', i === n); h.classList.toggle('was', i < n); h.classList.remove('no'); }); light(0); world()?.tower.ring(1.1); run([[650, () => light(1)], [650, () => light(2)], [700, () => { hops[3].textContent = blocked ? 'Nothing to show you' : '“Chai at 6?”'; light(3); hops[3].classList.toggle('no', blocked); }]]); });
+/** A friend's post goes into your day, and only one line goes back to them. */
+function addToPlan({ isle, world, grown }: Kit): void {
+  const root = $('[data-add]'), both = $('.both', root), go = $<HTMLButtonElement>('button', root), set = (on: boolean): void => { both.classList.toggle('on', on); go.disabled = on; grown(); }; set(false);
+  go.addEventListener('click', () => { set(true); world()?.tower.ring(0.8); isle.say('undo', 'Added to your plan.', 'Undo', () => set(false)); });
 }
 
 // ---------------------------------------------------------------- GitHub
 function pulls({ glass, world, calm, isle, grown }: Kit): void {
   const root = $('[data-pr]'), checks = $$('.checks li', root), run = runner(calm), names = checks.map((c) => c.textContent!), BAD: Record<string, [number, string, 0 | 1 | 2]> = { key: [1, 'found a key in config.ts', 1], risky: [2, 'flagged a query built from user text', 1], test: [0, '1 test failed: retry keeps the first message', 0] };
-  for (const b of $$('[data-try-pr]', root)) { glass.add(b); b.addEventListener('click', () => { const bad = BAD[b.dataset.tryPr!]; checks.forEach((c, i) => { c.className = 'run'; c.textContent = names[i]; }); const w = world(); if (w && bad) { w.tower.ship.caught = bad[2]; w.tower.spoil(); } run([...checks.map((c, i) => [i ? 260 : 500, () => { const no = bad?.[0] === i; c.className = no ? 'bad' : 'ok'; if (no) c.append(el('small', '', bad![1])); }] as [number, () => void]), [120, () => { if (bad) isle.say('error', 'Not merging that.'); else isle.say('news', 'All five passed. I read it, then merge.'); grown(); }]]); }); }
+  for (const b of $$('[data-try-pr]', root)) { glass.add(b); b.addEventListener('click', () => { const bad = BAD[b.dataset.tryPr!]; checks.forEach((c, i) => { c.className = 'run'; c.textContent = names[i]; }); const w = world(); if (w && bad) { w.tower.ship.caught = bad[2]; w.tower.spoil(); } run([...checks.map((c, i) => [i ? 260 : 500, () => { const no = bad?.[0] === i; c.className = no ? 'bad' : 'ok'; if (no) c.append(el('small', '', bad![1])); }] as [number, () => void]), [120, () => { if (bad) isle.say('error', 'Not merging that.'); else isle.say('news', 'All passed. I read it, then I merge.'); grown(); }]]); }); }
 }
 
 // ---------------------------------------------------------------- the extras
@@ -75,4 +81,4 @@ function days({ glass, world, grown }: Kit): void {
 }
 /** V says its line in the tower when the section arrives. */
 export let firstAgain = (): void => {};
-export function demos(k: Kit): void { offline(k); island(k); look(k); firstAgain = first(k, $('[data-first]')); plan(k); feed(k); block(k); pulls(k); extras(k); days(k); stale(k, $('[data-stale]')); }
+export function demos(k: Kit): void { offline(k); suggest(k); island(k); look(k); firstAgain = first(k, $('[data-first]')); plan(k); feed(k); addToPlan(k); pulls(k); extras(k); days(k); stale(k, $('[data-stale]')); }

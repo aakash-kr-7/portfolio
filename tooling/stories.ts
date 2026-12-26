@@ -29,13 +29,17 @@ function parse(file: string): Story {
 const all = (): Story[] => { const list = readdirSync(DIR).filter((f) => f.endsWith('.md')).map(parse).sort((a, b) => a.no - b.no); for (const s of list) if (!list.some((x) => x.id === s.next)) throw new Error(`stories/${s.id}.md: there's no story called "${s.next}" to go on to`); return list; };
 const find = (id: string): Story => { const s = all().find((x) => x.id === id); if (!s) throw new Error(`There's no stories/${id}.md`); return s; };
 const fill = (s: Story, base: string, level: string): string => s.body.replaceAll('%BASE%', base).replaceAll('%H%', level);
-const link = (s: Story): string => `<p class="foot"><a class="more" href="read/${s.id}" data-read="${s.id}">${esc(s.title)}, ${s.minutes} min</a></p>`;
+const link = (s: Story): string => `<p class="foot"><a class="more" href="read/${s.id}" data-read="${s.id}">Read the full story: ${esc(s.title)}, ${s.minutes} min</a></p>`;
 
 function page(id: string): string {
   const s = find(id), n = find(s.next), url = `${SITE}read/${s.id}`, mail = `mailto:${EMAIL_TEXT}?subject=${encodeURIComponent('Your portfolio')}`;
   const map: Record<string, string> = { TITLE: esc(s.title), ABOUT: esc(s.about), WHERE: esc(s.where), ALT: esc(s.alt), MIN: String(s.minutes), URL: url, PIC: `${SITE}media/read/${s.id}.jpg`, STILL: `/media/read/${s.id}.jpg`, BACK: `../#${s.back}`, NEXT: n.id, NEXT_TITLE: esc(n.title), NEXT_MIN: String(n.minutes), MAIL: mail, BODY: fill(s, '/', 'h2') };
   return readFileSync(join(DIR, 'page.html'), 'utf8').replace(/\{\{(\w+)\}\}/g, (_, k: string) => { if (!(k in map)) throw new Error(`stories/page.html asks for ${k}`); return map[k]; });
 }
+
+/** Stories that aren't there any more, and where their old addresses go now. */
+const MOVED: Record<string, string> = { 'v-lied': 'v-tools', photos: 'security', building: '../' };
+const moved = (id: string): string => { const to = MOVED[id], url = to === '../' ? SITE : `${SITE}read/${to}`; return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Aakash Kumar</title><link rel="canonical" href="${url}"><meta http-equiv="refresh" content="0; url=${to}"></head><body><p><a href="${to}">It’s here now</a></p></body></html>`; };
 
 export default function stories(): Plugin {
   const SHELF = 'virtual:shelf', TEXTS = 'virtual:stories';
@@ -48,9 +52,10 @@ export default function stories(): Plugin {
       const m = PAGE.exec(id); if (m) return page(m[1]);
     },
     transformIndexHtml: { order: 'pre', handler: (html) => html.replace(/<!--read ([\w-]+)-->/g, (_, id: string) => link(find(id))).replace(/<!--part ([\w-]+)-->/g, (_, n: string) => part(n)) },
+    generateBundle() { for (const id of Object.keys(MOVED)) this.emitFile({ type: 'asset', fileName: `read/${id}.html`, source: moved(id) }); },
     configureServer(server) {
       server.watcher.add(DIR); server.watcher.on('change', (f) => { if (!resolve(f).startsWith(DIR)) return; for (const v of [SHELF, TEXTS]) { const m = server.moduleGraph.getModuleById(`\0${v}`); if (m) server.moduleGraph.invalidateModule(m); } server.ws.send({ type: 'full-reload' }); });
-      server.middlewares.use((req, res, next) => { const m = /^\/read\/([\w-]+)(?:\.html)?(?:\?.*)?$/.exec(req.url ?? ''); if (!m || !all().some((s) => s.id === m[1])) { next(); return; } server.transformIndexHtml(`/read/${m[1]}.html`, page(m[1])).then((h) => { res.setHeader('Content-Type', 'text/html'); res.end(h); }, next); });
+      server.middlewares.use((req, res, next) => { const m = /^\/read\/([\w-]+)(?:\.html)?(?:\?.*)?$/.exec(req.url ?? ''); if (m && MOVED[m[1]]) { res.setHeader('Content-Type', 'text/html'); res.end(moved(m[1])); return; } if (!m || !all().some((s) => s.id === m[1])) { next(); return; } server.transformIndexHtml(`/read/${m[1]}.html`, page(m[1])).then((h) => { res.setHeader('Content-Type', 'text/html'); res.end(h); }, next); });
     },
   };
 }
