@@ -4,7 +4,7 @@
  * A link set to null is hidden, never left broken.
  */
 /** Where the page lives. The stories' own addresses, link previews and search results are made from it. Change it with the domain, and in index.html. */
-export const SITE = 'https://aakash-kr-7.github.io/portfolio/';
+export const SITE = 'https://aakashkr7.dev/';
 const EMAIL = 'aakashkumar94303@gmail.com';
 /** Digits only, with the country code, like '91XXXXXXXXXX'. While it's null every WhatsApp link on the page is hidden. */
 const WHATSAPP: string | null = '917320048899';

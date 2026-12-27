@@ -1,8 +1,8 @@
 # Build status and handover
 
-Version 14, December 27, 2026, on `main` and live at https://aakash-kr-7.github.io/portfolio/. The sundial is gone: its numbers were confusing and did nothing. The building now casts the shadow of a phone, MENO got real rooms, and on phones the building has the top of the screen. The paragraph below is about the version before it.
+Version 14, December 27, 2026, on `main` and live at https://aakashkr7.dev/. The sundial is gone: its numbers were confusing and did nothing. The building now casts the shadow of a phone, MENO got real rooms, and on phones the building has the top of the screen. The paragraph below is about the version before it.
 
-Version 13, December 26, 2026, on `main` and live at https://aakash-kr-7.github.io/portfolio/. Version 12 was "perfect" apart from its background: castles had nothing to do with the app. Now the building stands on a sundial, because the app plans a day. Tags: `version-7`, `version-8`, `version-10` (the complex), `version-11` (the clouds) and `version-12` (the kingdom).
+Version 13, December 26, 2026, on `main` and live at https://aakashkr7.dev/. Version 12 was "perfect" apart from its background: castles had nothing to do with the app. Now the building stands on a sundial, because the app plans a day. Tags: `version-7`, `version-8`, `version-10` (the complex), `version-11` (the clouds) and `version-12` (the kingdom).
 
 ## The idea
 
@@ -214,12 +214,9 @@ git push -f https://github.com/aakash-kr-7/portfolio.git gh-pages
 
 ## Custom domain: aakashkr7.dev
 
-Not registered yet on December 26, 2026. Don't add the `CNAME` file before it is: GitHub would send every visitor to an address that doesn't exist.
+Connected on December 27, 2026. The DNS is at name.com: four A records to GitHub (185.199.108.153 to 185.199.111.153) and a CNAME for `www` to `aakash-kr-7.github.io`. `public/CNAME` has to stay in every build, or GitHub drops the domain. `www` and the old github.io address both redirect to it.
 
-1. Buy the domain. For a root domain add four A records: 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153. Add a CNAME for `www` to `aakash-kr-7.github.io`.
-2. Add `public/CNAME` with just the domain in it, rebuild and deploy.
-3. In the repo's Settings > Pages, enter the domain, wait for the DNS check, then tick Enforce HTTPS.
-4. Change `og:image`, `og:url` and `canonical` in `index.html`, and `SITE` in `src/config.ts` for the stories.
+The address is also in `index.html` (`og:image`, `og:url`, `canonical`) and `SITE` in `src/config.ts`.
 
 ## The opening
 
