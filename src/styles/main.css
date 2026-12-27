@@ -41,6 +41,10 @@ main { position: relative; z-index: 1; pointer-events: none; transition: opacity
 .glass[aria-pressed="true"] { color: var(--bg); } .pill { display: inline-block; color: var(--bg); padding: .78em 1.4em; transition: color .4s; }
 .top .pill { padding: .62em 1.15em; } .cv { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; transition: opacity .3s, visibility .3s; } .cv svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .cv .stop { position: absolute; top: 1px; right: 1px; width: 10px; height: 10px; margin: 0; } .top:not(.mid) .cv { opacity: 0; visibility: hidden; } .bar { font-size: .9em; max-width: 100%; } .bar.track > a { padding: .66em .86em; }
 
+/* --- the note a phone gets before the opening. The same orange, so one runs into the other */
+.phone-note { display: none; } .noting { overflow: hidden; } .noting .phone-note { position: fixed; inset: 0; z-index: 50; display: grid; justify-items: start; align-content: safe center; gap: 18px; overflow: auto; padding: calc(28px + env(safe-area-inset-top)) var(--gut) calc(28px + env(safe-area-inset-bottom)); background: var(--hot); color: #160a04; }
+.phone-note h2 { font-size: clamp(40px, 12vw, 64px); max-width: 9em; } .phone-note p { font-size: 18px; font-weight: 560; line-height: 1.45; max-width: 24em; } .phone-note button { margin-top: 8px; padding: .85em 1.6em; border-radius: 99px; background: #160a04; color: var(--white); font-weight: 700; touch-action: manipulation; }
+
 /* --- the opening: page/opening.ts */
 .rolling, .rolling .room { background-color: var(--hot); } .rolling.inside, .rolling.inside .room { background-color: #a4cbe8; } .rolling { scrollbar-color: transparent transparent; }
 .top > * { transition: opacity .3s; } .rolling .top > * { opacity: 0; pointer-events: none; }

@@ -303,8 +303,17 @@ const maps = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, s
 const plain = (): void => { html.classList.add('still'); measure(); const room = $('.room'), upright = matchMedia('(max-aspect-ratio: 1/1)'); /* the picture of AWS is the small setup, so the bill beside it is the small one */ grown = 0; awsPicked = true; bill(1); let shown = ''; const turn = (): void => { const n = chapterAt(scrollY).id, src = `${base}media/still/${upright.matches ? 'tall/' : ''}${n}.webp`; paintEdge(EDGE[n]); if (src === shown) return; shown = src; const i = new Image(); i.onload = () => { if (shown === src) room.style.backgroundPosition = n === 'top' && !upright.matches ? '67% 50%' : ''; if (shown === src) room.style.backgroundImage = `url("${src}")`; }; i.src = src; }; addEventListener('scroll', turn, { passive: true }); upright.addEventListener('change', turn); turn(); };
 /** Data saver or a 2G connection: the still pictures instead of the machine, which is several megabytes. */
 const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection, thin = !!net?.saveData || /2g/.test(net?.effectiveType ?? '');
-const flat = calm || !gl || thin || q.has('still'), opening = new Opening(!flat && html.classList.contains('rolling'), base); if (flat) plain(); else {
-  // the big files start now, next to the code that will ask for them, not after it
+const flat = calm || !gl || thin || q.has('still');
+// the big files start now, next to the code that will ask for them, not after it (and while a phone is still reading its note)
+if (!flat) {
   for (const [f, as] of [['machine.glb', 'fetch'], ...['set_key', 'set_sky', 'set_lamp', 'land_sky'].map((n) => [`${n}${n === 'land_sky' && maps === '_m' ? '' : maps}.webp`, 'image'])]) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as, href: `${base}world/${f}`, crossOrigin: 'anonymous' }));
-  /* the code comes in right away, the heavy lifting waits until his name has landed */ void opening.moving.then(() => import('./world/world')); opening.calm.then(startWorld).then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); plain(); });
 }
+const launch = (since: number): void => {
+  const opening = new Opening(!flat && html.classList.contains('rolling'), base, since); if (flat) { plain(); return; }
+  /* the code comes in right away, the heavy lifting waits until his name has landed */ void opening.moving.then(() => import('./world/world')); opening.calm.then(startWorld).then(() => { const id = location.hash.slice(1); if (!id) return; const go = (): void => { measure(); goTo(id, true); }; go(); /* things above can still grow while the page settles */ const y = scrollY; setTimeout(() => { if (Math.abs(scrollY - y) < 4) go(); }, 900); }).catch((e) => { console.error(e); plain(); });
+};
+// on a phone nothing starts until the note has been answered
+if (html.classList.contains('noting')) {
+  const ok = $('.phone-note button'), behind = [...rest_, $('.skip')]; for (const e of behind) e.inert = true; ok.focus({ preventScroll: true });
+  ok.addEventListener('click', () => { try { sessionStorage.setItem('noted', '1'); } catch { /* it asks again next time */ } html.classList.remove('noting'); for (const e of behind) e.inert = false; launch(performance.now()); }, { once: true });
+} else launch(0);
