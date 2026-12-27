@@ -43,7 +43,22 @@ main { position: relative; z-index: 1; pointer-events: none; transition: opacity
 
 /* --- the note a phone gets before the opening. The same orange, so one runs into the other */
 .phone-note { display: none; } .noting { overflow: hidden; } .noting .phone-note { position: fixed; inset: 0; z-index: 50; display: grid; justify-items: start; align-content: safe center; gap: 18px; overflow: auto; padding: calc(28px + env(safe-area-inset-top)) var(--gut) calc(28px + env(safe-area-inset-bottom)); background: var(--hot); color: #160a04; }
-.phone-note h2 { font-size: clamp(40px, 12vw, 64px); max-width: 9em; } .phone-note p { font-size: 18px; font-weight: 560; line-height: 1.45; max-width: 24em; } .phone-note button { margin-top: 8px; padding: .85em 1.6em; border-radius: 99px; background: #160a04; color: var(--white); font-weight: 700; touch-action: manipulation; }
+.phone-note h2 { font-size: clamp(38px, 11.4vw, 62px); max-width: 9em; } .phone-note p { font-size: 18px; font-weight: 560; line-height: 1.45; max-width: 24em; } .phone-note button { margin-top: 8px; padding: .85em 1.6em; border-radius: 99px; background: #160a04; color: var(--white); font-weight: 700; touch-action: manipulation; }
+/* two slow warm lights behind the words, so the orange isn't one flat sheet */
+.phone-note::before, .phone-note::after { content: ""; position: fixed; z-index: -1; width: 130vmax; height: 130vmax; border-radius: 50%; pointer-events: none; } .phone-note::before { left: -75vmax; top: -70vmax; background: radial-gradient(closest-side, rgba(100, 20, 42, .55), transparent); } .phone-note::after { right: -80vmax; bottom: -72vmax; background: radial-gradient(closest-side, rgba(255, 196, 150, .75), transparent); }
+/* the building on a screen that opens out from a phone to a desktop, where every floor gets its name */
+.note-screen { justify-self: stretch; display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 4px; height: 168px; margin-bottom: 14px; position: relative; }
+.note-screen::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0; width: min(290px, 100%); border: 3px solid #160a04; border-radius: 18px; background: rgba(255, 244, 234, .14); } .note-screen::after { content: ""; position: absolute; top: calc(100% + 6px); left: 50%; translate: -50% 0; width: 76px; height: 5px; border-radius: 9px; background: #160a04; }
+.note-screen i { position: relative; width: 54px; height: 19px; border-radius: 4px; background: repeating-linear-gradient(90deg, transparent 0 6px, #fff4ea 6px 13px, transparent 13px 16px) 3px 50% / 100% 8px no-repeat #160a04; }
+.note-screen i::before, .note-screen i::after { content: ""; position: absolute; top: 8px; height: 3px; border-radius: 3px; background: #160a04; } .note-screen i::before { right: calc(100% + 9px); width: 46px; } .note-screen i::after { left: calc(100% + 9px); width: 26px; } .note-screen i:nth-child(even)::before { width: 32px; } .note-screen i:nth-child(even)::after { width: 52px; }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-note::before { animation: drift 9s ease-in-out infinite alternate; } .phone-note::after { animation: drift 11s ease-in-out infinite alternate-reverse; }
+  .note-screen::before { animation: widen 6s var(--ease) infinite; } .note-screen::after { animation: stand 6s var(--ease) infinite; }
+  .note-screen i { animation: floor .5s var(--pop) backwards; } .note-screen i::before, .note-screen i::after { animation: named 6s var(--ease) infinite; }
+  .note-screen i:nth-child(2) { animation-delay: .08s; } .note-screen i:nth-child(3) { animation-delay: .16s; } .note-screen i:nth-child(4) { animation-delay: .24s; } .note-screen i:nth-child(5) { animation-delay: .32s; } .note-screen i:nth-child(6) { animation-delay: .4s; }
+}
+@keyframes drift { to { transform: translate(22vmax, 16vmax) scale(1.2); } } @keyframes widen { 0%, 22%, 100% { width: 96px; } 40%, 86% { width: min(290px, 100%); } } @keyframes stand { 0%, 28%, 94%, 100% { opacity: 0; } 42%, 86% { opacity: 1; } } @keyframes named { 0%, 30%, 90%, 100% { opacity: 0; scale: 0 1; } 46%, 82% { opacity: 1; scale: 1 1; } } @keyframes floor { from { opacity: 0; translate: 0 -14px; } }
+@media (max-height: 740px) { .note-screen { scale: .72; margin-block: -20px -4px; } .phone-note p { font-size: 16.5px; } } @media (max-height: 520px) { .note-screen { display: none; } }
 
 /* --- the opening: page/opening.ts */
 .rolling, .rolling .room { background-color: var(--hot); } .rolling.inside, .rolling.inside .room { background-color: #a4cbe8; } .rolling { scrollbar-color: transparent transparent; }
