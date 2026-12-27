@@ -22,7 +22,7 @@ for tag in ('set',):
         if tag == 'cove':       # the backdrop is smooth, so any grain in it is noise
             e = soften(e, 2.2 if w == 'key' else 5)
         save(e, f'{tag}_{w}', 84 if tag == 'set' else 94)
-        if tag == 'set': save(e, f'{tag}_{w}_s', 80, 2048)
+        if tag == 'set': save(e, f'{tag}_{w}_s', 80, 2048); save(e, f'{tag}_{w}_m', 82, 3072)
 # the stone floor: how much sky reaches it. It's grey, so it's small
 for w in ('sky',):
     a = np.clip(np.load(f'{O}/land_{w}.npy').astype(np.float32), 0, 1.6); s = float(np.percentile(a, 99.7)); path['scale'][f'land_{w}'] = round(s, 4); im = Image.fromarray(np.clip(np.sqrt(np.clip(a/s, 0, 1))*255+rng.random(a.shape), 0, 255).astype('uint8')); print('land', w, 'scale %.3f' % s, 'median %.3f' % np.median(a))

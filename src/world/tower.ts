@@ -66,12 +66,12 @@ export class Tower {
   attacking: { a: Attack; t: number; said: number; n: number; did: Set<string> } | null = null;
   onSay: (s: string) => void = () => {};
   /** the stories, lying on their floors */ books!: Books;
-  constructor(private low: boolean, private small = low, private stories: string[] = []) {}
+  constructor(private low: boolean, private small = low, private stories: string[] = [], private maps = '') {}
 
   async load(base: string, video: THREE.Texture): Promise<void> {
-    const tl = new THREE.TextureLoader(), sfx = this.small ? '_s' : '';
+    const tl = new THREE.TextureLoader(), sfx = this.maps;
     const map = async (n: string): Promise<THREE.Texture> => { const t = await tl.loadAsync(`${base}world/${n}.webp`); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t; };
-    const [g, path, sk, ss, sl, probes, photo, sky] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}world/machine.glb`), fetch(`${base}world/path.json`).then((r) => r.json()) as Promise<PathFile>, map(`set_key${sfx}`), map(`set_sky${sfx}`), map(`set_lamp${sfx}`), this.probes(`${base}world/probes.webp`), tl.loadAsync(`${base}media/photo.webp`), map(`land_sky${sfx}`)]);
+    const [g, path, sk, ss, sl, probes, photo, sky] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}world/machine.glb`), fetch(`${base}world/path.json`).then((r) => r.json()) as Promise<PathFile>, map(`set_key${sfx}`), map(`set_sky${sfx}`), map(`set_lamp${sfx}`), this.probes(`${base}world/probes.webp`), tl.loadAsync(`${base}media/photo.webp`), map(`land_sky${sfx === '_s' ? '_s' : ''}`)]);
     shared.tProbe.value = probes; this.path = path; this.rails = rails(path); this.journey = new Journey(this.rails, path.spots, path.wheel, path.holes[1]);
     const set: Maps = { key: sk, sky: ss, lamp: sl, scale: path.scale.set }, paint = enamel(set, this.small ? 4 : MAX_BALLS), metal = solid(), tube = glass(0.045, '#f4fbf8');
     const meshes: THREE.Mesh[] = []; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });

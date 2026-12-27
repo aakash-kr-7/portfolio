@@ -68,7 +68,7 @@ Everything that can be pressed has an arrow on it. An arrow fades once its thing
 | Everything else in the tower | `src/world/tower.ts`, `src/world/floors.ts`, `src/world/light.ts` |
 | MENO's real check, in "Old notes" | `src/page/meno/engine.js`, copied unchanged from its repo, called from `stale` in `src/page/demos.ts` |
 
-Switches: `?role=ai`, `backend`, `mobile` or `cloud` aims the page at a job. `?still` is the version without 3D, `?fast` skips the opening, `?quality=0` to `3` forces a quality level, `?debug` puts `world` on `window`.
+Switches: `?role=ai`, `backend`, `mobile` or `cloud` aims the page at a job. `?still` is the version without 3D, `?fast` skips the opening, `?quality=0` to `4` forces a quality level, `?debug` puts `world` on `window`.
 
 After changing how a section looks, remake the fallback pictures, which are also the ones on the stories, with the dev server running (or set `SITE` to another address):
 
@@ -108,7 +108,7 @@ The glass is only real over the 3D picture. Over a plain page, or from level 2 d
 
 Between two sections (`LEGS` in `shots.ts`) the camera leaves with the message and rides down with it, and the words fade out while it does.
 
-Quality level 0 has all of it. Level 1 drops focus and contact shade, level 2 drops real refraction and camera blur, and level 3 drops the glow. If the graphics context is lost, the page switches to the still pictures.
+Quality level 0 has all of it. Level 1 drops focus and contact shade, level 2 drops real refraction and camera blur, level 3 drops the glow, and level 4 is the only one that gives up a lot of sharpness. Phones start at level 1 and draw 2 to 2.25 pixels per CSS pixel. The numbers are at the top of `src/world/world.ts`. The baked light comes in three sizes: 4096, 3072 (`_m`, phones and Intel chips) and 2048 (`_s`, phones with 4 GB or less). A computer with no graphics chip gets the still pictures, because one frame took it 1.6 seconds. If the graphics context is lost, the page switches to the still pictures.
 
 Anything with weight uses `Spring1` from `src/world/liquid.ts`: the drawer, the gauges, the gate, V's lean and the friend's phone when a message lands. Set `tower.thud` when something heavy lands and the camera feels it, and call `fx.hit(where, look, power)` for the rest. Nothing is made for a floor nobody's looking at, and the four pools have a fixed size, so a busy second costs the same as a quiet one.
 
@@ -187,6 +187,10 @@ Everything is in the private Asweare repo unless it says otherwise.
 | Total | $158 | $40 |
 
 **Checked against the real bill on December 26, 2026** (AWS Cost Explorer, before tax and credits). The big setup cost $4.44 to $4.51 on a full day, December 17 to 22, which is about $135 a month, or $160 with 18% tax. The small one cost $1.25 on December 24 and $1.09 on December 25. On those two days the server was free (AWS charged $0 for the t4g.small) and a credit paid for the database. Without them: database about $18 a month, everything else about $24. If the bill changes, change the numbers in `index.html` (section `aws` and the hero) and `src/page/floors.ts`.
+
+## The README's film
+
+`docs/tour.webp` is made by `tooling/tour.mjs`. How to run it is at the top of the file.
 
 ## Not done
 

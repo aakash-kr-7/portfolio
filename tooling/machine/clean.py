@@ -46,5 +46,5 @@ def fill(im):
             V = np.sort(np.array(vals), 0); best = V[-4:-1].mean(0); cur = im[vv, uu]; out[vv, uu] = np.maximum(best, cur); touched += len(uu)
     print(S, 'texels', touched); return out
 for n in ('key', 'sky', 'lamp'):
-    for s, q in (('', 84), ('_s', 80)):
+    for s, q in (('', 84), ('_m', 82), ('_s', 80)):
         f = f'{W}/set_{n}{s}.webp'; im = np.asarray(Image.open(f).convert('RGB')).astype(np.float32); o = specks(fill(im)); Image.fromarray(np.clip(o, 0, 255).astype('uint8')).save(f, quality=q+4, method=6)

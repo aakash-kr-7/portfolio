@@ -12,8 +12,8 @@ export const MAP: Shot = { p: [-22.5, 26.3, 105], t: [4.6, 20.9, 0], f: 31, x: 0
 /** On a phone the words sit under the building, so it stands further off. */
 export const MAP_TALL: Shot = { p: [-16, 30, 118], t: [5.2, 21.6, 0], f: 31, x: 0, a: 0.02 };
 
-/** The first screen on a phone: closer and further right, with MENO just off the screen and the stack beside it. It keeps its own x. */
-export const TOP_TALL: Shot = { ...MAP_TALL, t: [0, 20, 0], p: [-14, 27, 100], x: 0.33 };
+/** The first screen on a phone: closer and to the right, with what each floor is built with beside it. It keeps its own x. */
+export const TOP_TALL: Shot = { ...MAP_TALL, t: [0, 20, 0], p: [-14, 27, 100], x: 0.3 };
 
 export const FOCUS: Record<Focus, Shot> = {
   phone: s('phone', [-3.4, 3.7, 12.4], [-0.35, 2.65, 0.8], 33, 0.35), door: s('door', [-2.9, 2.9, 10.6], [0, 1.75, 0.5], 31, 0.45), api: s('api', [-2.6, 3.0, 10.4], [0.05, 1.65, 0.4], 31, 0.45), seal: s('seal', [-2.3, 2.9, 9.8], [0, 1.8, 0.5], 31, 0.5),

@@ -7,6 +7,11 @@ import { REST, Tower, type Stage } from './tower';
 
 export interface Shot { p: [number, number, number]; t: [number, number, number]; /** lens, in degrees */ f: number; /** where the subject sits, as a share of the screen: right and up are positive */ x?: number; y?: number; /** how shallow the focus is */ a?: number }
 export interface Cue { stage: Stage; shot: Shot; /** the room's colour */ room: string; /** 0 day, 1 night */ night: number; /** how eagerly the camera follows, about 3 for a slow flight and 9 for a chase */ quick: number; /** what the shadow on the wall is doing: how far the light has pushed it sideways, the screen that's asked for, how lit that is, and how much of MENO's note is there */ shade: { x: number; screen: Screen | null; wake: number; note: number; phone?: number; tour?: boolean } }
+/**
+ * The quality levels, 0 to 4. Effects go first and sharpness goes last, because a soft building next to sharp words looks broken
+ * and nobody misses a blur. For each: pixels per CSS pixel on a computer and on a phone, and the most pixels in all.
+ */
+const LAST = 4, SHARP = [2, 1.75, 1.5, 1.25, 1], SHARP_PHONE = [2.5, 2.25, 2, 1.6, 1.15], MOST = [3.7e6, 2.8e6, 2.3e6, 1.35e6, 1.05e6];
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 /** A value with weight: it speeds up and slows down on its way to where it should be, and never snaps. Solved exactly, so a slow screen and a fast one see the same move. */
@@ -20,9 +25,9 @@ export class World {
   private last = 0; private raf = 0; private times: number[] = []; private dpr = 1; private max = 1; private level: number; private w = 2; private h = 2; private ray = new THREE.Raycaster(); private a = new THREE.Vector3(); private b = new THREE.Vector3();
   onFrame: (dt: number) => void = () => {}; /** the graphics driver gave up */ onLost: () => void = () => {};
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly low: boolean, private forced: number | null, /** a small graphics chip: smaller textures */ small = low, stories: string[] = []) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly low: boolean, private forced: number | null, /** a small graphics chip */ small = low, stories: string[] = [], /** which size of the baked light: '' is 4096, '_m' 3072, '_s' 2048 */ maps = small ? '_s' : '') {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; this.renderer.toneMapping = THREE.NoToneMapping; this.renderer.info.autoReset = false;
-    this.level = forced ?? Number(sessionStorage.getItem('level') ?? (low ? 1 : 0)); this.tower = new Tower(low, small, stories); this.post = new Post(this.renderer, low ? 2 : 4); this.scene.add(this.tower.root); shared.tBack.value = this.post.back.texture; this.scene.matrixWorldAutoUpdate = false; this.setLevel(this.level);
+    this.level = forced ?? Number(sessionStorage.getItem('level') ?? (low ? 1 : 0)); this.tower = new Tower(low, small, stories, maps); this.post = new Post(this.renderer, low ? 2 : 4); this.scene.add(this.tower.root); shared.tBack.value = this.post.back.texture; this.scene.matrixWorldAutoUpdate = false; this.setLevel(this.level);
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') this.mouse.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1, 0); }, { passive: true });
     canvas.addEventListener('webglcontextlost', () => { this.stop(); this.ready = false; this.onLost(); });
   }
@@ -37,19 +42,20 @@ export class World {
     for (const t of all) { this.renderer.initTexture(t); await new Promise((r) => setTimeout(r, 0)); }
   }
   /** Draws a few real frames behind the curtain and finds the best picture this machine can draw in time, before anyone sees a slow one. */
-  tune(): void {
-    if (this.forced !== null || sessionStorage.getItem('level')) return; const g = this.renderer.getContext(), px = new Uint8Array(4), shoot = (): void => { this.frame(0.016, 1); g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); };
-    for (;;) { /* the chip may still be waking up, so the best of a few counts */ shoot(); let ms = 1e3; for (let i = 0; i < 4; i++) { const t = performance.now(); shoot(); ms = Math.min(ms, performance.now() - t); } if (ms < 15 || this.level >= 3) break; this.setLevel(this.level + (ms > 26 && this.level < 2 ? 2 : 1)); } this.jump = true;
+  /** False when it can't be drawn at a usable speed at all: no graphics chip, only the processor pretending to be one. */
+  tune(): boolean {
+    if (this.forced !== null || sessionStorage.getItem('level')) return true; const g = this.renderer.getContext(), px = new Uint8Array(4), shoot = (): void => { this.frame(0.016, 1); g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); };
+    for (;;) { /* the chip may still be waking up, so the best of a few counts */ shoot(); let ms = 1e3; for (let i = 0; i < 4; i++) { const t = performance.now(); shoot(); ms = Math.min(ms, performance.now() - t); } if (ms > 140 && this.level >= 3) return false; /* a cold phone measures slower than it is, so only slow frames on the screen can take the last step */ if (ms < (this.level < 3 ? 15 : 20) || this.level >= (this.low ? 3 : LAST)) break; this.setLevel(this.level + (ms > 26 && this.level < 2 ? 2 : 1)); } this.jump = true; return true;
   }
-  setLevel(l: number): void { this.level = l; this.post.level = l; const max = this.low ? [1.75, 1.5, 1.2, 1][l] : [2, 1.6, 1.25, 1][l]; this.max = max; shared.uClear.value = l < 2 ? 1 : 0; if (this.ready) this.size(); }
-  size(): void { const r = this.canvas.getBoundingClientRect(); this.w = Math.max(2, r.width); this.h = Math.max(2, r.height); /* a big or very sharp screen doesn't get more pixels than it can show in time */ this.dpr = Math.min(devicePixelRatio || 1, this.max, Math.sqrt([3.7e6, 2.8e6, 1.9e6, 1.05e6][this.level] / (this.w * this.h))); this.renderer.setPixelRatio(1); const W = Math.round(this.w * this.dpr), H = Math.round(this.h * this.dpr); this.renderer.setSize(W, H, false); this.post.size(W, H); this.post.scale = W / this.w; shared.uRes.value.set(W, H); this.cam.aspect = this.w / this.h; }
+  setLevel(l: number): void { this.level = l; this.post.level = l; const max = (this.low ? SHARP_PHONE : SHARP)[l]; this.max = max; shared.uClear.value = l < 2 ? 1 : 0; if (this.ready) this.size(); }
+  size(): void { const r = this.canvas.getBoundingClientRect(); this.w = Math.max(2, r.width); this.h = Math.max(2, r.height); /* a big or very sharp screen doesn't get more pixels than it can show in time */ this.dpr = Math.min(devicePixelRatio || 1, this.max, Math.sqrt(MOST[this.level] / (this.w * this.h))); this.renderer.setPixelRatio(1); const W = Math.round(this.w * this.dpr), H = Math.round(this.h * this.dpr); this.renderer.setSize(W, H, false); this.post.size(W, H); this.post.scale = W / this.w; shared.uRes.value.set(W, H); this.cam.aspect = this.w / this.h; }
   start(): void { if (this.running || !this.ready) return; this.running = true; this.last = performance.now(); this.times = []; const loop = (n: number): void => { if (!this.running) return; this.raf = requestAnimationFrame(loop); /* a 144 Hz screen gets every other frame: smooth, for half the work */ if (n - this.last < 9.4) return; const dt = Math.min(0.05, Math.max(0, (n - this.last) / 1000)); /* the first frame can be stamped earlier than now */ this.watch(n - this.last); this.last = n; this.frame(dt, n / 1000); }; this.raf = requestAnimationFrame(loop); }
   stop(): void { this.running = false; cancelAnimationFrame(this.raf); }
   private tried = 0; private first = 0; private settled = false; private born = performance.now();
   /** If this device can't keep up, step the picture down. If that changes nothing, the screen is what's slow (a phone saving its battery, say), so put it back. */
   private watch(ms: number): void {
     if (ms > 200 || document.hidden || this.settled || performance.now() - this.born < 2500) return; this.times.push(ms); if (this.times.length < 60) return; const med = this.times.reduce((a, b) => a + b) / 60; this.times = []; const keep = (l: number): void => { this.setLevel(l); sessionStorage.setItem('level', String(l)); };
-    if (this.tried && med > this.tried * 0.9) { this.settled = true; keep(this.first); return; } if (med > 20 && this.level < 3) { if (!this.tried) this.first = this.level; this.tried = med; if (this.meter) this.meter.drops++; keep(this.level + 1); } else this.tried = 0;
+    if (this.tried && med > this.tried * 0.9) { this.settled = true; keep(this.first); return; } if (med > 20 && this.level < LAST) { if (!this.tried) this.first = this.level; this.tried = med; if (this.meter) this.meter.drops++; keep(this.level + 1); } else this.tried = 0;
   }
   /** What a frame really costs the graphics chip, where the browser can tell. With plenty to spare for long enough, the picture steps back up. */
   private meter: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null; q: WebGLQuery | null; busy: boolean; seen: number[]; n: number; drops: number } | null = null;
@@ -57,7 +63,7 @@ export class World {
     const g = this.renderer.getContext() as WebGL2RenderingContext, M = this.meter ??= { ext: g.getExtension('EXT_disjoint_timer_query_webgl2'), q: null, busy: false, seen: [], n: 0, drops: 0 }; if (!M.ext || this.forced !== null || this.level === 0 || !this.running) { draw(); return; }
     if (M.busy && M.q && g.getQueryParameter(M.q, g.QUERY_RESULT_AVAILABLE)) { if (!g.getParameter(M.ext.GPU_DISJOINT_EXT)) M.seen.push(g.getQueryParameter(M.q, g.QUERY_RESULT) / 1e6); M.busy = false; }
     if (!M.busy && ++M.n % 8 === 0) { M.q ??= g.createQuery(); g.beginQuery(M.ext.TIME_ELAPSED_EXT, M.q!); draw(); g.endQuery(M.ext.TIME_ELAPSED_EXT); M.busy = true; } else draw();
-    if (M.seen.length < 10) return; const ms = M.seen.sort((a, b) => a - b)[7]; M.seen = []; if (M.drops < 2 && ms * [1, 1.9, 2, 1.8][this.level] < 10.5) { this.tried = 0; this.times = []; this.setLevel(this.level - 1); sessionStorage.setItem('level', String(this.level)); }
+    if (M.seen.length < 10) return; const ms = M.seen.sort((a, b) => a - b)[7]; M.seen = []; if (M.drops < 2 && ms * [1, 1.9, 2, 1.8, 2][this.level] < 10.5) { this.tried = 0; this.times = []; this.setLevel(this.level - 1); sessionStorage.setItem('level', String(this.level)); }
   }
   get quality(): number { return this.level; }
 
