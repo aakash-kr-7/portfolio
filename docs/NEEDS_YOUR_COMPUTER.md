@@ -40,7 +40,7 @@ The site already uses the recordings from asweare.app. These extra ones would fi
 
 ## 6. Resume PDF
 
-- Export the new resume (Asweare and MENO only) as `public/resume.pdf`, then set `resume: 'resume.pdf'` in `src/config.ts`. Until then the resume buttons stay hidden.
+- Done. To update it, replace `public/the_Aakash_Kumar_Resume.pdf` and keep the name.
 
 ## 7. Nice to have on a real machine
 

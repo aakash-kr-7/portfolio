@@ -190,9 +190,8 @@ Everything is in the private Asweare repo unless it says otherwise.
 
 ## Not done
 
-1. **Resume.** Put it at `public/resume.pdf` and set `resume` in `src/config.ts`. The links appear by themselves.
-2. **A frame-rate recording of Asweare on a real phone,** so 60 can be a result and not a budget.
-3. **Real numbers from the admin console.** The picture still uses sample data.
+1. **A frame-rate recording of Asweare on a real phone,** so 60 can be a result and not a budget.
+2. **Real numbers from the admin console.** The picture still uses sample data.
 
 ## Run and deploy
 

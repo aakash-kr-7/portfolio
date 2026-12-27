@@ -137,7 +137,7 @@ const covering = (at: number): HTMLElement | null => solids.find((s) => { const 
 /* the long name only where there's room for it */ if (innerWidth < 1600) $('.bar a[href="#v"]').textContent = 'V';
 const links = $$<HTMLAnchorElement>('.bar a'), bar = glass.track($('.bar'), links); let bound = '', boundT = 0;
 /** The thumb goes where the page is, or straight to where it's been sent. */
-function follow(): void { const y = scrollY; let i = 0; links.forEach((a, j) => { const e = document.getElementById(a.hash.slice(1))!; if (j && y >= e.getBoundingClientRect().top + y - vh * 0.5) i = j; }); if (bound) { if (links[i].hash === `#${bound}` || performance.now() - boundT > 1600) bound = ''; else return; } if (bar.carried) return; bar.go(i); links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
+function follow(): void { const y = scrollY; let i = 0; links.forEach((a, j) => { const e = document.getElementById(a.hash.slice(1))!; if (j && y >= e.getBoundingClientRect().top + y - vh * 0.5) i = j; }); /* the small resume button is for the sections without a big one */ top_.classList.toggle('mid', i > 1 && i < links.length - 1); if (bound) { if (links[i].hash === `#${bound}` || performance.now() - boundT > 1600) bound = ''; else return; } if (bar.carried) return; bar.go(i); links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
 /** The browser's own edges, the strip beside the page and the bar above it, take the colour of whatever is on the screen. */
 const EDGE: Record<string, string> = { front: '#7fa9c8', v: '#d3a0ac', people: '#d4b57e', api: '#8dbcab', data: '#d4b57e', security: '#141b33', github: '#8dbcab', aws: '#7fa9c8', meno: '#9aaccb' }, PAPER: Record<string, string> = { contact: '#26301c', extras: '#e9e5fa', 'meno-why': '#ff5416' }, meta = $<HTMLMetaElement>('meta[name="theme-color"]'); let tint = '';
 function paintEdge(behind = '#8db4d2'): void { const s = covering(vh / 2), c = s ? PAPER[s.id] ?? '#f3f1ea' : behind; if (c === tint) return; tint = c; meta.content = c; html.style.backgroundColor = c; }
@@ -164,7 +164,7 @@ void Promise.all([import('./data/schema.json')]).then(([s]) => { const C = ['#7c
 pile($('.notes-page'), calm);
 const chat = new Chat($('.text-v'), glass, calm, () => measure());
 tips.watch();
-glass.plate($('.send > div'), $('.text-v .ask'), $('.name')); glass.extra = (dt) => { const p = isle.step(dt, glass.real && !top_.classList.contains('solid')); return p ? [p] : []; }; glass.add(...$$('.pill, .tries button, .copier, .spec-bar button, .see, .ride-skip'));
+glass.plate($('.send > div'), $('.text-v .ask'), $('.name')); glass.extra = (dt) => { const p = isle.step(dt, glass.real && !top_.classList.contains('solid')); return p ? [p] : []; }; glass.add(...$$('.pill, .cv, .tries button, .copier, .spec-bar button, .see, .ride-skip'));
 const films = new IntersectionObserver((es) => { for (const e of es) { const v = e.target as HTMLVideoElement; if (e.isIntersecting && !calm) { v.preload = 'auto'; void v.play().catch(() => {}); } else v.pause(); } }, { rootMargin: '120px' }); for (const v of $$('.phones video')) films.observe(v);
 
 // ---------------------------------------------------------------- the machine

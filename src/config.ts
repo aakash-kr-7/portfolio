@@ -32,8 +32,8 @@ export const LINKS: Record<string, string | null> = {
   eccouncil: 'https://www.eccouncil.org/train-certify/certified-ethical-hacker-ceh/',
   meno: 'https://github.com/aakash-kr-7/meno',
   playground: 'https://aakash-kr-7.github.io/meno/',
-  // Set to 'resume.pdf' once public/resume.pdf exists (new resume: Asweare + MENO only).
-  resume: null,
+  // The file in public/. It downloads under this exact name.
+  resume: 'the_Aakash_Kumar_Resume.pdf',
   // Public architecture repo for Asweare. Stays null until it's published.
   showcase: null,
 };
