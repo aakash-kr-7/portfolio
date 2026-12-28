@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Api, Cloud, Evals, Live, Meno, Queues, Rack, Ship, type Kit } from './floors';
 import { Fork } from './fork';
 import { AT, back, clamp, CUP, io, Journey, pulse, R, RS, seg, Trip, type Pose } from './journey';
-import { ballMaterial, DAY_PAINT, enamel, FLOORS, FLOOR_Y, FULL, GLASS, glass, ink, lamp, MAX_BALLS, printed, shared, solid, Y, type FloorName, type Maps } from './light';
+import { ballMaterial, DAY_PAINT, enamel, FLOORS, FLOOR_Y, FULL, GLASS, glass, ink, lamp, MAX_BALLS, outline, printed, shared, solid, Y, type FloorName, type Maps } from './light';
 import { Books } from './books';
 import { Controls } from './controls';
 import { Fx, FRONT, UP } from './fx';
@@ -73,7 +73,7 @@ export class Tower {
     const map = async (n: string): Promise<THREE.Texture> => { const t = await tl.loadAsync(`${base}world/${n}.webp`); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t; };
     const [g, path, sk, ss, sl, probes, photo, sky] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}world/machine.glb`), fetch(`${base}world/path.json`).then((r) => r.json()) as Promise<PathFile>, map(`set_key${sfx}`), map(`set_sky${sfx}`), map(`set_lamp${sfx}`), this.probes(`${base}world/probes.webp`), tl.loadAsync(`${base}media/photo.webp`), map(`land_sky${sfx === '_s' ? '_s' : ''}`)]);
     shared.tProbe.value = probes; this.path = path; this.rails = rails(path); this.journey = new Journey(this.rails, path.spots, path.wheel, path.holes[1]);
-    const set: Maps = { key: sk, sky: ss, lamp: sl, scale: path.scale.set }, paint = enamel(set, this.small ? 4 : MAX_BALLS), metal = solid(), tube = glass(0.045, '#f4fbf8');
+    const set: Maps = { key: sk, sky: ss, lamp: sl, scale: path.scale.set }, paint = enamel(set, this.small ? 4 : MAX_BALLS), metal = solid(), tube = glass(0.045, '#f4fbf8'), first = outline();
     const meshes: THREE.Mesh[] = []; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
     for (const m of meshes) {
       const id = m.name || m.parent!.name; m.renderOrder = 0;
@@ -82,7 +82,7 @@ export class Tower {
       else if (id.startsWith('glass')) { m.material = /valve|fuse/.test(id) ? glass(0.02, '#fff6ea') : id === 'glass_room' ? glass(0, '#eefaf4', 0, 0, true) : id === 'glass_lens' || id === 'glass_mlens' ? glass(0.02, '#ffffff', 0.01, 0.28) : tube; m.renderOrder = 5; this.clear.push(m); }
       else if (id === 'v_body') m.material = solid(6, { gloss: 0.16, shine: true }); else if (/^v_(fold|dot)/.test(id)) m.material = solid(7, { shine: true }); else if (/^v_eye/.test(id)) m.material = lamp('#fffaf0', 0.26); else if (/^stand/.test(id)) m.material = metal; else if (/^sock/.test(id)) m.material = solid(6, { gloss: 0.06 });
       else m.material = metal;
-      const p = path.pivots[id]; if (!p) { for (const s of storeys(m)) { this.root.add(s); s.matrixAutoUpdate = false; s.matrix.copy(m.matrixWorld); } continue; }
+      const p = path.pivots[id]; if (!p) { for (const s of storeys(m)) { this.root.add(s); s.matrixAutoUpdate = false; s.matrix.copy(m.matrixWorld); if (this.small && m.material === paint) { /* a big chip doesn't need the help, and it's more for the processor to do */ const o = new THREE.Mesh(s.geometry, first); o.name = 'outline'; o.renderOrder = -1; o.matrixAutoUpdate = false; o.matrix.copy(m.matrixWorld); this.root.add(o); } } continue; }
       const grp = this.part[id] = new THREE.Group(); grp.position.set(...p); const w = m.matrixWorld.clone(); m.removeFromParent(); m.matrixAutoUpdate = false;
       if (/^sock/.test(id)) grp.rotation.y = path.spots.sockets[Number(id.slice(4))][3]; grp.updateMatrix(); m.matrix.copy(w).premultiply(m4.copy(grp.matrix).invert()); grp.add(m); this.root.add(grp);
     }

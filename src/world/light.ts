@@ -27,7 +27,7 @@ export const shared = {
   /** how much key light, sky and lamplight */
   uW: { value: new THREE.Vector3(1, 0.5, 0) }, uNight: { value: 0 },
   /** the lamps on each floor, 0 to 1 */
-  uOnF: { value: [...FULL] }, /** how much of each floor is there: the ones nobody asked about fade into the sky */ uShow: { value: FULL.map(() => 1) }, uFloorY: { value: FLOOR_Y }, uFloorH: { value: FLOOR_H },
+  uOnF: { value: [...FULL] }, /** how much of each floor is there: the ones nobody asked about fade into the sky */ uShow: { value: FULL.map(() => 1) },
   /** which floors are a matte model instead of enamel, brass and glass: 0 or 1 */ uMatt: { value: FULL.map(() => 0) },
   uBalls: { value: Array.from({ length: MAX_BALLS }, () => new THREE.Vector4(0, -99, 0, 0)) },
   /** the flash of something hitting something: where, on which floor, and its colour. See fx.ts */ uHitP: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, -99, 0, -1)) }, uHitC: { value: Array.from({ length: 3 }, () => new THREE.Vector3()) },
@@ -37,9 +37,17 @@ export const shared = {
   tBack: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uClear: { value: 1 },
 };
 
+/**
+ * What every material needs to know about the light, sent to the graphics card once a frame instead of once for each of about
+ * two hundred materials. The order and the types have to match the block at the top of ENV.
+ */
+const LIGHT = new THREE.UniformsGroup(); LIGHT.setName('Env');
+const IN_LIGHT = ['uHitP', 'uHitC', 'uPal', 'uShow', 'uMatt', 'uOnF', 'uRoom', 'uHot', 'uKeyCol', 'uSkyCol', 'uLampCol', 'uW', 'uNight', 'uTime'] as const; for (const k of IN_LIGHT) LIGHT.add(shared[k] as THREE.Uniform);
+
 export const ENV = /* glsl */ `
 precision highp sampler2DArray;
-uniform float uShow[12], uMatt[12]; uniform vec3 uPal[10], uRoom, uHot, uKeyCol, uSkyCol, uLampCol, uW; uniform float uNight, uFloorY[11], uFloorH[11], uOnF[12], uTime; uniform vec4 uHitP[3]; uniform vec3 uHitC[3]; uniform sampler2DArray tProbe;
+layout(std140) uniform Env { vec4 uHitP[3]; vec3 uHitC[3], uPal[10]; float uShow[12], uMatt[12], uOnF[12]; vec3 uRoom, uHot, uKeyCol, uSkyCol, uLampCol, uW; float uNight, uTime; }; uniform sampler2DArray tProbe;
+const float uFloorY[11] = float[11](${FLOOR_Y.map((y) => y.toFixed(4)).join()}), uFloorH[11] = float[11](${FLOOR_H.map((h) => h.toFixed(4)).join()});
 const vec3 KEY = vec3(-21.0, 41.0, 28.0); const vec2 KEYS = vec2(2.5, 13.0);
 const vec3 STEEL = vec3(0.80, 0.82, 0.85), BRASS = vec3(0.93, 0.56, 0.20);
 float spread = 0.0;
@@ -62,7 +70,7 @@ vec3 room(vec3 d) {
   return c * (uW.x * 1.7 + uW.y * 0.7) + uRoom * uLampCol * uW.z * 0.004;
 }
 /** Light from a hit, on the floor it happened on. */
-vec3 hits(vec3 p, vec3 n, int f) { vec3 c = vec3(0.0); for (int i = 0; i < 3; i++) { if (abs(uHitP[i].w - float(f)) > 0.5) continue; vec3 d = uHitP[i].xyz + vec3(0.0, 0.25, 0.25) - p; float q = dot(d, d); c += uHitC[i] * (0.18 + 0.82 * max(dot(n, d) / sqrt(q + 0.01), 0.0)) / (1.0 + q * 1.5); } return c; }
+vec3 hits(vec3 p, vec3 n, int f) { vec3 c = vec3(0.0); if (max(uHitP[0].w, max(uHitP[1].w, uHitP[2].w)) < -0.5) return c; for (int i = 0; i < 3; i++) { if (abs(uHitP[i].w - float(f)) > 0.5) continue; vec3 d = uHitP[i].xyz + vec3(0.0, 0.25, 0.25) - p; float q = dot(d, d); c += uHitC[i] * (0.18 + 0.82 * max(dot(n, d) / sqrt(q + 0.01), 0.0)) / (1.0 + q * 1.5); } return c; }
 /** What a shiny thing at p sees in the direction r. b is how blurred, 0 to 1. */
 vec3 seen(vec3 p, vec3 r, float b, int f) {
   b = max(b, spread); vec3 d = r;
@@ -71,7 +79,7 @@ vec3 seen(vec3 p, vec3 r, float b, int f) {
     d = normalize(q + r * min(t.x, min(t.y, t.z)) - c);
   }
   vec2 uv = vec2(0.5 + atan(d.x, -d.z) / 6.2831853, 0.5 - asin(clamp(d.y, -1.0, 1.0)) / 3.1415927); float lod = 0.4 + b * 6.5; float layer = float(f);
-  vec4 a = textureLod(tProbe, vec3(uv, layer), lod), n = textureLod(tProbe, vec3(uv, layer + 12.0), lod); a.rgb *= a.rgb * 4.0; n.rgb *= n.rgb * 4.0;
+  vec4 a = textureLod(tProbe, vec3(uv, layer), lod), n = uNight > 0.0 ? textureLod(tProbe, vec3(uv, layer + 12.0), lod) : vec4(0.0); a.rgb *= a.rgb * 4.0; n.rgb *= n.rgb * 4.0;
   vec3 col = a.rgb * (1.0 - uNight) * (uW.x * 1.15 + uW.y * 1.1) + n.rgb * uNight * uW.z * 0.4 * uOnF[f] + room(r) * a.a * 0.80;
   // the softbox itself, and a tall strip on the other side for the edges
   vec3 K = normalize(vec3(0.0, 22.0, 0.0) - KEY), kr = normalize(cross(vec3(0.0, 1.0, 0.0), K)), ku = cross(K, kr); float k = dot(r, K);
@@ -131,13 +139,16 @@ void main() { vUv = uv; vO = position; vec3 at = position;
  */
 /** A thin rod far away squeezes the whole room into a pixel or two, so its reflection has to blur by that much, or it sparkles. */
 const SPREAD = 'spread = clamp((log2(max(length(fwidth(normalize(vN))) * 110.0, 1.0)) - 0.4) / 6.5, 0.0, 0.8); ';
-export const paintable = (o: THREE.ShaderMaterialParameters): THREE.ShaderMaterial => new THREE.ShaderMaterial({ ...o, fragmentShader: `${o.fragmentShader!.replace('void main()', 'void shade()')}
-void main() { ${o.fragmentShader!.includes('float spread') ? SPREAD : ''}shade(); vec3 q = max(gl_FragColor.rgb, vec3(0.0)); gl_FragColor.rgb = q / (1.0 + max(q.r, max(q.g, q.b))); }` });
+export const paintable = (o: THREE.ShaderMaterialParameters): THREE.ShaderMaterial => { const m = new THREE.ShaderMaterial({ ...o, fragmentShader: `${o.fragmentShader!.replace('void main()', 'void shade()')}
+void main() { ${o.fragmentShader!.includes('float spread') ? SPREAD : ''}shade(); vec3 q = max(gl_FragColor.rgb, vec3(0.0)); gl_FragColor.rgb = q / (1.0 + max(q.r, max(q.g, q.b))); }` }); if (o.fragmentShader!.includes('uniform Env')) { m.uniformsGroups = [LIGHT]; /* or three.js would go on sending them one by one as well */ for (const k of IN_LIGHT) delete m.uniforms[k]; } return m; };
 export const OPEN = /* glsl */ `vec3 opened(vec3 q) { return q / max(1.0 - max(q.r, max(q.g, q.b)), 0.02); }`;
 /** The same squeeze for a plain colour, like the one the picture is cleared to. */
 export const squeeze = (c: THREE.Color): THREE.Color => c.multiplyScalar(1 / (1 + Math.max(c.r, c.g, c.b)));
 const HEAD = 'varying vec2 vUv; varying vec3 vP, vN, vO;\n#ifdef TONE\nvarying float vTone;\n#endif\n';
 export interface Maps { key: THREE.Texture; sky: THREE.Texture; lamp: THREE.Texture; scale: [number, number, number] }
+
+/** Only how far away the marble is. It goes first, so the costly shader below only runs for the marble that ends up in the picture. */
+export const outline = (): THREE.ShaderMaterial => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }', defines: { TONE: 1 }, colorWrite: false });
 
 /** Enamel: baked light under a clear, glossy coat. */
 export function enamel(m: Maps, balls: number): THREE.ShaderMaterial {
@@ -146,7 +157,7 @@ export function enamel(m: Maps, balls: number): THREE.ShaderMaterial {
     uniforms: { ...shared, tKey: { value: m.key }, tSky: { value: m.sky }, tLamp: { value: m.lamp }, uEnc: { value: new THREE.Vector3(...m.scale) } },
     fragmentShader: /* glsl */ `${ENV}${HEAD}${NOISE} uniform sampler2D tKey, tSky, tLamp; uniform vec3 uEnc; uniform vec4 uBalls[${MAX_BALLS}];
     /** White marble: a slow, folded noise makes the veins, and they thin out before they'd be finer than a pixel. */
-    float vein(vec3 p) { p = p * 0.55 + vec3(0.0, p.x * 0.25, 0.0); float a = n3(p * 1.1), b = n3(p * 2.7 + 7.0), w = abs(n3(p * 0.8 + a * 2.2 + b * 0.7) - 0.5), far = clamp(fwidth(p.x) * 26.0 + fwidth(p.y) * 26.0, 0.0, 1.0); return (smoothstep(0.045, 0.0, w) * 0.62 + smoothstep(0.16, 0.0, w) * 0.30) * (0.35 + 0.65 * b) * (1.0 - far); }
+    float vein(vec3 p) { p = p * 0.55 + vec3(0.0, p.x * 0.25, 0.0); float far = clamp(fwidth(p.x) * 26.0 + fwidth(p.y) * 26.0, 0.0, 1.0); if (far >= 1.0) return 0.0; float a = n3(p * 1.1), b = n3(p * 2.7 + 7.0), w = abs(n3(p * 0.8 + a * 2.2 + b * 0.7) - 0.5); return (smoothstep(0.045, 0.0, w) * 0.62 + smoothstep(0.16, 0.0, w) * 0.30) * (0.35 + 0.65 * b) * (1.0 - far); }
     void main() {
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP); int f = floorAt(vP);
       vec3 k = texture2D(tKey, vUv).rgb, s = texture2D(tSky, vUv).rgb, l = texture2D(tLamp, vUv).rgb; k *= k * uEnc.x; s *= s * uEnc.y; l *= l * uEnc.z;
