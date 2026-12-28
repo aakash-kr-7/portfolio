@@ -60,7 +60,7 @@ export class World {
   /** If this device can't keep up, step the picture down. If that changes nothing, the screen is what's slow (a phone saving its battery, say), so put it back. */
   private watch(ms: number): void {
     if (ms > 200 || document.hidden || this.settled || performance.now() - this.born < 2500) return; this.times.push(ms); if (this.times.length < 60) return; const med = this.times.reduce((a, b) => a + b) / 60; this.times = []; const keep = (l: number): void => { this.setLevel(l); sessionStorage.setItem('level', String(l)); };
-    if (this.tried && med > this.tried * 0.9) { this.settled = true; keep(this.first); return; } if (med > (this.post.lean ? /* its last step is still sharp, so a smooth sixty is worth it */ 18.2 : 20) && this.level < LAST) { if (!this.tried) this.first = this.level; this.tried = med; if (this.meter) this.meter.drops++; keep(this.level + 1); } else this.tried = 0;
+    if (this.tried && med > this.tried * (this.post.lean ? /* smaller steps, so a smaller gain counts */ 0.97 : 0.9)) { this.settled = true; keep(this.first); return; } if (med > (this.post.lean ? /* its last step is still sharp, so a smooth sixty is worth it */ 18.2 : 20) && this.level < LAST) { if (!this.tried) this.first = this.level; this.tried = med; if (this.meter) this.meter.drops++; keep(this.level + 1); } else this.tried = 0;
   }
   /** What a frame really costs the graphics chip, where the browser can tell. With plenty to spare for long enough, the picture steps back up. */
   private meter: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null; q: WebGLQuery | null; busy: boolean; seen: number[]; n: number; drops: number } | null = null;
