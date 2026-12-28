@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Kit } from './floors';
 import { FRONT, UP } from './fx';
 import { back, clamp, lerp, seg } from './journey';
-import { lamp, solid, Y } from './light';
+import { lamp, shared, solid, Y } from './light';
 import { Spring1 } from './liquid';
 import { BAD, Card, GOOD, HOT, INK, Keys, line, MILK, MONO, SANS, Wire } from './net';
 import { now, type Block, type Post } from './now';
@@ -103,7 +103,7 @@ export class Feed {
       q.m.to(-0.42 + q.row * 0.05, Y.live + 3.0 - q.row * 0.625, 1.62 - q.row * 0.06, a, dt, o); const l = q.lift.to(0, dt); o.position.z += l * 0.55; o.position.x += l * 0.3; o.rotation.set(-0.03, -0.05 + l * 0.12, l * -0.05);
     }
     // your friend's post on one side, your own day on the other
-    this.post.root.visible = this.mine.root.visible = b > 0.02; const t = performance.now() / 1000, size = Math.max(0.001, b * 1.2); this.post.root.position.set(-1.78, Y.live + 1.84 + Math.sin(t * 0.9) * 0.02 - (1 - b) * 1.4, 1.3); this.post.root.rotation.y = 0.16; this.post.root.scale.setScalar(size); this.mine.root.position.set(1.18, Y.live + 1.72 + Math.sin(t * 0.8 + 2) * 0.02 - (1 - b) * 1.4, 1.2); this.mine.root.rotation.y = -0.1; this.mine.root.scale.setScalar(size);
+    this.post.root.visible = this.mine.root.visible = b > 0.02; const t = shared.uTime.value, size = Math.max(0.001, b * 1.2); this.post.root.position.set(-1.78, Y.live + 1.84 + Math.sin(t * 0.9) * 0.02 - (1 - b) * 1.4, 1.3); this.post.root.rotation.y = 0.16; this.post.root.scale.setScalar(size); this.mine.root.position.set(1.18, Y.live + 1.72 + Math.sin(t * 0.8 + 2) * 0.02 - (1 - b) * 1.4, 1.2); this.mine.root.rotation.y = -0.1; this.mine.root.scale.setScalar(size);
     if (now.added !== this.had) { this.had = now.added; this.since = 0; if (now.added) { this.slotM.jump(-1.7, Y.live + 1.7, 1.6); this.slotM.z.v = 7; this.slotM.y.v = 5; } } this.since += dt; const in_ = now.added && b > 0.3 ? 1 : 0, was = this.since - dt;
     this.slotM.to(in_ ? 1.18 : -1.7, Y.live + 1.72 + (0.96 - 1.92 * 0.483) * 1.2, in_ ? 1.38 : 1.5, in_ * 1.2, dt, this.slot.root); this.slot.root.rotation.y = -0.1; if (in_ && was < 0.55 && this.since >= 0.55) { v.copy(this.slot.root.position).z += 0.1; this.k.fx.wave(v, 1.2, 'hot', 2); this.k.fx.flash(v, 'hot', 0.8, 0.4); }
     const told = in_ && this.since > 0.9 ? 1 : 0; this.noteM.to(-1.78, Y.live + (told ? 0.72 : 0.3), 1.75, told * 1.2, dt, this.note.root); this.note.root.rotation.y = 0.16; if (told && was < 0.9 && this.since >= 0.9) this.k.fx.ring(v.set(-1.72, Y.live + 0.72, 1.7), 1.2, 'good', FRONT, 0.5, 0.8); return Math.max(a, b);
@@ -178,7 +178,7 @@ export class Query {
   /** on: somebody's looking at this floor. there: in Security the report needs its place. */
   step(dt: number, on: boolean, there: boolean): void {
     this.card.root.visible = there; this.t += on ? dt : 0; if (this.t > 3.2) { this.t = 0; this.mine = !this.mine; this.turn.x = Math.PI * 2; this.draw(); if (this.mine) { v.set(-0.7, Y.db + 2.5, 0.75); this.k.fx.wave(v, 1.7, 'good', 2); } else { v.set(1.62, Y.db + 4.12, 0.75); this.k.fx.hit(v, 'bad', 1, FRONT); } }
-    const a = this.turn.to(0, dt); this.card.root.rotation.x = Math.abs(a) < 0.002 ? 0 : a; this.card.root.position.y = Y.db + 2.72 + Math.sin(performance.now() / 1200) * 0.015;
+    const a = this.turn.to(0, dt); this.card.root.rotation.x = Math.abs(a) < 0.002 ? 0 : a; this.card.root.position.y = Y.db + 2.72 + Math.sin(shared.uTime.value / 1.2) * 0.015;
   }
 }
 

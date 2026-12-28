@@ -18,8 +18,8 @@ export const FULL = [0.9, 0.95, 0.6, 1.1, 1.1, 0.9, 0.75, 0.95, 0.75, 0.82, 1, 0
 /** MENO's tower: where it stands, how far apart its floors are, and its size. */
 export const MENO = { x: 13, base: 0.5, pitch: 3.5, h: 3.09, floors: 3 };
 
-/** What the camera can be asked to draw by itself: the empty room, and the glass that has to go on after everything else. */
-export const WALL = 1, GLASS = 2;
+/** What the camera can be asked to draw by itself: the empty room, the glass that has to go on after everything else, and a finished picture of the empty room to put behind the building. */
+export const WALL = 1, GLASS = 2, DROP = 3;
 
 export const shared = {
   uPal: { value: DAY_PAINT.map((c) => new THREE.Color(c)) }, uRoom: { value: new THREE.Color('#9fb9b4') }, uHot: { value: new THREE.Color('#ff5416') },
@@ -28,6 +28,7 @@ export const shared = {
   uW: { value: new THREE.Vector3(1, 0.5, 0) }, uNight: { value: 0 },
   /** the lamps on each floor, 0 to 1 */
   uOnF: { value: [...FULL] }, /** how much of each floor is there: the ones nobody asked about fade into the sky */ uShow: { value: FULL.map(() => 1) }, uFloorY: { value: FLOOR_Y }, uFloorH: { value: FLOOR_H },
+  /** which floors are a matte model instead of enamel, brass and glass: 0 or 1 */ uMatt: { value: FULL.map(() => 0) },
   uBalls: { value: Array.from({ length: MAX_BALLS }, () => new THREE.Vector4(0, -99, 0, 0)) },
   /** the flash of something hitting something: where, on which floor, and its colour. See fx.ts */ uHitP: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, -99, 0, -1)) }, uHitC: { value: Array.from({ length: 3 }, () => new THREE.Vector3()) },
   tProbe: { value: null as THREE.DataArrayTexture | null }, uTime: { value: 0 },
@@ -38,7 +39,7 @@ export const shared = {
 
 export const ENV = /* glsl */ `
 precision highp sampler2DArray;
-uniform float uShow[12]; uniform vec3 uPal[10], uRoom, uHot, uKeyCol, uSkyCol, uLampCol, uW; uniform float uNight, uFloorY[11], uFloorH[11], uOnF[12], uTime; uniform vec4 uHitP[3]; uniform vec3 uHitC[3]; uniform sampler2DArray tProbe;
+uniform float uShow[12], uMatt[12]; uniform vec3 uPal[10], uRoom, uHot, uKeyCol, uSkyCol, uLampCol, uW; uniform float uNight, uFloorY[11], uFloorH[11], uOnF[12], uTime; uniform vec4 uHitP[3]; uniform vec3 uHitC[3]; uniform sampler2DArray tProbe;
 const vec3 KEY = vec3(-21.0, 41.0, 28.0); const vec2 KEYS = vec2(2.5, 13.0);
 const vec3 STEEL = vec3(0.80, 0.82, 0.85), BRASS = vec3(0.93, 0.56, 0.20);
 float spread = 0.0;
@@ -80,10 +81,23 @@ vec3 seen(vec3 p, vec3 r, float b, int f) {
 }
 /** A room gets darker towards its back wall and up under its ceiling. That's what gives a floor its depth, and lets what's lit in it glow. */
 float inside(vec3 p, int f) { if (roof(p, f) || f == 0) return 1.0; float back = smoothstep(2.2, -1.45, p.z), up = smoothstep(0.45, 1.0, (p.y - ground(p, f)) / tall(f)); return (1.0 - 0.24 * back) * (1.0 - 0.18 * up * (0.3 + 0.7 * back)); }
+/**
+ * The matte look: an architect's model in card and paint. Nothing in it mirrors anything, so there's no picture of the room to
+ * look up, only soft light from the front left, light coming down from above, and a little of the floor's own colour from below.
+ */
+vec3 soft(vec3 p, vec3 n, int f) {
+  vec3 l = normalize(KEY - p); float k = sat(dot(n, l) * 0.75 + 0.25), up = n.y * 0.5 + 0.5, deep = inside(p, f); vec3 air = mix(uRoom, vec3(1.0, 0.97, 0.93), 0.62);
+  return (uKeyCol * k * k * under(p, l, f, 2.6) * uW.x * 1.7 + air * (uW.x * 0.85 + uW.y * 1.05) * mix(0.42, 1.0, up) * (0.72 + 0.28 * n.z)) * deep + uLampCol * uW.z * uOnF[f] * (0.17 + 0.05 * n.z) * (roof(p, f) ? 0.1 : 1.0) + hits(p, n, f);
+}
+/** Paint in shade goes deeper into its own colour, the way gouache does. Grey shade is what makes a model look like a computer made it. */
+vec3 gouache(vec3 a, vec3 e) { float l = dot(e, vec3(0.3, 0.59, 0.11)), m = max(a.r, max(a.g, a.b)) + 1e-3; vec3 own = a * mix(vec3(1.0), a / m, 0.85); return mix(own * 1.08, a, smoothstep(0.12, 0.85, l)) * e; }
+/** Steel and brass, as somebody with a brush would paint them. */
+vec3 metal(int id) { return id == 11 ? vec3(0.66, 0.68, 0.69) : vec3(0.80, 0.47, 0.13); }
 /** Light for things that move, which can't be baked. */
 vec3 lit(vec3 p, vec3 n, int f) {
-  vec3 l = normalize(KEY - p); float k = max(dot(n, l), 0.0) * under(p, l, f, 0.5);
-  return (uKeyCol * k * uW.x * 2.6 + seen(p, normalize(n + vec3(0.0, 0.05, 0.12)), 0.92, f) * 1.05) * (0.45 + 0.55 * inside(p, f)) + uLampCol * uW.z * uOnF[f] * (0.25 + 0.5 * max(n.y, 0.0) + 0.3 * max(n.z, 0.0)) * (roof(p, f) ? 0.05 : 0.13) + hits(p, n, f);
+  vec3 c; if (uMatt[f] > 0.5) c = soft(p, n, f); else { vec3 l = normalize(KEY - p); float k = max(dot(n, l), 0.0) * under(p, l, f, 0.5);
+  c = (uKeyCol * k * uW.x * 2.6 + seen(p, normalize(n + vec3(0.0, 0.05, 0.12)), 0.92, f) * 1.05) * (0.45 + 0.55 * inside(p, f)) + uLampCol * uW.z * uOnF[f] * (0.25 + 0.5 * max(n.y, 0.0) + 0.3 * max(n.z, 0.0)) * (roof(p, f) ? 0.05 : 0.13) + hits(p, n, f); }
+  return c;
 }
 /** What stands on the floor beside the buildings belongs to no storey. */
 vec3 faded(vec3 c, int f, vec3 p) { float k = p.y < 0.2 || (p.y < 4.0 && (p.x < -4.9 || (p.x > 4.9 && p.x < 8.2) || p.x > 16.7)) ? 1.0 : uShow[f]; return mix(uRoom * (uW.x * 1.7 + uW.y * 0.7) * 1.06 + c * 0.10, c, k); }
@@ -145,7 +159,9 @@ export function enamel(m: Maps, balls: number): THREE.ShaderMaterial {
       k *= sh; k += gather * 0.35; s *= 1.0 - min(occ, 0.8); s += gather * 0.25; l *= 1.0 - min(occ, 0.8);
       #endif
       float deep = inside(vP, f); vec3 e = (uKeyCol * k * uW.x + uSkyCol * s * uW.y) * deep + uLampCol * l * uW.z * uOnF[f] + hits(vP, n, f);
-      int id = int(vTone * 32.0); vec3 a = paint(id), r = reflect(-v, n); float nv = dot(n, v), gloss = 0.13, stone = id == 0 ? 1.0 : 0.0;
+      int id = int(vTone * 32.0);
+      if (uMatt[f] > 0.5) { vec3 a = paint(id); if (id == 0) a *= vec3(0.985, 0.965, 0.94); /* with no shine to show the shape, the baked shade has to: corners go a little deeper, open faces a little lighter */ e *= mix(0.70, 1.07, smoothstep(0.03, 0.62, dot(s, vec3(0.333)))); gl_FragColor = vec4(min(faded(gouache(a, e), f, vP), vec3(9.0)), 1.0); return; }
+      vec3 a = paint(id), r = reflect(-v, n); float nv = dot(n, v), gloss = 0.13, stone = id == 0 ? 1.0 : 0.0;
       if (id == 0) { a *= mix(vec3(1.0), vec3(0.70, 0.71, 0.74), vein(vP)); gloss = 0.055; }
       float open = smoothstep(0.02, 0.5, max(s.r, max(s.g, s.b)));
       vec3 c = a * e + seen(vP, r, gloss, f) * coat(nv, 0.045 + 0.012 * stone) * mix(0.35, 1.0, open) * deep; c = faded(c, f, vP);
@@ -159,9 +175,9 @@ export function ink(): THREE.ShaderMaterial {
 }
 
 /** Steel, brass and painted parts that move, in one material: which one is written on each face. */
-export function solid(fixed = -1, opts: { gloss?: number } = {}): THREE.ShaderMaterial {
+export function solid(fixed = -1, opts: { gloss?: number; /** keeps its shine on a matte floor */ shine?: boolean } = {}): THREE.ShaderMaterial {
   return paintable({
-    defines: { ...(fixed < 0 ? { TONE: 1 } : {}), ID: fixed }, vertexShader: VERT, uniforms: { ...shared, uGloss: { value: opts.gloss ?? 0.1 } },
+    defines: { ...(fixed < 0 ? { TONE: 1 } : {}), ...(opts.shine ? { SHINE: 1 } : {}), ID: fixed }, vertexShader: VERT, uniforms: { ...shared, uGloss: { value: opts.gloss ?? 0.1 } },
     fragmentShader: /* glsl */ `${ENV}${HEAD} uniform float uGloss, uSign;
     void main() {
       if (vP.z < -1.44 && vP.x < 8.0 && vP.y > 41.15 + 5.0 * uSign) discard;
@@ -171,6 +187,11 @@ export function solid(fixed = -1, opts: { gloss?: number } = {}): THREE.ShaderMa
       int id = ID;
       #endif
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = dot(n, v); vec3 r = reflect(-v, n);
+      #ifdef SHINE   // V is glazed: with everything round it matte, the light on it is the only highlight in the room
+      if (uMatt[f] > 0.5) { vec3 g = seen(vP, r, 0.10, f); float rim = pow(1.0 - sat(nv), 3.0); gl_FragColor = vec4(min(faded(paint(id) * soft(vP, n, f) * (id == 6 ? 0.7 : 1.0) + g * (0.026 + 0.42 * rim), f, vP), vec3(9.0)), 1.0); return; }
+      #else
+      if (uMatt[f] > 0.5) { gl_FragColor = vec4(min(faded(gouache(id == 11 || id == 12 ? metal(id) : paint(id), soft(vP, n, f)), f, vP), vec3(9.0)), 1.0); return; }
+      #endif
       vec3 c; if (id == 11 || id == 12) { vec3 t = id == 11 ? STEEL : BRASS; c = seen(vP, r, id == 11 ? 0.03 : 0.1, f) * mix(t, vec3(1.0), fres(nv, 0.0)) * 1.05 + t * lit(vP, n, f) * 0.1; /* from across the room a thin line of metal is one flat colour. Its real reflection would only flicker */ c = mix(c, t * (uKeyCol * uW.x * 1.15 + uSkyCol * uW.y * 0.75 + uLampCol * uNight * 0.22), smoothstep(0.42, 0.8, spread) * 0.8); }
       else c = paint(id) * lit(vP, n, f) + seen(vP, r, uGloss, f) * coat(nv, id == 6 ? 0.022 : 0.045);
       gl_FragColor = vec4(min(faded(c, f, vP), vec3(9.0)), 1.0);
@@ -203,7 +224,9 @@ export function glass(bend = 0.05, tint = '#ffffff', body = 0.0, mag = 0, pane =
     vertexShader: VERT, transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: { ...shared, uBend: { value: bend }, uTint: { value: new THREE.Color(tint) }, uBody: { value: body }, uMag: { value: mag }, uMid: { value: new THREE.Vector2(0.5, 0.5) }, uFrost: { value: frost }, uCap: { value: new THREE.Vector2(1, 1) } }, defines: { ...(pane ? { PANE: 1 } : {}), ...(cap ? { CAP: 1 } : {}) },
     fragmentShader: /* glsl */ `${ENV}${HEAD} uniform sampler2D tBack; uniform vec2 uRes, uMid; uniform float uBend, uClear, uBody, uMag, uFrost; uniform vec3 uTint; ${OPEN}
     void main() {
-      vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = sat(dot(n, v)), F = fres(nv, 0.05), rim = pow(1.0 - nv, 3.0); vec3 r = reflect(-v, n), s = seen(vP, r, 0.02, f);
+      vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = sat(dot(n, v)), F = fres(nv, 0.05), rim = pow(1.0 - nv, 3.0); vec3 r = reflect(-v, n);
+      if (uMatt[f] > 0.5) { vec3 e = soft(vP, n, f); float a = min(0.17 + 0.42 * pow(1.0 - nv, 1.4) + uBody * 1.3, 0.92); gl_FragColor = vec4(uTint * (e * 0.8 + 0.22 * (uW.x + uW.y)) * a, a); return; }   // tracing paper: you see through it, and it keeps its shape
+      vec3 s = seen(vP, r, 0.02, f);
       #ifndef PANE
       if (uClear > 0.5) {
         vec2 uv = gl_FragCoord.xy / uRes, o = (viewMatrix * vec4(n, 0.0)).xy * uBend * (0.25 + 0.75 * (1.0 - nv)); o.x *= uRes.y / uRes.x; o += (uv - uMid) * uMag;
@@ -237,7 +260,7 @@ export function printed(map: THREE.Texture): THREE.ShaderMaterial {
     fragmentShader: /* glsl */ `${ENV}${HEAD} uniform sampler2D tMap; uniform float uGone, uBad, uGlow; float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); vec2 u = vUv; float bl = floor(u.y * 14.0) + floor(uTime * 9.0) * 7.0; u.x += uBad * (h(vec2(bl, 3.0)) - 0.5) * 0.3 * step(0.55, h(vec2(bl, 9.0))); vec4 t = texture2D(tMap, u); if (t.a < 0.5 || h(floor(vUv * 26.0)) < uGone) discard;
       t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(0.3, 0.6, 0.1))) * vec3(1.5, 0.12, 0.08), uBad * 0.85);
-      gl_FragColor = vec4(t.rgb * mix(lit(vP, n, f), vec3(1.0), uGlow) + seen(vP, reflect(-v, n), 0.2, f) * fres(dot(n, v), 0.03) * 0.5, 1.0); }` });
+      gl_FragColor = vec4(t.rgb * mix(lit(vP, n, f), vec3(1.0), uGlow) + (uMatt[f] > 0.5 ? vec3(0.0) : seen(vP, reflect(-v, n), 0.2, f) * fres(dot(n, v), 0.03) * 0.5), 1.0); }` });
 }
 
 /**

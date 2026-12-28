@@ -26,5 +26,5 @@
 | Type | Hubot Sans, with digits from Mona Sans and code in Geist Mono, all under the SIL Open Font License. Asweare's name is its own wordmark |
 | Everything else | Vite and TypeScript. No framework, no animation library |
 
-It times a few hidden frames while loading and picks a quality the machine can draw in time, then keeps watching. With reduced motion or no WebGL, the same words sit over still pictures of the machine, one for each part of the page.
+It times a few hidden frames while loading and picks a quality the machine can draw in time, then keeps watching. With reduced motion it’s the same building, but the camera stands still, cuts from floor to floor, and there’s a pause button. With no WebGL, the same words sit over still pictures of the machine, one for each part of the page.
 
