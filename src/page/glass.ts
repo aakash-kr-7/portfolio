@@ -24,10 +24,13 @@ class Button {
     for (const t of ['pointerup', 'pointercancel', 'blur'] as const) addEventListener(t, () => { this.down = false; this.pull = { x: 0, y: 0 }; });
   }
   private see(e: PointerEvent): void { this.at = { x: e.clientX, y: e.clientY }; }
-  step(dt: number, dark: boolean): Pane | null {
+  private g = 0; private s = 0; /** Moves it. Where it is gets read afterwards, once every button has moved, so the browser lays the page out once and not once for each. */
+  move(dt: number): void {
     const s = this.swell.to(this.down ? 1 : 0, dt), x = this.px.to(this.pull.x, dt), y = this.py.to(this.pull.y, dt), g = this.light.to(this.down ? 1 : this.over ? 0.6 : 0, dt), slack = Math.min(1, Math.hypot(x, y) / 13) * 0.05, wide = Math.abs(x) > Math.abs(y) ? 1 : -1;
-    const now = Math.abs(s) + Math.abs(x) + Math.abs(y) < 0.004 ? '' : `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(1 + s * 0.045 + slack * wide).toFixed(4)}, ${(1 + s * 0.045 - slack * wide).toFixed(4)})`; if (now !== this.moved) { this.moved = now; this.el.style.transform = now; }
-    const r = this.el.getBoundingClientRect(); if (r.width < 2 || r.bottom < -30 || r.top > innerHeight + 30) return null; const alpha = faded(this.el); if (alpha < 0.02) return null;
+    const now = Math.abs(s) + Math.abs(x) + Math.abs(y) < 0.004 ? '' : `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(1 + s * 0.045 + slack * wide).toFixed(4)}, ${(1 + s * 0.045 - slack * wide).toFixed(4)})`; if (now !== this.moved) { this.moved = now; this.el.style.transform = now; } this.g = g; this.s = s;
+  }
+  pane(dark: boolean): Pane | null {
+    const { g, s } = this;    const r = this.el.getBoundingClientRect(); if (r.width < 2 || r.bottom < -30 || r.top > innerHeight + 30) return null; const alpha = faded(this.el); if (alpha < 0.02) return null;
     const main = this.el.classList.contains('pill'), hot = this.el.classList.contains('hot'), off = (this.el as HTMLButtonElement).disabled ? 0.45 : 1, lit = this.el.getAttribute('aria-pressed') === 'true';
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2, h: r.height / 2, r: Math.min(r.height / 2, 26), tint: hot ? HOT : main || lit ? (dark ? MILK : INK) : dark ? INK : MILK, mix: hot ? 0.7 : main || lit ? 0.68 - 0.14 * clamp(s) : dark ? 0.16 : 0.1, lift: clamp(0.4 + 0.3 * g + 0.5 * s), frost: main || lit ? 0.35 : 0.5 - 0.35 * clamp(s), alpha: alpha * off, gx: this.at.x, gy: this.at.y, glow: g * (main ? 0.7 : 1), layer: this.on ? 1 : 0 };
   }
@@ -59,8 +62,10 @@ export class Track {
   }
   /** Brings the thumb to a place: flying, unless it has never been anywhere. -1 takes it away. */
   go(i: number): void { if (i === this.place || this.held) return; const was = this.place; this.place = i; if (i < 0) return; if (was < 0) this.motion.jump(this.mids[i] / UNIT); else this.motion.fly(this.mids[i] / UNIT); const it = this.items[i]; if (this.el.scrollWidth > this.el.clientWidth + 4) this.el.scrollTo({ left: it.offsetLeft + it.offsetWidth / 2 - this.el.clientWidth / 2, behavior: 'smooth' }); }
+  /** Where it is and how faded, asked before anything on the page is moved. */ private at_: DOMRect | null = null; private seen_ = 0;
+  look(): void { const b = this.at_ = this.el.getBoundingClientRect(); this.seen_ = b.width < 2 || b.bottom < -40 || b.top > innerHeight + 40 ? 0 : faded(this.el); }
   step(dt: number, dark: boolean, real: boolean): Pane[] {
-    const m = this.motion; m.tick(dt); const b = this.el.getBoundingClientRect(); if (b.width < 2 || b.bottom < -40 || b.top > innerHeight + 40) return []; const alpha = faded(this.el); if (alpha < 0.02) return [];
+    const m = this.motion, b = this.at_, alpha = this.seen_; m.tick(dt); if (!b || alpha < 0.02) return [];
     const g = this.light.to(this.over ? 1 : 0, dt), out: Pane[] = [], /* in a stacked menu the thumb stays a solid mark while the page moves it: a clear drop would cut the words it passes in half */ flat = this.down && !this.held, l = flat ? 0 : clamp(m.lift, 0, 1.15); if (real && !this.down) out.push({ x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width / 2, h: b.height / 2, r: b.height / 2, tint: dark ? INK : MILK, mix: dark ? 0.2 : 0.12, lift: 0.42, frost: 0.5, alpha, gx: this.at.x, gy: this.at.y, glow: g * 0.7, layer: 0 });
     if (this.place < 0) { this.drop.style.opacity = this.ghost.style.opacity = '0'; return out; }
     // where it is between places decides how big it rests
@@ -79,14 +84,18 @@ export class Glass {
   private plates: HTMLElement[] = []; private buttons: Button[] = []; private tracks: Track[] = []; /** the 3D picture is up and can be bent */ real = false;
   /** is this piece over the picture, or over a plain page? */ over: (e: HTMLElement) => boolean = () => true; dark = false; private was = new WeakMap<HTMLElement, boolean>();
   /** glass that isn't a button or a switch: the island */ extra: (dt: number) => Pane[] = () => [];
-  add(...els: HTMLElement[]): void { for (const e of els) { if (e.dataset.glassed) continue; e.dataset.glassed = ''; e.classList.add('glass'); this.buttons.push(new Button(e)); } }
+  add(...els: HTMLElement[]): void { for (const e of els) { if (e.dataset.glassed) continue; e.dataset.glassed = ''; e.classList.add('glass'); this.buttons.push(new Button(e)); this.near.add(e); this.eye.observe(e); } }
   /** Something wide that other glass lies on, like a text field. */
   plate(...els: HTMLElement[]): void { for (const e of els) { e.classList.add('plate'); this.plates.push(e); } }
   track(el: HTMLElement, items: HTMLElement[]): Track { const t = new Track(el, items); this.tracks.push(t); return t; }
+  /** First half of a frame: only reads the page. Do it before writing anything, or the browser has to lay the page out once more. */
+  private looked = false; private plateAt: Array<[DOMRect, number]> = [];
+  look(): void { this.looked = true; for (const t of this.tracks) t.look(); this.plateAt = this.plates.map((e) => { const r = e.getBoundingClientRect(); return [r, r.bottom < -30 || r.top > innerHeight + 30 || r.width < 2 ? 0 : faded(e)]; }); }
+  /** which buttons are anywhere near the screen */ private near = new Set<Element>(); private eye = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) this.near.add(e.target); else this.near.delete(e.target); }, { rootMargin: '90px' });
   /** Moves everything on by dt and says where the glass is. */
   step(dt: number): Pane[] {
-    const out: Pane[] = []; const show = (e: HTMLElement): boolean => { const r = this.real && this.over(e); if (this.was.get(e) !== r) { this.was.set(e, r); e.classList.toggle('real', r); } return r; };
-    for (const e of this.plates) { const on = show(e), r = e.getBoundingClientRect(); if (!on || r.bottom < -30 || r.top > innerHeight + 30 || r.width < 2) continue; const alpha = faded(e); if (alpha < 0.02) continue; const f = e.matches(':focus-within'); out.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2, h: r.height / 2, r: Math.min(r.height / 2, 28), tint: this.dark ? INK : MILK, mix: f ? 0.6 : e.classList.contains('lift') ? 0.3 : 0.14, lift: 0.42, frost: e.classList.contains('lift') ? 0.85 : 0.55, alpha, gx: 0, gy: 0, glow: 0, layer: 0 }); }
-    for (const t of this.tracks) out.push(...t.step(dt, this.dark, show(t.el))); for (const b of this.buttons) { const r = show(b.el), p = b.step(dt, this.dark); if (p && r) out.push(p); } const more = this.extra(dt); if (this.real) out.push(...more); return out;
+    if (!this.looked) this.look(); this.looked = false; const out: Pane[] = []; const show = (e: HTMLElement): boolean => { const r = this.real && this.over(e); if (this.was.get(e) !== r) { this.was.set(e, r); e.classList.toggle('real', r); } return r; };
+    for (const [i, e] of this.plates.entries()) { const on = show(e), [r, alpha] = this.plateAt[i]; if (!on || alpha < 0.02) continue; const f = e.matches(':focus-within'); out.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2, h: r.height / 2, r: Math.min(r.height / 2, 28), tint: this.dark ? INK : MILK, mix: f ? 0.6 : e.classList.contains('lift') ? 0.3 : 0.14, lift: 0.42, frost: e.classList.contains('lift') ? 0.85 : 0.55, alpha, gx: 0, gy: 0, glow: 0, layer: 0 }); }
+    for (const t of this.tracks) out.push(...t.step(dt, this.dark, show(t.el))); const close = this.buttons.filter((b) => this.near.has(b.el)); for (const b of close) b.move(dt); const on = close.map((b) => show(b.el)); for (const [i, b] of close.entries()) { const p = b.pane(this.dark); if (p && on[i]) out.push(p); } const more = this.extra(dt); if (this.real) out.push(...more); return out;
   }
 }
