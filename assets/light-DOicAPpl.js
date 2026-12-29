@@ -1,6 +1,7 @@
-import{Is as e,Ls as t,Rs as n,et as r,wo as i}from"./three.core-q-gdcvdM.js";var a=[`cream`,`butter`,`sky`,`green`,`pink`,`wine`,`black`,`orange`,`slate`,`mint`],o=[`#f4f0e8`,`#f3c04a`,`#a6cfe6`,`#1d5a49`,`#f4b3b6`,`#641c30`,`#17181d`,`#ff5416`,`#2f434e`,`#b2dcc6`],s=8,c=[`cloud`,`ship`,`db`,`queue`,`seal`,`api`,`door`,`live`,`evals`,`v`,`phone`,`meno`],l={cloud:.5,ship:4,db:7.7,queue:13.1,seal:17.3,api:21.3,door:25,live:28.7,evals:32.7,v:36.4,phone:40.1},u=Object.values(l),d=[3.04,3.24,4.94,3.74,3.54,3.24,3.24,3.54,3.24,3.24,9],f=[.9,.95,.6,1.1,1.1,.9,.75,.95,.75,.82,1,.62],p={x:13,base:.5,pitch:3.5,h:3.09,floors:3},m=1,h=2,g=3,_={uPal:{value:o.map(e=>new r(e))},uRoom:{value:new r(`#9fb9b4`)},uHot:{value:new r(`#ff5416`)},uKeyCol:{value:new r(1,.955,.88)},uSkyCol:{value:new r(.86,.93,1)},uLampCol:{value:new r(1,.74,.46)},uW:{value:new t(1,.5,0)},uNight:{value:0},uOnF:{value:[...f]},uShow:{value:f.map(()=>1)},uFloorY:{value:u},uFloorH:{value:d},uMatt:{value:f.map(()=>0)},uBalls:{value:Array.from({length:8},()=>new n(0,-99,0,0))},uHitP:{value:Array.from({length:3},()=>new n(0,-99,0,-1))},uHitC:{value:Array.from({length:3},()=>new t)},tProbe:{value:null},uTime:{value:0},uSign:{value:1},tBack:{value:null},uRes:{value:new e(1,1)},uClear:{value:1}},v=`
+import{Is as e,Ls as t,Rs as n,Ts as r,et as i,wo as a}from"./three.core-q-gdcvdM.js";var o=[`cream`,`butter`,`sky`,`green`,`pink`,`wine`,`black`,`orange`,`slate`,`mint`],s=[`#f4f0e8`,`#f3c04a`,`#a6cfe6`,`#1d5a49`,`#f4b3b6`,`#641c30`,`#17181d`,`#ff5416`,`#2f434e`,`#b2dcc6`],c=8,l=[`cloud`,`ship`,`db`,`queue`,`seal`,`api`,`door`,`live`,`evals`,`v`,`phone`,`meno`],u={cloud:.5,ship:4,db:7.7,queue:13.1,seal:17.3,api:21.3,door:25,live:28.7,evals:32.7,v:36.4,phone:40.1},d=Object.values(u),f=[3.04,3.24,4.94,3.74,3.54,3.24,3.24,3.54,3.24,3.24,9],p=[.9,.95,.6,1.1,1.1,.9,.75,.95,.75,.82,1,.62],m={x:13,base:.5,pitch:3.5,h:3.09,floors:3},h=1,g=2,_=3,v={uPal:{value:s.map(e=>new i(e))},uRoom:{value:new i(`#9fb9b4`)},uHot:{value:new i(`#ff5416`)},uKeyCol:{value:new i(1,.955,.88)},uSkyCol:{value:new i(.86,.93,1)},uLampCol:{value:new i(1,.74,.46)},uW:{value:new t(1,.5,0)},uNight:{value:0},uOnF:{value:[...p]},uShow:{value:p.map(()=>1)},uMatt:{value:p.map(()=>0)},uBalls:{value:Array.from({length:8},()=>new n(0,-99,0,0))},uHitP:{value:Array.from({length:3},()=>new n(0,-99,0,-1))},uHitC:{value:Array.from({length:3},()=>new t)},tProbe:{value:null},uTime:{value:0},uSign:{value:1},tBack:{value:null},uRes:{value:new e(1,1)},uClear:{value:1}},y=new r;y.setName(`Env`);var b=[`uHitP`,`uHitC`,`uPal`,`uShow`,`uMatt`,`uOnF`,`uRoom`,`uHot`,`uKeyCol`,`uSkyCol`,`uLampCol`,`uW`,`uNight`,`uTime`];for(let e of b)y.add(v[e]);var x=`
 precision highp sampler2DArray;
-uniform float uShow[12], uMatt[12]; uniform vec3 uPal[10], uRoom, uHot, uKeyCol, uSkyCol, uLampCol, uW; uniform float uNight, uFloorY[11], uFloorH[11], uOnF[12], uTime; uniform vec4 uHitP[3]; uniform vec3 uHitC[3]; uniform sampler2DArray tProbe;
+layout(std140) uniform Env { vec4 uHitP[3]; vec3 uHitC[3], uPal[10]; float uShow[12], uMatt[12], uOnF[12]; vec3 uRoom, uHot, uKeyCol, uSkyCol, uLampCol, uW; float uNight, uTime; }; uniform sampler2DArray tProbe;
+const float uFloorY[11] = float[11](${d.map(e=>e.toFixed(4)).join()}), uFloorH[11] = float[11](${f.map(e=>e.toFixed(4)).join()});
 const vec3 KEY = vec3(-21.0, 41.0, 28.0); const vec2 KEYS = vec2(2.5, 13.0);
 const vec3 STEEL = vec3(0.80, 0.82, 0.85), BRASS = vec3(0.93, 0.56, 0.20);
 float spread = 0.0;
@@ -23,7 +24,7 @@ vec3 room(vec3 d) {
   return c * (uW.x * 1.7 + uW.y * 0.7) + uRoom * uLampCol * uW.z * 0.004;
 }
 /** Light from a hit, on the floor it happened on. */
-vec3 hits(vec3 p, vec3 n, int f) { vec3 c = vec3(0.0); for (int i = 0; i < 3; i++) { if (abs(uHitP[i].w - float(f)) > 0.5) continue; vec3 d = uHitP[i].xyz + vec3(0.0, 0.25, 0.25) - p; float q = dot(d, d); c += uHitC[i] * (0.18 + 0.82 * max(dot(n, d) / sqrt(q + 0.01), 0.0)) / (1.0 + q * 1.5); } return c; }
+vec3 hits(vec3 p, vec3 n, int f) { vec3 c = vec3(0.0); if (max(uHitP[0].w, max(uHitP[1].w, uHitP[2].w)) < -0.5) return c; for (int i = 0; i < 3; i++) { if (abs(uHitP[i].w - float(f)) > 0.5) continue; vec3 d = uHitP[i].xyz + vec3(0.0, 0.25, 0.25) - p; float q = dot(d, d); c += uHitC[i] * (0.18 + 0.82 * max(dot(n, d) / sqrt(q + 0.01), 0.0)) / (1.0 + q * 1.5); } return c; }
 /** What a shiny thing at p sees in the direction r. b is how blurred, 0 to 1. */
 vec3 seen(vec3 p, vec3 r, float b, int f) {
   b = max(b, spread); vec3 d = r;
@@ -32,7 +33,7 @@ vec3 seen(vec3 p, vec3 r, float b, int f) {
     d = normalize(q + r * min(t.x, min(t.y, t.z)) - c);
   }
   vec2 uv = vec2(0.5 + atan(d.x, -d.z) / 6.2831853, 0.5 - asin(clamp(d.y, -1.0, 1.0)) / 3.1415927); float lod = 0.4 + b * 6.5; float layer = float(f);
-  vec4 a = textureLod(tProbe, vec3(uv, layer), lod), n = textureLod(tProbe, vec3(uv, layer + 12.0), lod); a.rgb *= a.rgb * 4.0; n.rgb *= n.rgb * 4.0;
+  vec4 a = textureLod(tProbe, vec3(uv, layer), lod), n = uNight > 0.0 ? textureLod(tProbe, vec3(uv, layer + 12.0), lod) : vec4(0.0); a.rgb *= a.rgb * 4.0; n.rgb *= n.rgb * 4.0;
   vec3 col = a.rgb * (1.0 - uNight) * (uW.x * 1.15 + uW.y * 1.1) + n.rgb * uNight * uW.z * 0.4 * uOnF[f] + room(r) * a.a * 0.80;
   // the softbox itself, and a tall strip on the other side for the edges
   vec3 K = normalize(vec3(0.0, 22.0, 0.0) - KEY), kr = normalize(cross(vec3(0.0, 1.0, 0.0), K)), ku = cross(K, kr); float k = dot(r, K);
@@ -63,10 +64,10 @@ vec3 lit(vec3 p, vec3 n, int f) {
 /** What stands on the floor beside the buildings belongs to no storey. */
 vec3 faded(vec3 c, int f, vec3 p) { float k = p.y < 0.2 || (p.y < 4.0 && (p.x < -4.9 || (p.x > 4.9 && p.x < 8.2) || p.x > 16.7)) ? 1.0 : uShow[f]; return mix(uRoom * (uW.x * 1.7 + uW.y * 0.7) * 1.06 + c * 0.10, c, k); }
 vec3 paint(int i) { return i == 10 ? uRoom : i == 13 ? vec3(0.9) : uPal[clamp(i, 0, 9)]; }
-`,y=`
+`,S=`
     float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
     float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z); }
-`,b=`
+`,C=`
 #ifdef TONE
 attribute vec4 color; varying float vTone;
 #endif
@@ -81,14 +82,14 @@ void main() { vUv = uv; vO = position; vec3 at = position;
   #ifdef TONE
   vTone = color.r;
   #endif
-  vec4 w = modelMatrix * vec4(at, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,x=`spread = clamp((log2(max(length(fwidth(normalize(vN))) * 110.0, 1.0)) - 0.4) / 6.5, 0.0, 0.8); `,S=e=>new i({...e,fragmentShader:`${e.fragmentShader.replace(`void main()`,`void shade()`)}
-void main() { ${e.fragmentShader.includes(`float spread`)?x:``}shade(); vec3 q = max(gl_FragColor.rgb, vec3(0.0)); gl_FragColor.rgb = q / (1.0 + max(q.r, max(q.g, q.b))); }`}),C=`vec3 opened(vec3 q) { return q / max(1.0 - max(q.r, max(q.g, q.b)), 0.02); }`,w=e=>e.multiplyScalar(1/(1+Math.max(e.r,e.g,e.b))),T=`varying vec2 vUv; varying vec3 vP, vN, vO;
+  vec4 w = modelMatrix * vec4(at, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,w=`spread = clamp((log2(max(length(fwidth(normalize(vN))) * 110.0, 1.0)) - 0.4) / 6.5, 0.0, 0.8); `,T=e=>{let t=new a({...e,fragmentShader:`${e.fragmentShader.replace(`void main()`,`void shade()`)}
+void main() { ${e.fragmentShader.includes(`float spread`)?w:``}shade(); vec3 q = max(gl_FragColor.rgb, vec3(0.0)); gl_FragColor.rgb = q / (1.0 + max(q.r, max(q.g, q.b))); }`});if(e.fragmentShader.includes(`uniform Env`)){t.uniformsGroups=[y];for(let e of b)delete t.uniforms[e]}return t},E=`vec3 opened(vec3 q) { return q / max(1.0 - max(q.r, max(q.g, q.b)), 0.02); }`,D=e=>e.multiplyScalar(1/(1+Math.max(e.r,e.g,e.b))),O=`varying vec2 vUv; varying vec3 vP, vN, vO;
 #ifdef TONE
 varying float vTone;
 #endif
-`;function E(e,n){return S({defines:{TONE:1,BALLS:n},vertexShader:b,uniforms:{..._,tKey:{value:e.key},tSky:{value:e.sky},tLamp:{value:e.lamp},uEnc:{value:new t(...e.scale)}},fragmentShader:`${v}${T}${y} uniform sampler2D tKey, tSky, tLamp; uniform vec3 uEnc; uniform vec4 uBalls[8];
+`,k=()=>new a({vertexShader:C,fragmentShader:`void main() { gl_FragColor = vec4(1.0); }`,defines:{TONE:1},colorWrite:!1});function A(e,n){return T({defines:{TONE:1,BALLS:n},vertexShader:C,uniforms:{...v,tKey:{value:e.key},tSky:{value:e.sky},tLamp:{value:e.lamp},uEnc:{value:new t(...e.scale)}},fragmentShader:`${x}${O}${S} uniform sampler2D tKey, tSky, tLamp; uniform vec3 uEnc; uniform vec4 uBalls[8];
     /** White marble: a slow, folded noise makes the veins, and they thin out before they'd be finer than a pixel. */
-    float vein(vec3 p) { p = p * 0.55 + vec3(0.0, p.x * 0.25, 0.0); float a = n3(p * 1.1), b = n3(p * 2.7 + 7.0), w = abs(n3(p * 0.8 + a * 2.2 + b * 0.7) - 0.5), far = clamp(fwidth(p.x) * 26.0 + fwidth(p.y) * 26.0, 0.0, 1.0); return (smoothstep(0.045, 0.0, w) * 0.62 + smoothstep(0.16, 0.0, w) * 0.30) * (0.35 + 0.65 * b) * (1.0 - far); }
+    float vein(vec3 p) { p = p * 0.55 + vec3(0.0, p.x * 0.25, 0.0); float far = clamp(fwidth(p.x) * 26.0 + fwidth(p.y) * 26.0, 0.0, 1.0); if (far >= 1.0) return 0.0; float a = n3(p * 1.1), b = n3(p * 2.7 + 7.0), w = abs(n3(p * 0.8 + a * 2.2 + b * 0.7) - 0.5); return (smoothstep(0.045, 0.0, w) * 0.62 + smoothstep(0.16, 0.0, w) * 0.30) * (0.35 + 0.65 * b) * (1.0 - far); }
     void main() {
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP); int f = floorAt(vP);
       vec3 k = texture2D(tKey, vUv).rgb, s = texture2D(tSky, vUv).rgb, l = texture2D(tLamp, vUv).rgb; k *= k * uEnc.x; s *= s * uEnc.y; l *= l * uEnc.z;
@@ -108,7 +109,7 @@ varying float vTone;
       float open = smoothstep(0.02, 0.5, max(s.r, max(s.g, s.b)));
       vec3 c = a * e + seen(vP, r, gloss, f) * coat(nv, 0.045 + 0.012 * stone) * mix(0.35, 1.0, open) * deep; c = faded(c, f, vP);
       gl_FragColor = vec4(min(c, vec3(9.0)), 1.0);
-    }`})}function D(){return S({defines:{TONE:1},vertexShader:b,uniforms:{..._},fragmentShader:`${v}${T} void main() { vec3 n = normalize(vN); if (n.z < 0.5) discard; int f = floorAt(vP); int id = int(vTone * 32.0); vec3 l = lit(vP, n, f); gl_FragColor = vec4(min(id == 13 ? paint(id) * (l * 0.75 + 0.42) : paint(id) * l * 0.5, vec3(9.0)), 1.0); }`})}function O(e=-1,t={}){return S({defines:{...e<0?{TONE:1}:{},...t.shine?{SHINE:1}:{},ID:e},vertexShader:b,uniforms:{..._,uGloss:{value:t.gloss??.1}},fragmentShader:`${v}${T} uniform float uGloss, uSign;
+    }`})}function j(){return T({defines:{TONE:1},vertexShader:C,uniforms:{...v},fragmentShader:`${x}${O} void main() { vec3 n = normalize(vN); if (n.z < 0.5) discard; int f = floorAt(vP); int id = int(vTone * 32.0); vec3 l = lit(vP, n, f); gl_FragColor = vec4(min(id == 13 ? paint(id) * (l * 0.75 + 0.42) : paint(id) * l * 0.5, vec3(9.0)), 1.0); }`})}function M(e=-1,t={}){return T({defines:{...e<0?{TONE:1}:{},...t.shine?{SHINE:1}:{},ID:e},vertexShader:C,uniforms:{...v,uGloss:{value:t.gloss??.1}},fragmentShader:`${x}${O} uniform float uGloss, uSign;
     void main() {
       if (vP.z < -1.44 && vP.x < 8.0 && vP.y > 41.15 + 5.0 * uSign) discard;
       #ifdef TONE
@@ -125,8 +126,8 @@ varying float vTone;
       vec3 c; if (id == 11 || id == 12) { vec3 t = id == 11 ? STEEL : BRASS; c = seen(vP, r, id == 11 ? 0.03 : 0.1, f) * mix(t, vec3(1.0), fres(nv, 0.0)) * 1.05 + t * lit(vP, n, f) * 0.1; /* from across the room a thin line of metal is one flat colour. Its real reflection would only flicker */ c = mix(c, t * (uKeyCol * uW.x * 1.15 + uSkyCol * uW.y * 0.75 + uLampCol * uNight * 0.22), smoothstep(0.42, 0.8, spread) * 0.8); }
       else c = paint(id) * lit(vP, n, f) + seen(vP, r, uGloss, f) * coat(nv, id == 6 ? 0.022 : 0.045);
       gl_FragColor = vec4(min(faded(c, f, vP), vec3(9.0)), 1.0);
-    }`})}function k(){return S({vertexShader:b,uniforms:{..._,uAge:{value:.5},uFront:{value:0},uLen:{value:1}},fragmentShader:`${v}${T} uniform float uAge, uFront, uLen;
-${y}
+    }`})}function N(){return T({vertexShader:C,uniforms:{...v,uAge:{value:.5},uFront:{value:0},uLen:{value:1}},fragmentShader:`${x}${O} uniform float uAge, uFront, uLen;
+${S}
     void main() {
       if (vUv.x > uLen) discard;
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP), r = reflect(-v, n); int f = floorAt(vP); float nv = dot(n, v);
@@ -135,7 +136,7 @@ ${y}
       vec3 bright = seen(vP, r, 0.06, f) * mix(BRASS, vec3(1.0), fres(nv, 0.0)) * 1.12 + BRASS * lit(vP, n, f) * 0.14;
       vec3 skin = mix(vec3(0.10, 0.058, 0.034), vec3(0.085, 0.105, 0.082), smoothstep(0.35, 0.9, n3(vP * 4.0 + 4.0))), dull = skin * lit(vP, n, f) * 1.25 + seen(vP, r, 0.6, f) * 0.05;
       gl_FragColor = vec4(min(mix(bright, dull, t), vec3(9.0)), 1.0);
-    }`})}function A(t=.05,n=`#ffffff`,i=0,a=0,o=!1,s=0,c=!1){return S({vertexShader:b,transparent:!0,depthWrite:!1,premultipliedAlpha:!0,uniforms:{..._,uBend:{value:t},uTint:{value:new r(n)},uBody:{value:i},uMag:{value:a},uMid:{value:new e(.5,.5)},uFrost:{value:s},uCap:{value:new e(1,1)}},defines:{...o?{PANE:1}:{},...c?{CAP:1}:{}},fragmentShader:`${v}${T} uniform sampler2D tBack; uniform vec2 uRes, uMid; uniform float uBend, uClear, uBody, uMag, uFrost; uniform vec3 uTint; ${C}
+    }`})}function P(t=.05,n=`#ffffff`,r=0,a=0,o=!1,s=0,c=!1){return T({vertexShader:C,transparent:!0,depthWrite:!1,premultipliedAlpha:!0,uniforms:{...v,uBend:{value:t},uTint:{value:new i(n)},uBody:{value:r},uMag:{value:a},uMid:{value:new e(.5,.5)},uFrost:{value:s},uCap:{value:new e(1,1)}},defines:{...o?{PANE:1}:{},...c?{CAP:1}:{}},fragmentShader:`${x}${O} uniform sampler2D tBack; uniform vec2 uRes, uMid; uniform float uBend, uClear, uBody, uMag, uFrost; uniform vec3 uTint; ${E}
     void main() {
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); float nv = sat(dot(n, v)), F = fres(nv, 0.05), rim = pow(1.0 - nv, 3.0); vec3 r = reflect(-v, n);
       if (uMatt[f] > 0.5) { vec3 e = soft(vP, n, f); float a = min(0.17 + 0.42 * pow(1.0 - nv, 1.4) + uBody * 1.3, 0.92); gl_FragColor = vec4(uTint * (e * 0.8 + 0.22 * (uW.x + uW.y)) * a, a); return; }   // tracing paper: you see through it, and it keeps its shape
@@ -150,12 +151,12 @@ ${y}
       }
       #endif
       float milk = min(uBody * 1.3, 0.92); gl_FragColor = vec4(s * F * 1.15 + uTint * rim * 0.2 * (uW.x + uW.y) + uTint * lit(vP, n, f) * milk, min(F * 0.6 + rim * 0.2 + 0.02 + milk, 1.0));
-    }`})}function j(e,t=1){return S({uniforms:{uC:{value:new r(e)},uOn:{value:t}},vertexShader:b,fragmentShader:`uniform vec3 uC; uniform float uOn; varying vec3 vN; void main() { gl_FragColor = vec4(uC * (0.14 + uOn * 2.2) * (0.65 + 0.35 * abs(normalize(vN).z)), 1.0); }`})}function M(e,t){return S({uniforms:{..._,tA:{value:e},tB:{value:t},uMix:{value:0},uOn:{value:1},uSheen:{value:1},uClean:{value:0},uSwap:{value:0},uDim:{value:0},uVideo:{value:+!!t.isVideoTexture}},vertexShader:b,side:2,fragmentShader:`${v}${T} uniform sampler2D tA, tB; uniform float uMix, uOn, uSheen, uClean, uDim, uVideo;
+    }`})}function F(e,t=1){return T({uniforms:{uC:{value:new i(e)},uOn:{value:t}},vertexShader:C,fragmentShader:`uniform vec3 uC; uniform float uOn; varying vec3 vN; void main() { gl_FragColor = vec4(uC * (0.14 + uOn * 2.2) * (0.65 + 0.35 * abs(normalize(vN).z)), 1.0); }`})}function I(e,t){return T({uniforms:{...v,tA:{value:e},tB:{value:t},uMix:{value:0},uOn:{value:1},uSheen:{value:1},uClean:{value:0},uSwap:{value:0},uDim:{value:0},uVideo:{value:+!!t.isVideoTexture}},vertexShader:C,side:2,fragmentShader:`${x}${O} uniform sampler2D tA, tB; uniform float uMix, uOn, uSheen, uClean, uDim, uVideo;
     void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) { gl_FragColor = vec4(vec3(0.02), 1.0); return; } vec3 b = texture2D(tB, vUv).rgb; if (uVideo > 0.5) b = mix(b / 12.92, pow((b + 0.055) / 1.055, vec3(2.4)), step(0.04045, b)); b = mix(b, vec3(0.93, 0.95, 0.88), uClean * smoothstep(vUv.x > 0.78 ? 0.800 : 0.828, vUv.x > 0.78 ? 0.812 : 0.840, vUv.y)); b = mix(b, vec3(0.93, 0.95, 0.88), uDim); vec3 c = mix(texture2D(tA, vUv).rgb, b, uMix);
-      gl_FragColor = vec4(c * uOn * mix(0.97, 0.8, uNight) + seen(vP, reflect(-v, n), 0.02, 10) * fres(dot(n, v), 0.035) * 0.55 * uSheen, 1.0); }`})}function N(e){return S({uniforms:{..._,tMap:{value:e},uGone:{value:0},uBad:{value:0},uGlow:{value:0}},vertexShader:b,transparent:!0,fragmentShader:`${v}${T} uniform sampler2D tMap; uniform float uGone, uBad, uGlow; float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      gl_FragColor = vec4(c * uOn * mix(0.97, 0.8, uNight) + seen(vP, reflect(-v, n), 0.02, 10) * fres(dot(n, v), 0.035) * 0.55 * uSheen, 1.0); }`})}function L(e){return T({uniforms:{...v,tMap:{value:e},uGone:{value:0},uBad:{value:0},uGlow:{value:0}},vertexShader:C,transparent:!0,fragmentShader:`${x}${O} uniform sampler2D tMap; uniform float uGone, uBad, uGlow; float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n; int f = floorAt(vP); vec2 u = vUv; float bl = floor(u.y * 14.0) + floor(uTime * 9.0) * 7.0; u.x += uBad * (h(vec2(bl, 3.0)) - 0.5) * 0.3 * step(0.55, h(vec2(bl, 9.0))); vec4 t = texture2D(tMap, u); if (t.a < 0.5 || h(floor(vUv * 26.0)) < uGone) discard;
       t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(0.3, 0.6, 0.1))) * vec3(1.5, 0.12, 0.08), uBad * 0.85);
-      gl_FragColor = vec4(t.rgb * mix(lit(vP, n, f), vec3(1.0), uGlow) + (uMatt[f] > 0.5 ? vec3(0.0) : seen(vP, reflect(-v, n), 0.2, f) * fres(dot(n, v), 0.03) * 0.5), 1.0); }`})}function P(){return S({uniforms:{..._},vertexShader:`attribute vec2 aKind; varying vec3 vP, vN, vO, vE; varying vec2 vK; void main() { vK = aKind; vO = position; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xyz; mat3 m = mat3(instanceMatrix); vN = normalize(m * normal); vec3 e = w.xyz - cameraPosition; vE = vec3(dot(m[0], e), dot(m[1], e), dot(m[2], e)) / dot(m[0], m[0]); gl_Position = projectionMatrix * viewMatrix * w; }`,fragmentShader:`${v} varying vec3 vP, vN, vO, vE; varying vec2 vK;
+      gl_FragColor = vec4(t.rgb * mix(lit(vP, n, f), vec3(1.0), uGlow) + (uMatt[f] > 0.5 ? vec3(0.0) : seen(vP, reflect(-v, n), 0.2, f) * fres(dot(n, v), 0.03) * 0.5), 1.0); }`})}function R(){return T({uniforms:{...v},vertexShader:`attribute vec2 aKind; varying vec3 vP, vN, vO, vE; varying vec2 vK; void main() { vK = aKind; vO = position; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xyz; mat3 m = mat3(instanceMatrix); vN = normalize(m * normal); vec3 e = w.xyz - cameraPosition; vE = vec3(dot(m[0], e), dot(m[1], e), dot(m[2], e)) / dot(m[0], m[0]); gl_Position = projectionMatrix * viewMatrix * w; }`,fragmentShader:`${x} varying vec3 vP, vN, vO, vE; varying vec2 vK;
     /** Colour and thickness of the ribbons at a point inside. Three vanes, twisted about the marble's own axis. */
     vec4 ribbon(vec3 p, vec3 deep, vec3 pale) {
       float rho = length(p.xz), a = atan(p.z, p.x) + p.y * 2.3 + 0.35 * sin(p.y * 4.0), vane = abs(sin(a * 1.5)) * (0.2 + rho), body = 1.0 - smoothstep(0.7, 0.9, length(p));
@@ -173,4 +174,4 @@ ${y}
       }
       else { vec3 a = k == 2 ? vec3(0.84, 0.85, 0.87) : vec3(0.014, 0.012, 0.014); vec3 e = lit(vP, n, f); c = a * (e * 1.06 + 0.05 + vK.y) + seen(vP, r, 0.03, f) * fres(nv, 0.05); if (k == 3) c += vec3(1.0, 0.04, 0.02) * smoothstep(0.6, 0.66, abs(o.x * o.y * o.z) * 5.2) * 1.6; }
       gl_FragColor = vec4(min(c, vec3(9.0)), 1.0);
-    }`})}export{o as DAY_PAINT,g as DROP,v as ENV,c as FLOORS,d as FLOOR_H,u as FLOOR_Y,f as FULL,h as GLASS,s as MAX_BALLS,p as MENO,y as NOISE,C as OPEN,a as PAINT,m as WALL,l as Y,P as ballMaterial,E as enamel,A as glass,D as ink,j as lamp,S as paintable,N as printed,M as screen,_ as shared,O as solid,w as squeeze,k as worn};
+    }`})}export{s as DAY_PAINT,_ as DROP,x as ENV,l as FLOORS,f as FLOOR_H,d as FLOOR_Y,p as FULL,g as GLASS,c as MAX_BALLS,m as MENO,S as NOISE,E as OPEN,o as PAINT,h as WALL,u as Y,R as ballMaterial,A as enamel,P as glass,j as ink,F as lamp,k as outline,T as paintable,L as printed,I as screen,v as shared,M as solid,D as squeeze,N as worn};
